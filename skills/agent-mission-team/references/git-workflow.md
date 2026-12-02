@@ -30,7 +30,7 @@ Developer Sub-Agents use isolated worktrees or private branches. The Parent Deve
 [MISSION=<id>][TEAM=<team>][TYPE=<type>][AGENT=<id>]
 ```
 
-Types: `ASSIGN`, `ACK`, `PRODUCT_BRIEF`, `PACKET_READY`, `DECISION`, `BLOCKED`, `IMPLEMENTATION`, `EVIDENCE`, `REVIEW`, `MERGE`, `DONE`.
+Types: `ASSIGN`, `ACK`, `PRODUCT-BRIEF`, `PACKET-READY`, `DECISION`, `VERIFY-PLAN`, `BLOCKED`, `IMPLEMENTATION`, `RESULT`, `EVIDENCE`, `REVIEW`, `OWNER-APPROVAL`, `MERGE`, `DONE`. Use the same hyphenated spellings in templates, comments, and labels.
 
 ## Required links
 
