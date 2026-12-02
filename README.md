@@ -12,7 +12,7 @@
 2. **DeepSeek Harness Bundle**：根目录的 `package.json` 和 `cordis.patch.yml`
 3. **CodeBuddy Plugin/Marketplace**：根目录的 `.codebuddy-plugin/` 和 `agents/`
 
-Skill 是核心；DSH Bundle 和 CodeBuddy Plugin 是两种一等分发形态，分别通过 `dsh plugin` 与 `codebuddy plugin` 安装。
+Skill 是核心；DSH Bundle 和 CodeBuddy Plugin 是两种一等分发形态，分别通过 `dsh plugin` 与 `codebuddy plugin` 安装。三种形态共享同一份 `skills/agent-mission-team/` 和同一个版本号：DSH 从根目录 `package.json` 读 bundle 清单，CodeBuddy 从 `.codebuddy-plugin/` 读插件清单，不各自打包，避免 Skill 副本漂移。
 
 ## Codex
 
@@ -64,7 +64,9 @@ dsh plugin --profile mission-demo add ./dsh-agent-mission-team-0.4.0.tgz
 
 ### 用 npx 安装与自更新
 
-仓库自带 `bin/dsh-agent-mission-team.mjs`，它把安装、更新、卸载委托给本机 `dsh plugin`（内部转发 pnpm），所以 npx 只需拉取一个无依赖的小入口，不必手工改 profile。未发布到 npm 时直接走 GitHub 源：
+仓库自带 `bin/dsh-agent-mission-team.mjs`，它把安装、更新、卸载委托给本机 `dsh plugin`（内部转发 pnpm），所以 npx 只需拉取一个无依赖的小入口，不必手工改 profile。未发布到 npm 时走 GitHub 源，分两条线：`main` 跟随最新提交，`vX.Y.Z` tag/Release 固定版本。
+
+**跟随 main（最新提交）**：
 
 ```bash
 npx -y github:OOOm/agent-mission-team install --profile desktop
@@ -84,6 +86,27 @@ npx -y github:OOOm/agent-mission-team install --profile desktop --force
 ```
 
 更新或安装后重启对应 Harness，再用 `dsh --profile <name> --dump-config` 确认 `agent-mission-team-skills` 行。
+
+**固定到 Release（推荐生产环境）**：
+
+```bash
+# Release 页：https://github.com/OOOm/agent-mission-team/releases/tag/v0.4.0
+npx -y github:OOOm/agent-mission-team#v0.4.0 install --profile desktop \
+  --force --source github:OOOm/agent-mission-team#v0.4.0
+```
+
+`--force` 只在已有本地 `link:` 安装时必需；两处 `#v0.4.0` 含义不同：npx 那处只决定运行哪个版本的 CLI，`--source` 那处决定写进 profile 的依赖；省略 `--source` 会退回 `main`。也可以直接用 Release 里的 tarball：
+
+```bash
+gh release download v0.4.0 -R OOOm/agent-mission-team
+dsh plugin --profile desktop add ./dsh-agent-mission-team-0.4.0.tgz
+```
+
+查询最新 Release：
+
+```bash
+gh api repos/OOOm/agent-mission-team/releases/latest --jq .tag_name
+```
 
 ## CodeBuddy
 
@@ -120,6 +143,37 @@ python3 scripts/install_codebuddy.py --scope project --force  # 覆盖已有副�
 - 移除：`codebuddy plugin uninstall agent-mission-team --scope project`，或删除复制出的 Skill/Agent 与标记段。
 
 插件 Agent 只使用 CodeBuddy 支持的字段（`name`、`description`、`model`、`effort`、`maxTurns`、`tools`、`disallowedTools`、`skills`、`memory`、`background`、`isolation`），不使用 `hooks`、`mcpServers`、`permissionMode`。
+
+## 版本与发布
+
+三种形态共用一个版本号：`package.json` 是版本源，`.codebuddy-plugin/plugin.json` 与 `marketplace.json` 必须同步（`scripts/check_package.py` 会校验）。发版步骤：
+
+1. 同步三处版本号，并更新 README 里的 tarball 名。
+2. 运行 `python3 scripts/check_package.py` 和 `npm pack --dry-run`。
+3. 提交后打 tag 并推送：
+
+   ```bash
+   git tag -a v0.4.0 -m "v0.4.0"
+   git push origin main v0.4.0
+   ```
+
+4. **从 tag 干净构建**，避免工作区里未跟踪的文件混进资产：
+
+   ```bash
+   mkdir -p /tmp/rel && git archive v0.4.0 | tar -x -C /tmp/rel
+   (cd /tmp/rel && npm pack)
+   ```
+
+5. 创建 Release 并附 tarball：
+
+   ```bash
+   gh release create v0.4.0 /tmp/rel/dsh-agent-mission-team-0.4.0.tgz \
+     --title v0.4.0 --generate-notes
+   ```
+
+6. 需要 npm 渠道时再 `npm publish`；之后 `npx -y dsh-agent-mission-team@latest install` 可用。
+
+Release 资产与 `main` 相互独立：资产固定为 tag 内容，而 `github:` 源默认仍跟 `main`，要固定版本必须用 `--source ...#vX.Y.Z`。
 
 ## 使用方式
 
