@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import os
 import py_compile
 import re
 import shutil
@@ -135,6 +136,7 @@ def check_files() -> None:
         ROOT / "agents" / "mission-developer.md",
         ROOT / "agents" / "mission-subagent.md",
         ROOT / "scripts" / "install_codebuddy.py",
+        ROOT / "bin" / "dsh-agent-mission-team.mjs",
         ROOT / "docs" / "playbook.html",
         SKILL / "SKILL.md",
         SCHEMA_PATH,
@@ -457,6 +459,9 @@ def check_packed_files() -> None:
     missing = sorted(required - packed)
     if missing:
         fail(f"packed tarball is missing: {missing}")
+    if "bin/dsh-agent-mission-team.mjs" not in packed:
+        fail("packed tarball is missing the npx entry bin/dsh-agent-mission-team.mjs")
+
     forbidden = sorted(
         path
         for path in packed
@@ -464,6 +469,134 @@ def check_packed_files() -> None:
     )
     if forbidden:
         fail(f"packed tarball contains generated files: {forbidden}")
+
+
+def check_cli() -> None:
+    node = shutil.which("node")
+    if node is None:
+        fail("node is required to verify the npx entry")
+
+    cli = ROOT / "bin" / "dsh-agent-mission-team.mjs"
+    package = load_json(ROOT / "package.json")
+    if package.get("bin") != {"dsh-agent-mission-team": "./bin/dsh-agent-mission-team.mjs"}:
+        fail("package.json must map the dsh-agent-mission-team bin")
+    if "bin/" not in package.get("files", []):
+        fail("package.json files must include bin/")
+
+    text = cli.read_text(encoding="utf-8")
+    if not text.startswith("#!/usr/bin/env node\n"):
+        fail("bin/dsh-agent-mission-team.mjs must start with a node shebang")
+    if "dsh" not in text or "'plugin'" not in text:
+        fail("npx entry must delegate to dsh plugin")
+
+    result = run([node, "--check", str(cli)])
+    if result.returncode != 0:
+        fail(f"npx entry has a syntax error: {result.stderr.strip()}")
+
+    result = run([node, str(cli), "--help"])
+    if result.returncode != 0:
+        fail(f"npx entry --help failed: {result.stderr.strip()}")
+    for term in ("install", "update", "uninstall", "status", "npx", "github:OOOm/agent-mission-team"):
+        if term not in result.stdout:
+            fail(f"npx entry --help must mention {term}")
+
+    result = run([node, str(cli), "no-such-command"])
+    if result.returncode == 0 or "无法识别的命令" not in result.stderr:
+        fail("npx entry must reject unknown commands")
+
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    for term in ("npx -y github:OOOm/agent-mission-team install", "npx -y github:OOOm/agent-mission-team update"):
+        if term not in readme:
+            fail(f"README.md must document: {term}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        env = dict(os.environ, DSH_HOME=tmp)
+        env.pop("DSH_PROFILE", None)
+        result = run([node, str(cli), "status"], env=env)
+        if result.returncode != 0 or "未在任何 profile 中检测到" not in result.stdout:
+            fail(f"npx entry status failed on an empty DSH_HOME: {result.stdout}{result.stderr}")
+
+        profile = Path(tmp) / "profiles" / "demo"
+        profile.mkdir(parents=True)
+        (profile / "package.json").write_text(json.dumps({
+            "name": "dsh-profile-demo",
+            "dependencies": {"dsh-agent-mission-team": "link:/tmp/agent-mission-team"},
+            "dsh": {"profile": {"bundles": ["dsh-agent-mission-team"]}},
+        }), encoding="utf-8")
+
+        result = run([node, str(cli), "status", "--profile", "demo"], env=env)
+        if result.returncode != 0 or "link:/tmp/agent-mission-team" not in result.stdout:
+            fail(f"npx entry status did not report the local link: {result.stdout}{result.stderr}")
+
+        result = run([node, str(cli), "update", "--profile", "demo"], env=env)
+        if result.returncode == 0 or "本地目录安装" not in result.stderr:
+            fail("npx entry must refuse to replace a local link install without --force")
+
+        result = run([node, str(cli), "update", "--profile", "missing"], env=env)
+        if result.returncode == 0 or "尚未安装" not in result.stderr:
+            fail("npx entry must fail update when the bundle is not installed")
+
+    if os.name == "nt":
+        return
+
+    # 用假的 dsh 记录转发参数，验证相对 --source 解析和 update 的刷新方式。
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        record = root / "args.json"
+        fake = root / "bin" / "dsh"
+        fake.parent.mkdir()
+        fake.write_text(
+            "#!/usr/bin/env python3\n"
+            "import json, os, sys\n"
+            "open(os.environ['DSH_FAKE_RECORD'], 'w', encoding='utf-8').write(json.dumps(sys.argv[1:]))\n",
+            encoding="utf-8",
+        )
+        fake.chmod(0o755)
+        env = dict(
+            os.environ,
+            DSH_HOME=str(root / "home"),
+            DSH_FAKE_RECORD=str(record),
+            PATH=str(fake.parent) + os.pathsep + os.environ.get("PATH", ""),
+        )
+        env.pop("DSH_PROFILE", None)
+
+        result = run([node, str(cli), "install", "--profile", "demo", "--source", "."], env=env, cwd=ROOT)
+        if result.returncode != 0:
+            fail(f"npx entry install failed: {result.stdout}{result.stderr}")
+        argv = json.loads(record.read_text(encoding="utf-8"))
+        if "add" not in argv or "--save-exact" not in argv or str(ROOT.resolve()) not in argv:
+            fail(f"npx entry must resolve a relative --source against the caller cwd, got {argv}")
+
+        profile = root / "home" / "profiles" / "demo"
+        profile.mkdir(parents=True)
+        (profile / "package.json").write_text(json.dumps({
+            "dependencies": {"dsh-agent-mission-team": "github:OOOm/agent-mission-team"},
+            "dsh": {"profile": {"bundles": ["dsh-agent-mission-team"]}},
+        }), encoding="utf-8")
+        result = run([node, str(cli), "update", "--profile", "demo"], env=env, cwd=ROOT)
+        if result.returncode != 0:
+            fail(f"npx entry update failed: {result.stdout}{result.stderr}")
+        argv = json.loads(record.read_text(encoding="utf-8"))
+        if "update" not in argv or "--latest" not in argv or "--save-exact" not in argv:
+            fail(f"npx entry must refresh installs with pnpm update --latest, got {argv}")
+
+        (profile / "package.json").write_text(json.dumps({
+            "dependencies": {"dsh-agent-mission-team": "dsh-agent-mission-team@^0.3.0"},
+            "dsh": {"profile": {"bundles": ["dsh-agent-mission-team"]}},
+        }), encoding="utf-8")
+        result = run([node, str(cli), "install", "--profile", "demo"], env=env, cwd=ROOT)
+        if result.returncode != 0:
+            fail(f"npx entry install failed: {result.stdout}{result.stderr}")
+        argv = json.loads(record.read_text(encoding="utf-8"))
+        if "update" not in argv:
+            fail(f"npx entry install must keep an existing npm install on its channel, got {argv}")
+
+        result = run([node, str(cli), "install", "--profile", "demo", "--source", "github:OOOm/agent-mission-team"], env=env, cwd=ROOT)
+        if result.returncode != 0:
+            fail(f"npx entry install --source failed: {result.stdout}{result.stderr}")
+        argv = json.loads(record.read_text(encoding="utf-8"))
+        if "add" not in argv or "github:OOOm/agent-mission-team" not in argv:
+            fail(f"npx entry must switch channels when --source is explicit, got {argv}")
 
 
 def check_example() -> None:
@@ -556,11 +689,12 @@ def main() -> int:
     check_codebuddy()
     check_paths_module()
     check_dsh_expression()
+    check_cli()
     check_example()
     check_python()
     check_init()
     check_packed_files()
-    print("OK: package, docs, DSH bundle, CodeBuddy plugin/marketplace, skill, example Mission, initializer, and packed files are valid")
+    print("OK: package, docs, DSH bundle, npx entry, CodeBuddy plugin/marketplace, skill, example Mission, initializer, and packed files are valid")
     return 0
 
 

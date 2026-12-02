@@ -59,8 +59,31 @@ dsh --profile mission-demo
 
 ```bash
 npm pack
-dsh plugin --profile mission-demo add ./dsh-agent-mission-team-0.3.0.tgz
+dsh plugin --profile mission-demo add ./dsh-agent-mission-team-0.4.0.tgz
 ```
+
+### 用 npx 安装与自更新
+
+仓库自带 `bin/dsh-agent-mission-team.mjs`，它把安装、更新、卸载委托给本机 `dsh plugin`（内部转发 pnpm），所以 npx 只需拉取一个无依赖的小入口，不必手工改 profile。未发布到 npm 时直接走 GitHub 源：
+
+```bash
+npx -y github:OOOm/agent-mission-team install --profile desktop
+npx -y github:OOOm/agent-mission-team update  --profile desktop
+npx -y github:OOOm/agent-mission-team status
+npx -y github:OOOm/agent-mission-team uninstall --profile desktop
+```
+
+- `install` 在已安装时自动走更新并保持现有来源（npm 安装不会被悄悄换成 GitHub），因此首次安装和日常更新可以共用一条命令。
+- `--profile` 省略时依次读取 `DSH_PROFILE`、唯一已安装的 profile、`desktop`（存在时）、`web`。
+- 更新执行 `dsh plugin … update --latest`：pnpm 只在 `update` 时把 `github:` 依赖重新解析到默认分支最新 commit，重复 `add` 会沿用锁文件里的旧 commit。
+- 发布到 npm 后也可以改用 `npx -y dsh-agent-mission-team@latest update --profile desktop`；自定义来源用 `--source <spec>`（例如 `--source .` 安装本地目录）。
+- 由 `dsh plugin add ./agent-mission-team` 产生的 `link:` 本地安装不会被 npx 覆盖，避免误替换开发副本；确认要切换成远端源时加 `--force`：
+
+```bash
+npx -y github:OOOm/agent-mission-team install --profile desktop --force
+```
+
+更新或安装后重启对应 Harness，再用 `dsh --profile <name> --dump-config` 确认 `agent-mission-team-skills` 行。
 
 ## CodeBuddy
 
@@ -124,6 +147,7 @@ agent-mission-team/
 ├── .codebuddy-plugin/           CodeBuddy plugin.json 与 marketplace.json
 ├── .github/                     校验 CI 与 Mission Issue 模板
 ├── agents/                      CodeBuddy 角色 Agent（mission-owner 等 4 个）
+├── bin/dsh-agent-mission-team.mjs  npx 安装/更新入口（转发 dsh plugin）
 ├── docs/playbook.html           完整可视化规范
 ├── locale/                      DSH 插件标题与描述（en、zh）
 ├── icon.svg                     DSH 插件图标
