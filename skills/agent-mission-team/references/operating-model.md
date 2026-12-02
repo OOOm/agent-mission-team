@@ -41,7 +41,7 @@ One requirement maps to one Mission. The Mission Team may be implemented by sepa
 | Specialist (temporary hire) | One timeboxed narrow deliverable inside the hire brief | Everything else to the Owner-Agent |
 | Sub-Agent | One narrow implementation task | All blockers and deviations to Parent Developer |
 
-Owner-Agent may execute a merge only after Review approval, required CI, and post-merge conditions in the approved manifest.
+Owner-Agent may execute a merge or direct push only after Review approval, required CI, and post-merge conditions in the approved manifest, and a recorded DOC-SYNC matrix approved by Review.
 
 ## Mission lifecycle
 
@@ -51,7 +51,7 @@ Owner-Agent may execute a merge only after Review approval, required CI, and pos
 4. **Shape** – Review writes the Implementation Packet and acceptance tests.
 5. **Deliver** – Delivery implements; Parent Developer may delegate after approval.
 6. **Verify** – Review checks patch, negative paths, CI evidence, and flaky tests.
-7. **Integrate** – merge and verify the target branch.
+7. **Integrate** – record DOC-SYNC, merge, and verify the target branch.
 8. **Close** – summarize decisions, evidence, residual risk, and deferred work.
 
 ## Developer Sub-Agent rules
@@ -81,10 +81,12 @@ A specialist is a temporary, timeboxed hire declared in `hires[]`. It is not a S
 
 | Path | Use | Required artifacts |
 |---|---|---|
-| Fast | docs, tests, no-behavior refactor | MR/PR + CI |
+| Fast | docs, tests, no-behavior refactor | MR/PR + CI + one-line DOC-SYNC |
 | Shaped | ordinary feature, bug, security fix | Decision + Implementation Packet |
 | Discovery | unclear product or technical direction | time-boxed spike + Review synthesis |
 | Governed | release, public repo, credentials, history | Human Owner approval |
+
+A0 and Fast Lane still record one row; Shaped and Governed use the full matrix.
 
 Keep WIP low: Ready <= 3, active Delivery <= 2, active Review <= 2 unless the approved manifest states otherwise.
 
@@ -101,3 +103,4 @@ Keep WIP low: Ready <= 3, active Delivery <= 2, active Review <= 2 unless the ap
 - hires per Mission
 - write-boundary violations (target 0)
 - timebox hit, or escalated on time
+- doc-impact rows missed at merge review (target 0)

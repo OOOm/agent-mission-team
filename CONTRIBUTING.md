@@ -5,7 +5,7 @@ This repository contains a portable Skill, a DeepSeek Harness bundle, and a Code
 Before opening a pull request:
 
 1. Keep the core protocol provider-neutral.
-2. Update the Skill, templates, and platform adapters together when behavior changes.
+2. Update the Skill, templates, and platform adapters together when behavior changes, and record a DOC-SYNC row for every reader-facing doc the change touches (see `references/doc-sync.md`).
 3. Preserve `Mission`, `Owner-Agent`, and `Team Manifest` as custom concepts and do not describe them as platform-native features.
 4. Confirm that locale is collected before team approval.
 5. When changing the DSH bundle, update these together: `package.json` (`engines.dsh`, `exports`, `files`), `cordis.patch.yml`, `locale/en.json`, `locale/zh.json`, and `icon.svg`.
@@ -46,3 +46,4 @@ Do not add generated `__pycache__`, tarballs, local Mission workspaces, or crede
 4. `research/` 是内部分析：不对外链接、不入包、不被 Pages 托管。对外文案不要引用其中的数字、内部结论或未验证假设。
 5. 发版、nightly 与 npx 入口的行为写在 `docs/releasing.md`，README 只留入口；版本号与 tarball 名同步也见该页。
 6. 改完跑 `python3 scripts/check_package.py` 与 `npm pack --dry-run`，并检查新增链接都指向存在的文件。
+7. 合并前跑 DOC-SYNC：矩阵落在 `missions/<id>/evidence/DOC-SYNC-00x.md`，MR/PR 描述放 5–10 行摘要；矩阵缺行或理由不可证伪，Review 直接 REVISE。

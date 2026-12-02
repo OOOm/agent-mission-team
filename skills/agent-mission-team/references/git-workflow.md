@@ -30,7 +30,7 @@ Developer Sub-Agents use isolated worktrees or private branches. The Parent Deve
 [MISSION=<id>][TEAM=<team>][TYPE=<type>][AGENT=<id>]
 ```
 
-Types: `ASSIGN`, `ACK`, `PRODUCT-BRIEF`, `PACKET-READY`, `DECISION`, `VERIFY-PLAN`, `BLOCKED`, `IMPLEMENTATION`, `RESULT`, `EVIDENCE`, `REVIEW`, `OWNER-APPROVAL`, `MERGE`, `DONE`. Use the same hyphenated spellings in templates, comments, and labels.
+Types: `ASSIGN`, `ACK`, `PRODUCT-BRIEF`, `PACKET-READY`, `DECISION`, `VERIFY-PLAN`, `BLOCKED`, `IMPLEMENTATION`, `RESULT`, `EVIDENCE`, `REVIEW`, `OWNER-APPROVAL`, `MERGE`, `DOC-SYNC`, `DONE`. Use the same hyphenated spellings in templates, comments, and labels.
 
 ## Required links
 
@@ -42,6 +42,7 @@ Every implementation should link:
 - Implementation Packet
 - MR/PR
 - CI evidence
+- DOC-SYNC record (matrix or MR/PR summary)
 
 ## Merge conditions
 
@@ -50,6 +51,7 @@ Every implementation should link:
 - required checks passed;
 - no unresolved blocking comment;
 - approval envelope permits merge;
+- DOC-SYNC recorded (for direct pushes, the change set counts as the MR/PR), and every matrix row has a link or a falsifiable reason;
 - post-merge verification command is defined.
 
 After merge, verify the integrated target branch. Do not infer success from PR checks alone.

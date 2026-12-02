@@ -68,7 +68,9 @@ One Mission maps to one Mission Team (the execution team inside a Mission), adva
 
 ![Team and evidence flow: after Human Owner approval, the Owner-Agent orchestrates three lanes, Sub-Agents stay one level deep, and decisions and evidence flow back to Git](docs/assets/architecture.svg)
 
-The three lanes are a coarser division of labour: Discovery defines user value, MVP, and non-goals; Review produces the Implementation Packet, the test matrix, and the acceptance commands; Delivery implements only inside the approved file boundary and reports evidence. Two hard constraints: no implementation before a recorded DECISION and VERIFY-PLAN approval; no Mission closure before the merged target branch has a regression result.
+The three lanes are a coarser division of labour: Discovery defines user value, MVP, and non-goals; Review produces the Implementation Packet, the test matrix, and the acceptance commands; Delivery implements only inside the approved file boundary and reports evidence. Three hard constraints: no implementation before a recorded DECISION and VERIFY-PLAN approval; no Mission closure before the merged target branch has a regression result; and no merge or direct push into main before a recorded DOC-SYNC matrix has been counter-checked by Review.
+
+Before merging, a DOC-SYNC pass has the Discovery lane (product manager) and the Parent Developer check the same diff against every reader-facing doc; each row either links to the update or records why no change is needed. Without that record, the Owner-Agent does not merge.
 
 The full specification is the [online playbook](https://ooom.github.io/agent-mission-team/playbook.html).
 
@@ -145,7 +147,7 @@ agent-mission-team/
 
 ## FAQ
 
-What people ask before installing: the DSH version floor, whether the package is on npm, whether it writes to remotes, whether approval can be skipped, what to do without subagents, GitLab mapping, how it differs from orchestration frameworks, whether it replaces review, how to validate locally, and version compatibility. See the [FAQ](docs/faq.md).
+What people ask before installing: the DSH version floor, whether the package is on npm, whether it writes to remotes, whether approval can be skipped, what to do without subagents, GitLab mapping, how it differs from orchestration frameworks, whether it replaces review, how to validate locally, version compatibility and upgrades, and the documentation sync gate. See the [FAQ](docs/faq.md).
 
 ## Releasing and maintenance
 

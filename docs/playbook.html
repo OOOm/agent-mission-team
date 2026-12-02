@@ -66,6 +66,7 @@ pre,.protocol{margin:18px 0 24px;padding:18px 20px;border-radius:9px;background:
       <a href="#metrics">12 指标与成熟度</a>
       <a href="#adoption">13 落地路线</a>
       <a href="#subagents">14 Developer Sub-Agent</a>
+      <a href="#docsync">15 DOC-SYNC 文档同步</a>
     </nav>
     <div class="side-note">协议层与宿主无关<br>仓库提供 DeepSeek Harness / CodeBuddy / Codex 三种适配；Git 平台映射见第 08 节。</div>
   </aside>
@@ -159,7 +160,7 @@ pre,.protocol{margin:18px 0 24px;padding:18px 20px;border-radius:9px;background:
         <div class="step"><span class="n">SHAPE</span><b>Review 塑形</b><small>Implementation Packet、契约、测试矩阵</small></div>
         <div class="step"><span class="n">DELIVER</span><b>团队实现</b><small>分支、MR / PR、证据和残余风险</small></div>
         <div class="step"><span class="n">VERIFY</span><b>技术验证</b><small>diff、CI、负向路径、合并门禁</small></div>
-        <div class="step"><span class="n">INTEGRATE</span><b>合并复核</b><small>在目标主分支做组合回归</small></div>
+        <div class="step"><span class="n">INTEGRATE</span><b>合并复核</b><small>在目标主分支做组合回归；合并前先跑 DOC-SYNC</small></div>
         <div class="step"><span class="n">CLOSE</span><b>归档总结</b><small>Decision 索引、Release Notes、遗留项</small></div>
       </div>
       <h3>Mission 启动包</h3>
@@ -245,8 +246,8 @@ May implementation start: yes | no</div>
 PACKET-READY · DECISION · VERIFY-PLAN
 BLOCKED · IMPLEMENTATION · RESULT
 EVIDENCE · REVIEW · OWNER-APPROVAL
-MERGE · DONE</div>
-      <div class="callout"><strong>硬门禁：</strong>没有 Decision 和 Verify Plan，不开始实现；没有合并后主分支回归，不关闭 Mission。</div>
+MERGE · DOC-SYNC · DONE</div>
+      <div class="callout"><strong>硬门禁：</strong>没有 Decision 和 Verify Plan，不开始实现；没有合并后主分支回归，不关闭 Mission；没有已记录并经 Review 反查的 DOC-SYNC 文档矩阵，不合并或直接 push 到 main。</div>
     </section>
 
     <section id="git">
@@ -307,7 +308,7 @@ Stop conditions:</div>
       <div class="table-wrap"><table>
         <thead><tr><th>路径</th><th>适用场景</th><th>所需工件</th></tr></thead>
         <tbody>
-          <tr><td><span class="badge accept">Fast Lane</span></td><td>文档、测试完善、无行为重构</td><td>MR / PR + CI</td></tr>
+          <tr><td><span class="badge accept">Fast Lane</span></td><td>文档、测试完善、无行为重构</td><td>MR / PR + CI + 一行 DOC-SYNC</td></tr>
           <tr><td><span class="badge revise">Shaped Lane</span></td><td>普通功能、bug、安全修复</td><td>Decision + Implementation Packet</td></tr>
           <tr><td><span class="badge defer">Discovery Lane</span></td><td>需求或技术路径不确定</td><td>Time-boxed Spike + Review 总结</td></tr>
           <tr><td><span class="badge govern">Governed Lane</span></td><td>发布、历史、凭据、公开范围</td><td>Owner Approval + 完整证据</td></tr>
@@ -540,6 +541,42 @@ Deadline:</div>
         <li>最终只有一个对外 MR / PR，降低 Review 的上下文成本。</li>
       </ul>
       <div class="quote"><em>Owner-Agent 管 Mission，Parent Developer 管实现团队，Sub-Agent 管明确子任务；所有对外状态仍由 Git 记录。</em></div>
+    </section>
+
+    <section id="docsync">
+      <h2>15　DOC-SYNC：合并前的文档同步</h2>
+      <p>代码合并了，README、FAQ、模板和 Agent prompt 可能还停在上一版。</p>
+      <p>它在 Integrate 内、合并之前按 MR/PR 跑，不新增阶段：产品经理（Discovery）从 diff 列出受影响的读者面，开发者给出 diff 行，Review 反查漏项，Owner-Agent 记录后才放行。直接 push 的平台把这次 change set 当作 MR/PR。</p>
+      <p>产出一张矩阵（8 列）：每行要么有更新链接，要么有不改的理由；没有记录不合并。</p>
+      <h3>什么时候必须跑</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>档位</th><th>触发</th><th>矩阵规模</th></tr></thead>
+        <tbody>
+          <tr><td>全量</td><td>Shaped / Governed；改动落在命令、行为、安装分发、schema、术语、目录与锚点、版本、示例与模板、对外承诺上；只要触及对外承诺，一律走全量矩阵，即使只改两个文件</td><td>每类读者面一行；改与不改都要有链接或可证伪理由</td></tr>
+          <tr><td>一行</td><td>A0 / Fast Lane：纯内部重构、只改测试注释、CI 内部步骤、无用户可见影响的依赖升级、<code>missions/</code> 与 <code>research/</code> 内改动、只改文档</td><td>一行结论，写明其余类为什么不受影响</td></tr>
+          <tr><td>退化</td><td>≤2 个文件且无对外可见行为</td><td>2–3 行；任何不确定都取消退化、按全量走</td></tr>
+        </tbody>
+      </table></div>
+      <h3>矩阵八列</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>列</th><th>写什么</th></tr></thead>
+        <tbody>
+          <tr><td>ID</td><td>D1、D2…；MR/PR 摘要与签署行按 ID 抽查</td></tr>
+          <tr><td>Category</td><td>用户入口 / 使用文档 / 宿主适配 / 协议与模板 / 示例与 Agent / 打包与版本 / 变更记录</td></tr>
+          <tr><td>Doc and anchor</td><td>文件与锚点，例如 <code>README.md#5-分钟上手</code></td></tr>
+          <tr><td>Triggering diff</td><td><code>path:line</code>；只写文档名不算</td></tr>
+          <tr><td>Action</td><td>只有 <code>changed</code> / <code>unchanged</code> / <code>added</code> / <code>removed</code></td></tr>
+          <tr><td>Evidence</td><td>改 → 合并后的文件行或 commit；不改 → diff hunk、<code>git grep</code> 输出或既有权威行</td></tr>
+          <tr><td>Author</td><td>PM、DEV，或 PM+DEV；Sub-Agent 不单独署名</td></tr>
+          <tr><td>Checked by</td><td>REV；Review 至少抽 1 行不改 + 1 行改/新增</td></tr>
+        </tbody>
+      </table></div>
+      <h3>检查命令</h3>
+      <div class="protocol">git diff --name-status main...HEAD
+git grep -n '&lt;变更的 token&gt;' -- README* docs skills agents
+python3 scripts/check_package.py
+npm pack --dry-run</div>
+      <div class="callout"><strong>分档：</strong>A0/Fast Lane 记一行；≤2 文件且无对外行为可退化为 2–3 行；Shaped/Governed 走全量矩阵。</div>
     </section>
 
     <footer class="footer">

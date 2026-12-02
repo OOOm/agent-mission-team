@@ -66,7 +66,9 @@ CodeBuddy 这一形态已在 CodeBuddy Code 2.188.1 上验证（证据：提交 
 
 ![团队与证据流：Human Owner 批准后，Owner-Agent 编排三条工作线，Sub-Agent 只有一层，决策与证据写回 Git](docs/assets/architecture.svg)
 
-三条工作线是更粗的分工视角：Discovery（发现）定用户价值、MVP 与非目标；Review（评审）产出 Implementation Packet、测试矩阵和验收命令；Delivery（交付）只在批准的文件边界内实现并回报证据。硬约束有两条：没有已记录的 DECISION 与 VERIFY-PLAN 批准，不进入实现；没有合并后目标分支的回归结果，不关闭 Mission。
+三条工作线是更粗的分工视角：Discovery（发现）定用户价值、MVP 与非目标；Review（评审）产出 Implementation Packet、测试矩阵和验收命令；Delivery（交付）只在批准的文件边界内实现并回报证据。硬约束有三条：没有已记录的 DECISION 与 VERIFY-PLAN 批准，不进入实现；没有合并后目标分支的回归结果，不关闭 Mission。没有已记录并通过反查的 DOC-SYNC 文档矩阵，不合并或直接推送到 main。
+
+合并前还有一道 DOC-SYNC：产品经理（Discovery）与开发者对照同一份 diff，逐份确认 README、FAQ、模板和 Agent 角色是否需要改；每行要么给出更新链接，要么给出不改的理由。没有这份记录，Owner-Agent 不放行合并。
 
 完整规范见[在线规范](https://ooom.github.io/agent-mission-team/playbook.html)。
 
@@ -143,7 +145,7 @@ agent-mission-team/
 
 ## 常见问题
 
-装之前想知道的事：DSH 版本下界、npm 发布状态、是否会写远程、能否跳过批准、没有 subagent 怎么办、GitLab 映射、与编排框架的区别、能否替代评审、本地怎么校验、版本兼容与升级。逐条写在[常见问题](docs/faq.md)。
+装之前想知道的事：DSH 版本下界、npm 发布状态、是否会写远程、能否跳过批准、没有 subagent 怎么办、GitLab 映射、与编排框架的区别、能否替代评审、本地怎么校验、版本兼容与升级、文档同步闸门。逐条写在[常见问题](docs/faq.md)。
 
 ## 发版与维护
 

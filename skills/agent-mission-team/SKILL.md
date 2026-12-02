@@ -48,6 +48,7 @@ If no subagent facility exists, run the approved roles sequentially. Do not clai
 - A Specialist reports only to the Owner-Agent through `hiring_policy.report_to`; it never reports to a Parent Developer and never hires or spawns agents of its own.
 - Specialists never push, merge, create remote MRs/PRs, or hold production credentials; `hires[].write` declares intent and never grants permission.
 - A hire ends with `status: delivered` plus evidence or `status: dismissed` plus `dismissed_at` and a handover; hire IDs are never reused.
+- No merge or direct push into `main` before a recorded DOC-SYNC matrix: the product manager (Discovery lane) and the Parent Developer judge every reader-facing doc against the same diff, and Review counter-checks it; a missing record blocks the merge.
 
 ## Language policy
 
@@ -70,8 +71,9 @@ All agents inherit the approved Mission locale. Parent Developers pass the relev
 5. Have Delivery claim Ready work and implement one issue at a time.
 6. Parent Developer may delegate only narrow, non-overlapping tasks to approved Sub-Agents.
 7. Review the integrated patch and evidence.
-8. Merge only within the approved autonomy envelope.
-9. Run post-merge verification and close the Mission with a summary.
+8. Run DOC-SYNC inside Integrate before the merge: the Parent Developer publishes the diff list, Discovery fills the document impact matrix, Review counter-checks it, and the Owner-Agent records it before merging.
+9. Merge only within the approved autonomy envelope.
+10. Run post-merge verification and close the Mission with a summary.
 
 ## Role routing
 

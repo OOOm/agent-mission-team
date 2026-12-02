@@ -8,6 +8,7 @@ MR / PR:
 Commit:
 Tests:
 Artifacts:
+Doc sync:
 Residual risk:
 Scope deviation:
 ```

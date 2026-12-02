@@ -35,6 +35,8 @@
 - Required CI:
 - Post-merge verification:
 - WIP limits:
+- Doc sync owner:
+- Doc impact matrix:
 
 ## Developer Sub-Agents
 

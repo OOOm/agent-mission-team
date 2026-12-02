@@ -44,3 +44,7 @@ npm pack --dry-run
 ## 10. 版本兼容与升级怎么处理？
 
 三种形态共用一个版本号，`package.json` 是版本源。跟进最新提交用 `npx -y github:OOOm/agent-mission-team update --profile <名字>`；要固定版本就用 Release 或 tarball，步骤见[发版与维护](releasing.md)。版本号没变不保证行为没变，升级后按[5 分钟上手](quickstart.md)第 3 步复核 `--dump-config`。
+
+## 11. 文档没跟着改会怎样？
+
+合并前有一道 DOC-SYNC：产品经理（Discovery）与开发者对照同一份 diff 逐份判定，Review 反查。矩阵每行要么有更新链接，要么有不改的理由；缺行或理由不可证伪就不合并。它不替代 CI，也不替代人工评审。
