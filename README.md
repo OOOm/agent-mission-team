@@ -17,7 +17,7 @@ dsh --profile ato-demo --dump-config | grep agent-mission-team-skills
 
 看到 `agent-mission-team-skills` 行即为装好；需 DSH `^0.2.3-alpha.2`。
 
-[5 分钟上手](docs/quickstart.md) · [三种形态怎么选](#三种形态怎么选) · [规范全文](docs/playbook.html)（HTML 源文件）
+[5 分钟上手](docs/quickstart.md) · [三种形态怎么选](#三种形态怎么选) · [在线规范](https://ooom.github.io/agent-mission-team/playbook.html)
 
 ## 30 秒看懂差异
 
@@ -68,7 +68,7 @@ CodeBuddy 这一形态已在 CodeBuddy Code 2.188.1 上验证（证据：提交 
 
 三条工作线是更粗的分工视角：Discovery（发现）定用户价值、MVP 与非目标；Review（评审）产出 Implementation Packet、测试矩阵和验收命令；Delivery（交付）只在批准的文件边界内实现并回报证据。硬约束有两条：没有已记录的 DECISION 与 VERIFY-PLAN 批准，不进入实现；没有合并后目标分支的回归结果，不关闭 Mission。
 
-完整规范见 [playbook.html](docs/playbook.html)（HTML 源文件，下载后用浏览器打开）。
+完整规范见[在线规范](https://ooom.github.io/agent-mission-team/playbook.html)。
 
 ## 安全边界
 

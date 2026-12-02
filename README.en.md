@@ -19,7 +19,7 @@ dsh --profile ato-demo --dump-config | grep agent-mission-team-skills
 
 Seeing the `agent-mission-team-skills` row means it is installed; requires DSH `^0.2.3-alpha.2`.
 
-[5-minute quickstart](docs/quickstart.md) · [Choose a form](#choose-one-of-three-forms) · [Full specification](docs/playbook.html) (HTML source file)
+[5-minute quickstart](docs/quickstart.md) · [Choose a form](#choose-one-of-three-forms) · [Full specification](https://ooom.github.io/agent-mission-team/playbook.html)
 
 ## The difference in 30 seconds
 
@@ -70,7 +70,7 @@ One Mission maps to one Mission Team (the execution team inside a Mission), adva
 
 The three lanes are a coarser division of labour: Discovery defines user value, MVP, and non-goals; Review produces the Implementation Packet, the test matrix, and the acceptance commands; Delivery implements only inside the approved file boundary and reports evidence. Two hard constraints: no implementation before a recorded DECISION and VERIFY-PLAN approval; no Mission closure before the merged target branch has a regression result.
 
-The full specification is [playbook.html](docs/playbook.html) (HTML source file; open it in a browser after downloading).
+The full specification is the [online playbook](https://ooom.github.io/agent-mission-team/playbook.html).
 
 ## Security boundaries
 
