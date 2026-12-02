@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Agent Mission Team",
-    "description": "Git-Native 的 Mission 团队协作规范：一个需求对应一个 Mission，由 Owner-Agent 编排 Discovery、Review、Delivery 三条工作线，执行前需获得用户明确批准，交接证据沉淀在 Git 中。"
+    "description": "Git-Native 的 Mission 团队协作规范：一个需求对应一个 Mission，由 Owner-Agent 编排 Discovery、Review、Delivery 三条工作线，执行前需获得用户明确批准，交接证据沉淀在 Git 中；并可在已批准的 hiring_policy 内按需雇佣临时专家（UI、架构、DBA）。"
   }
 }

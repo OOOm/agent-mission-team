@@ -74,6 +74,17 @@ Before merging, a DOC-SYNC pass has the Discovery lane (product manager) and the
 
 The full specification is the [online playbook](https://ooom.github.io/agent-mission-team/playbook.html).
 
+## Temporary specialists (on demand)
+
+When a Mission lacks a narrow cross-discipline capability (a UI pass, an architecture ADR, a DB migration plan), the Owner-Agent can bring in a temporary specialist (`hires[]`) inside an approved `hiring_policy`. One hire does one thing: architect and DBA are read-only by default, and UI may only declare writes inside `write_allowlist`; it ends on delivery or dismissal; it is never written into the Team Manifest. Ask first whether the three lanes already cover the work — a small task is not a hire.
+
+- **Different reporting line**: a specialist reports only to the Owner-Agent; a Developer Sub-Agent reports only to the Parent Developer.
+- **Different approval**: the Human Owner approves `hiring_policy`, and the Owner-Agent hires only within its quotas (`max_active` / `max_per_mission`); the Parent Developer raises Sub-Agents inside an approved Team Manifest.
+- **Different write scope**: `architect` and `dba` are read-only by default, and even `ui` may only declare paths covered by `write_allowlist`. `write` is a declaration; real permissions still come from `autonomy`, `scope.allowed_paths`, and the host sandbox.
+- **Same hard limits**: no hire pushes, merges, or opens a remote MR/PR, and none holds production credentials. Overshooting a quota, a role, or a timebox needs the Owner to re-approve the policy.
+
+A hire ends in exactly one of two ways: `delivered` with evidence, or `dismissed` with `dismissed_at` and a handover. IDs are never reused. The contract is playbook §16, the fields are in `references/mission-reference.md`, and the templates are `HIRE.md` plus `assets/roles/{ui,architect,dba}.md`.
+
 ## Security boundaries
 
 - The package never creates remote issues, MR/PRs, or Agents automatically.
@@ -147,7 +158,7 @@ agent-mission-team/
 
 ## FAQ
 
-What people ask before installing: the DSH version floor, whether the package is on npm, whether it writes to remotes, whether approval can be skipped, what to do without subagents, GitLab mapping, how it differs from orchestration frameworks, whether it replaces review, how to validate locally, version compatibility and upgrades, and the documentation sync gate. See the [FAQ](docs/faq.md).
+What people ask before installing: the DSH version floor, whether the package is on npm, whether it writes to remotes, whether approval can be skipped, what to do without subagents, GitLab mapping, how it differs from orchestration frameworks, whether it replaces review, how to validate locally, version compatibility and upgrades, the documentation sync gate, and how temporary specialists differ from Sub-Agents. See the [FAQ](docs/faq.md).
 
 ## Releasing and maintenance
 

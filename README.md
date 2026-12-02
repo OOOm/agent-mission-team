@@ -72,6 +72,17 @@ CodeBuddy 这一形态已在 CodeBuddy Code 2.188.1 上验证（证据：提交 
 
 完整规范见[在线规范](https://ooom.github.io/agent-mission-team/playbook.html)。
 
+## 临时专家（按需雇佣）
+
+Mission 缺一项跨学科的窄能力（UI 复核、架构 ADR、DB 迁移方案）时，Owner-Agent 可在已批准的 `hiring_policy` 内雇一名临时专家（`hires[]`）。一个 hire 只做一件事：`architect`/`dba` 默认只读，`ui` 也只能在 `write_allowlist` 内声明写；到期交付或解散；它不写进 Team Manifest。先问三条工作线能否覆盖——小任务不是 hire。
+
+- **报告线不同**：临时专家只向 Owner-Agent 汇报；Developer Sub-Agent 只向 Parent Developer 汇报。
+- **批准不同**：`hiring_policy` 由 Human Owner 批准，Owner-Agent 只在配额（`max_active`/`max_per_mission`）内雇；Sub-Agent 由 Parent Developer 在已批准的 Team Manifest 内拉起。
+- **写权限不同**：`architect`、`dba` 默认只读，`ui` 也只能在 `write_allowlist` 覆盖的路径内声明写；`write` 是声明，真实权限仍来自 `autonomy`、`scope.allowed_paths` 和宿主沙箱。
+- **边界一样**：hire 不 push、不合并、不开远程 MR/PR，不接触生产凭据；超时、超额、加角色都要 Owner 重新批准策略。
+
+结束只有两种：`delivered` 附证据，或 `dismissed` 附 `dismissed_at` 与交接；ID 不复用。契约见 playbook §16，字段以 `references/mission-reference.md` 为准，模板见 `HIRE.md` 和 `assets/roles/{ui,architect,dba}.md`。
+
 ## 安全边界
 
 - 本包不会自动创建远程 Issue、MR/PR 或 Agent。
@@ -145,7 +156,7 @@ agent-mission-team/
 
 ## 常见问题
 
-装之前想知道的事：DSH 版本下界、npm 发布状态、是否会写远程、能否跳过批准、没有 subagent 怎么办、GitLab 映射、与编排框架的区别、能否替代评审、本地怎么校验、版本兼容与升级、文档同步闸门。逐条写在[常见问题](docs/faq.md)。
+装之前想知道的事：DSH 版本下界、npm 发布状态、是否会写远程、能否跳过批准、没有 subagent 怎么办、GitLab 映射、与编排框架的区别、能否替代评审、本地怎么校验、版本兼容与升级、文档同步闸门、临时专家与 Sub-Agent 的区别。逐条写在[常见问题](docs/faq.md)。
 
 ## 发版与维护
 

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Agent Mission Team",
-    "description": "Git-native Mission Team workflow: one requirement becomes one Mission, orchestrated by an Owner-Agent across Discovery, Review, and Delivery lanes, with explicit human approval and Git-based handoffs."
+    "description": "Git-native Mission Team workflow: one requirement becomes one Mission, orchestrated by an Owner-Agent across Discovery, Review, and Delivery lanes, with explicit human approval and Git-based handoffs; optional timeboxed hires (UI, architect, DBA) can be added under an approved hiring_policy, read-only by default for architect/DBA; UI may only declare writes inside write_allowlist."
   }
 }

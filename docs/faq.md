@@ -48,3 +48,7 @@ npm pack --dry-run
 ## 11. 文档没跟着改会怎样？
 
 合并前有一道 DOC-SYNC：产品经理（Discovery）与开发者对照同一份 diff 逐份判定，Review 反查。矩阵每行要么有更新链接，要么有不改的理由；缺行或理由不可证伪就不合并。它不替代 CI，也不替代人工评审。
+
+## 12. 临时专家（hiring）是什么？和 Developer Sub-Agent 有什么区别？
+
+Mission 缺一项跨学科窄能力（UI 复核、架构 ADR、DB 迁移方案）时，Owner-Agent 可在已批准的 `hiring_policy` 内雇一名临时专家（`hires[]`）。两者不是一层：临时专家只向 Owner-Agent 汇报、由 Owner-Agent 在配额内雇，一次 hire 以 `delivered` 或 `dismissed` 终止且 ID 不复用；Sub-Agent 只向 Parent Developer 汇报、由 Parent Developer 在已批准的 Team Manifest 内拉起，服务整个 Mission。权限上，临时专家默认不写（`architect`、`dba` 默认只读，`ui` 只能在 `write_allowlist` 内声明写），`write` 只是 `write_allowlist` 内的声明，不是授权；两者都不 push、不合并、不开远程 MR/PR，也不接触生产凭据。先问三条工作线能否覆盖——小任务不是 hire。契约与边界见[规范第 16 节](playbook.html#hiring)。
