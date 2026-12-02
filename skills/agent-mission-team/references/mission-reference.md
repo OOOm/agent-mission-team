@@ -13,11 +13,29 @@ The machine-readable schema is `mission.schema.json`. A draft example is in `ass
 - `repository`
 - `mission_type`
 - `risk_level`
+- `autonomy`
 - `scope`
 - `team_manifest`
 - `approval`
 - `quality_gates`
 - `acceptance`
+
+Optional metadata: `created_at` as an ISO-8601 timestamp with a timezone offset. `scripts/init_mission.py` writes it automatically.
+
+## Autonomy
+
+Every manifest records the approved envelope. Agents must not exceed it:
+
+```json
+{
+  "autonomy": "A1"
+}
+```
+
+- `A0`: docs, tests, or other non-behavioral work;
+- `A1`: ordinary bugfix or module-local change;
+- `A2`: approved security or architecture change with Review and CI;
+- `A3`: release, public visibility, credentials, history rewrite, or scope change; Human Owner approval required.
 
 ## Locale fields
 

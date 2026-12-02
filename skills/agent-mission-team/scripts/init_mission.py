@@ -31,6 +31,13 @@ def csv_values(items: list[str], *, bullet: bool = False) -> str:
     return ", ".join(items)
 
 
+def positive_int(raw: str) -> int:
+    value = int(raw)
+    if value < 1:
+        raise argparse.ArgumentTypeError("must be a positive integer")
+    return value
+
+
 def render(template: str, values: dict[str, str]) -> str:
     for key, value in values.items():
         template = template.replace("{{" + key + "}}", value)
@@ -67,7 +74,7 @@ def main() -> int:
         default=[],
         help="Approved Developer Sub-Agent role; repeat for more than one",
     )
-    parser.add_argument("--max-concurrent-agents", type=int, default=None)
+    parser.add_argument("--max-concurrent-agents", type=positive_int, default=None)
     parser.add_argument("--max-recursion-depth", type=int, choices=[0, 1], default=1)
     parser.add_argument("--branch-policy", default="isolated-worktrees")
     parser.add_argument("--user-locale", required=True, help="Language preference confirmed by the user")

@@ -82,7 +82,7 @@ Templates are under `assets/templates/`.
 ## Scripts
 
 - `scripts/init_mission.py` creates a local Mission workspace and draft manifest. It never creates remote issues or agents.
-- `scripts/validate_mission.py` validates a manifest, including approval, team topology, locale, and Sub-Agent limits.
+- `scripts/validate_mission.py` validates a manifest, including approval, autonomy, team topology, locale, and Sub-Agent limits.
 
 ## Autonomy
 

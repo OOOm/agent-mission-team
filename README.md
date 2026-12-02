@@ -89,16 +89,24 @@ Owner-Agent 会先：
 
 ```text
 agent-mission-team/
-├── SKILL.md 实际位于 skills/agent-mission-team/
+├── .github/                     校验 CI 与 Mission Issue 模板
+├── docs/playbook.html           完整可视化规范
 ├── package.json                 DSH bundle manifest
 ├── cordis.patch.yml             DSH Skill provider 挂载层
+├── paths.cjs                    bundle 内 Skill 目录解析
+├── scripts/check_package.py     包结构与示例校验（本地与 CI）
 ├── skills/agent-mission-team/   通用 Skill 核心
 │   ├── SKILL.md
 │   ├── agents/openai.yaml
 │   ├── references/
 │   ├── scripts/
-│   └── assets/templates/
-    └── assets/examples/minimal-mission.json
+│   └── assets/
+│       ├── templates/
+│       └── examples/minimal-mission.json
+├── CONTRIBUTING.md              贡献约定
+├── SECURITY.md                  安全报告流程
+├── LICENSE
+└── README.md                    接手说明
 ```
 
 ## 安全边界

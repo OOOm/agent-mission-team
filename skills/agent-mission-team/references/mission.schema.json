@@ -13,6 +13,7 @@
     "repository",
     "mission_type",
     "risk_level",
+    "autonomy",
     "scope",
     "team_manifest",
     "approval",
@@ -54,11 +55,13 @@
       "enum": ["feature", "bugfix", "security", "refactor", "migration", "release", "research"]
     },
     "risk_level": {"enum": ["low", "medium", "high", "critical"]},
+    "autonomy": {"enum": ["A0", "A1", "A2", "A3"]},
+    "created_at": {"type": "string", "format": "date-time"},
     "scope": {
       "type": "object",
       "required": ["allowed_paths", "forbidden_paths", "non_goals"],
       "properties": {
-        "allowed_paths": {"type": "array", "items": {"type": "string"}},
+        "allowed_paths": {"type": "array", "minItems": 1, "items": {"type": "string"}},
         "forbidden_paths": {"type": "array", "items": {"type": "string"}},
         "non_goals": {"type": "array", "items": {"type": "string"}}
       },
@@ -129,7 +132,7 @@
     "acceptance": {
       "type": "array",
       "minItems": 1,
-      "items": {"type": "string"}
+      "items": {"type": "string", "minLength": 1}
     }
   },
   "additionalProperties": false
