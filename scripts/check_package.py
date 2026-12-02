@@ -128,6 +128,13 @@ def check_files() -> None:
         ROOT / "icon.svg",
         ROOT / "locale" / "en.json",
         ROOT / "locale" / "zh.json",
+        ROOT / ".codebuddy-plugin" / "plugin.json",
+        ROOT / ".codebuddy-plugin" / "marketplace.json",
+        ROOT / "agents" / "mission-owner.md",
+        ROOT / "agents" / "mission-reviewer.md",
+        ROOT / "agents" / "mission-developer.md",
+        ROOT / "agents" / "mission-subagent.md",
+        ROOT / "scripts" / "install_codebuddy.py",
         ROOT / "docs" / "playbook.html",
         SKILL / "SKILL.md",
         SCHEMA_PATH,
@@ -306,6 +313,116 @@ def check_dsh_expression() -> None:
             fail(f"DSH skill-dir expression resolved {resolved}, expected {expected}")
 
 
+def read_frontmatter(path: Path) -> tuple[dict[str, str], str]:
+    text = path.read_text(encoding="utf-8")
+    if not text.startswith("---\n"):
+        fail(f"{path.relative_to(ROOT)} must start with YAML frontmatter")
+    end = text.find("\n---\n", 4)
+    if end < 0:
+        fail(f"{path.relative_to(ROOT)} frontmatter is not closed")
+    fields: dict[str, str] = {}
+    for line in text[4:end].splitlines():
+        if not line.strip() or line.startswith((" ", "\t")):
+            continue
+        key, separator, value = line.partition(":")
+        if separator:
+            fields[key.strip()] = value.strip()
+    return fields, text[end + 5:]
+
+
+def check_codebuddy() -> None:
+    package = load_json(ROOT / "package.json")
+    version = package.get("version")
+    plugin = load_json(ROOT / ".codebuddy-plugin" / "plugin.json")
+    if plugin.get("name") != "agent-mission-team":
+        fail("CodeBuddy plugin name must be agent-mission-team")
+    if not re.match(r"^[a-z0-9]+(?:-[a-z0-9]+)*$", str(plugin.get("name", ""))):
+        fail("CodeBuddy plugin name must be kebab-case")
+    if plugin.get("version") != version:
+        fail("CodeBuddy plugin.json version must match package.json")
+    for field in ("description", "license"):
+        if not isinstance(plugin.get(field), str) or not plugin[field].strip():
+            fail(f"CodeBuddy plugin.json must declare {field}")
+    for field in ("skills", "agents"):
+        value = plugin.get(field)
+        if not isinstance(value, str) or not value.startswith("./"):
+            fail(f"CodeBuddy plugin.json {field} must be a ./ path")
+        if not (ROOT / value[2:]).is_dir():
+            fail(f"CodeBuddy plugin.json {field} points to a missing directory: {value}")
+
+    marketplace = load_json(ROOT / ".codebuddy-plugin" / "marketplace.json")
+    if marketplace.get("name") != "agent-mission-team":
+        fail("CodeBuddy marketplace name must be agent-mission-team")
+    if not isinstance(marketplace.get("owner"), dict):
+        fail("CodeBuddy marketplace requires an owner object")
+    entries = marketplace.get("plugins")
+    if not isinstance(entries, list) or len(entries) != 1:
+        fail("CodeBuddy marketplace must declare exactly one plugin")
+    entry = entries[0]
+    if entry.get("name") != "agent-mission-team":
+        fail("CodeBuddy marketplace plugin name must be agent-mission-team")
+    if entry.get("source") != "./":
+        fail("CodeBuddy marketplace plugin source must be ./")
+    if entry.get("version") != version:
+        fail("CodeBuddy marketplace plugin version must match package.json")
+    if not isinstance(entry.get("description"), str) or not entry["description"].strip():
+        fail("CodeBuddy marketplace plugin requires a description")
+
+    expected_agents = {
+        "mission-owner",
+        "mission-reviewer",
+        "mission-developer",
+        "mission-subagent",
+    }
+    found_agents = {path.stem for path in (ROOT / "agents").glob("*.md")}
+    if found_agents != expected_agents:
+        fail(f"CodeBuddy agents must be {sorted(expected_agents)}, found {sorted(found_agents)}")
+    disallowed = {"hooks", "mcpServers", "permissionMode"}
+    for name in sorted(expected_agents):
+        fields, body = read_frontmatter(ROOT / "agents" / f"{name}.md")
+        if fields.get("name") != name:
+            fail(f"agents/{name}.md frontmatter name must be {name}")
+        if not fields.get("description"):
+            fail(f"agents/{name}.md frontmatter description is missing")
+        if len(body.strip()) < 40:
+            fail(f"agents/{name}.md body is too short")
+        if disallowed & set(fields):
+            fail(f"agents/{name}.md uses unsupported fields: {sorted(disallowed & set(fields))}")
+        if "isolation" in fields and fields["isolation"] != "worktree":
+            fail(f"agents/{name}.md isolation must be worktree")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        target = Path(tmp) / ".codebuddy"
+        command = [
+            sys.executable,
+            str(ROOT / "scripts" / "install_codebuddy.py"),
+            "--target", str(target),
+            "--force",
+        ]
+        result = run(command)
+        if result.returncode != 0:
+            fail(f"CodeBuddy installer failed: {result.stdout}{result.stderr}")
+        if not (target / "skills" / "agent-mission-team" / "SKILL.md").is_file():
+            fail("CodeBuddy installer did not copy the skill")
+        installed_agents = {path.stem for path in (target / "agents").glob("*.md")}
+        if installed_agents != expected_agents:
+            fail(f"CodeBuddy installer produced agents {sorted(installed_agents)}")
+        memory = (target / "CODEBUDDY.md").read_text(encoding="utf-8")
+        if "<!-- agent-mission-team:start -->" not in memory or "<!-- agent-mission-team:end -->" not in memory:
+            fail("CodeBuddy installer did not write the memory markers")
+        result = run(command)
+        updated_memory = (target / "CODEBUDDY.md").read_text(encoding="utf-8")
+        if result.returncode != 0 or updated_memory.count("<!-- agent-mission-team:start -->") != 1:
+            fail("CodeBuddy installer is not idempotent")
+        result = run(command[:-1])
+        if result.returncode == 0:
+            fail("CodeBuddy installer overwrote existing files without --force")
+        dry_target = Path(tmp) / "dry"
+        result = run([sys.executable, str(ROOT / "scripts" / "install_codebuddy.py"), "--target", str(dry_target), "--dry-run"])
+        if result.returncode != 0 or dry_target.exists():
+            fail("CodeBuddy installer --dry-run wrote files or failed")
+
+
 def check_packed_files() -> None:
     npm = shutil.which("npm")
     if npm is None:
@@ -327,6 +444,11 @@ def check_packed_files() -> None:
         "icon.svg",
         "locale/en.json",
         "locale/zh.json",
+        ".codebuddy-plugin/plugin.json",
+        ".codebuddy-plugin/marketplace.json",
+        "agents/mission-owner.md",
+        "agents/mission-subagent.md",
+        "scripts/install_codebuddy.py",
         "README.md",
         "docs/playbook.html",
         "skills/agent-mission-team/SKILL.md",
@@ -431,13 +553,14 @@ def main() -> int:
     check_version_docs()
     check_playbook()
     check_dsh_bundle()
+    check_codebuddy()
     check_paths_module()
     check_dsh_expression()
     check_example()
     check_python()
     check_init()
     check_packed_files()
-    print("OK: package, docs, DSH bundle metadata, skill, example Mission, initializer, and packed files are valid")
+    print("OK: package, docs, DSH bundle, CodeBuddy plugin/marketplace, skill, example Mission, initializer, and packed files are valid")
     return 0
 
 

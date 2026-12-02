@@ -6,12 +6,13 @@
 
 ## 包形态
 
-这个目录同时提供两种形态：
+这个目录同时提供三种形态：
 
 1. **通用 Skill**：`skills/agent-mission-team/`
 2. **DeepSeek Harness Bundle**：根目录的 `package.json` 和 `cordis.patch.yml`
+3. **CodeBuddy Plugin/Marketplace**：根目录的 `.codebuddy-plugin/` 和 `agents/`
 
-Skill 是指令和资源目录；DSH Plugin/Bundle 是 npm 包装层，负责把本包中的 Skill 挂载到 DSH。
+Skill 是核心；DSH Bundle 和 CodeBuddy Plugin 是两种一等分发形态，分别通过 `dsh plugin` 与 `codebuddy plugin` 安装。
 
 ## Codex
 
@@ -58,19 +59,44 @@ dsh --profile mission-demo
 
 ```bash
 npm pack
-dsh plugin --profile mission-demo add ./dsh-agent-mission-team-0.2.0.tgz
+dsh plugin --profile mission-demo add ./dsh-agent-mission-team-0.3.0.tgz
 ```
 
 ## CodeBuddy
 
-把通用 Skill 复制到项目级目录：
+本目录同时是 CodeBuddy 插件与 Marketplace：`.codebuddy-plugin/plugin.json` 声明插件，`.codebuddy-plugin/marketplace.json` 提供 `agent-mission-team` 市场条目，`skills/` 与 `agents/` 是默认组件目录。已验证 CodeBuddy Code 2.188.1 的 `plugin validate`、本地 marketplace add 和 project scope install。
+
+安装插件（推荐，团队共享）：
 
 ```bash
-mkdir -p <project>/.codebuddy/skills
-cp -R skills/agent-mission-team <project>/.codebuddy/skills/
+codebuddy plugin marketplace add OOOm/agent-mission-team
+codebuddy plugin install agent-mission-team@agent-mission-team --scope project
+codebuddy plugin list
 ```
 
-如果 CodeBuddy 需要子代理定义，可把 `references/agent-prompts.md` 中的角色提示配置为 `.codebuddy/agents/` 下的 Agent，并在 Mission 启动时只启用已批准的团队。
+也可以从本地目录安装：
+
+```bash
+codebuddy plugin marketplace add /path/to/agent-mission-team
+codebuddy plugin install agent-mission-team@agent-mission-team --scope project
+```
+
+如果只想把 Skill 和角色 Agent 复制到项目或用户目录：
+
+```bash
+python3 scripts/install_codebuddy.py --scope project   # -> ./.codebuddy
+python3 scripts/install_codebuddy.py --scope user      # -> ~/.codebuddy
+python3 scripts/install_codebuddy.py --scope project --force  # 覆盖已有副本
+```
+
+安装后：
+
+- Skill `agent-mission-team` 出现在项目/用户 Skills 中，可通过 `/agent-mission-team` 手动触发，也可被模型自动调用。
+- 四个角色 Agent 出现在 `/agents`：`mission-owner`、`mission-reviewer`、`mission-developer`、`mission-subagent`；插件安装时显示为 `agent-mission-team:` 命名空间。
+- 安装器会幂等更新 `.codebuddy/CODEBUDDY.md` 的 `agent-mission-team` 标记段，不覆盖其他内容。
+- 移除：`codebuddy plugin uninstall agent-mission-team --scope project`，或删除复制出的 Skill/Agent 与标记段。
+
+插件 Agent 只使用 CodeBuddy 支持的字段（`name`、`description`、`model`、`effort`、`maxTurns`、`tools`、`disallowedTools`、`skills`、`memory`、`background`、`isolation`），不使用 `hooks`、`mcpServers`、`permissionMode`。
 
 ## 使用方式
 
@@ -95,14 +121,17 @@ Owner-Agent 会先：
 
 ```text
 agent-mission-team/
+├── .codebuddy-plugin/           CodeBuddy plugin.json 与 marketplace.json
 ├── .github/                     校验 CI 与 Mission Issue 模板
+├── agents/                      CodeBuddy 角色 Agent（mission-owner 等 4 个）
 ├── docs/playbook.html           完整可视化规范
 ├── locale/                      DSH 插件标题与描述（en、zh）
 ├── icon.svg                     DSH 插件图标
 ├── package.json                 DSH bundle manifest（含 engines.dsh）
 ├── cordis.patch.yml             DSH Skill provider 挂载层
 ├── paths.cjs                    bundle 内 Skill 目录解析
-├── scripts/check_package.py     包结构、DSH 元数据与打包校验（本地与 CI）
+├── scripts/check_package.py     包结构、DSH/CodeBuddy 元数据与打包校验
+├── scripts/install_codebuddy.py 安装 Skill/Agent 到 .codebuddy
 ├── skills/agent-mission-team/   通用 Skill 核心
 │   ├── SKILL.md
 │   ├── agents/openai.yaml

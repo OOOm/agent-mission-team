@@ -1,6 +1,6 @@
 {
   "name": "dsh-agent-mission-team",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Git-native Owner-Agent and Mission Team workflow for Codex, DeepSeek Harness, and CodeBuddy.",
   "license": "MIT",
   "type": "module",
@@ -29,6 +29,9 @@
     "icon.svg",
     "README.md",
     "LICENSE",
+    ".codebuddy-plugin/",
+    "agents/",
+    "scripts/install_codebuddy.py",
     "docs/",
     "scripts/check_package.py",
     "skills/agent-mission-team/SKILL.md",

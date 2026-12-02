@@ -1,0 +1,22 @@
+{
+  "name": "agent-mission-team",
+  "description": "Portable Git-native Mission Team protocol for CodeBuddy, DeepSeek Harness, and other coding agents.",
+  "owner": {
+    "name": "OOOm"
+  },
+  "plugins": [
+    {
+      "name": "agent-mission-team",
+      "source": "./",
+      "description": "Git-native Mission Team workflow: one requirement, one Mission, owner/review/delivery lanes, explicit human approval, and Git-based handoffs.",
+      "version": "0.3.0",
+      "license": "MIT",
+      "keywords": [
+        "agent-team",
+        "mission",
+        "git",
+        "codebuddy"
+      ]
+    }
+  ]
+}

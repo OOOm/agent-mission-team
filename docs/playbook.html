@@ -300,7 +300,7 @@ Stop conditions:</div>
         </tbody>
       </table></div>
       <p>如果平台缺少 Epic、Sub-issue 或 Merge Queue，可用 Parent Issue、Link、Milestone 或手工批次替代，核心协议不变。</p>
-      <div class="callout"><strong>Skill 与 DSH Plugin 的关系：</strong>通用 Skill 是包含 <code>SKILL.md</code> 的指令与资源目录，可直接供 Codex、CodeBuddy 和 DeepSeek Harness 使用。DeepSeek Harness Plugin/Bundle 是 npm 包装层，通过 <code>package.json</code> 和 <code>cordis.patch.yml</code> 把 Skill 注册给 DSH。Bundle 还通过 <code>engines.dsh</code> 声明兼容版本，并用 <code>locale/*.json</code> 与 <code>icon.svg</code> 向 Plugin Manager 提供标题、描述和图标。插件不是 Skill 本身，而是 Skill 的安装与组合机制。</div>
+      <div class="callout"><strong>Skill 与 DSH Plugin、CodeBuddy Plugin 的关系：</strong>通用 Skill 是包含 <code>SKILL.md</code> 的指令与资源目录，可直接供 Codex、CodeBuddy 和 DeepSeek Harness 使用。DeepSeek Harness Plugin/Bundle 是 npm 包装层，通过 <code>package.json</code> 和 <code>cordis.patch.yml</code> 把 Skill 注册给 DSH。Bundle 还通过 <code>engines.dsh</code> 声明兼容版本，并用 <code>locale/*.json</code> 与 <code>icon.svg</code> 向 Plugin Manager 提供标题、描述和图标。CodeBuddy 同样是一等形态：根目录 <code>.codebuddy-plugin/marketplace.json</code> 与 <code>plugin.json</code> 支持 <code>codebuddy plugin marketplace add/install</code>，<code>agents/</code> 提供四个角色 Agent，<code>scripts/install_codebuddy.py</code> 可把 Skill/Agent 直接复制到项目或用户级 <code>.codebuddy/</code>。插件不是 Skill 本身，而是 Skill 的安装与组合机制。</div>
     </section>
 
     <section id="agile">

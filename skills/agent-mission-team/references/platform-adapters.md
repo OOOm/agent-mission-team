@@ -39,11 +39,12 @@ If a capability is unavailable, use the fallback below and state it in the Missi
 
 ## CodeBuddy
 
-- Project Skill location: `.codebuddy/skills/agent-mission-team`.
-- Project memory may use `CODEBUDDY.md`, `.codebuddy/CODEBUDDY.md`, or `AGENTS.md`.
-- If custom Agents are supported, place role prompts from `agent-prompts.md` under `.codebuddy/agents/`.
-- Use Sub-Agents only after the approved Team Manifest.
-- If no subagent capability is active, simulate roles sequentially and report that no separate team was spawned.
+- Project config lives in `.codebuddy/`: `skills/`, `agents/`, `commands/`, `rules/`, and `CODEBUDDY.md`; the memory file may also sit at the project root as `CODEBUDDY.md`. User scope is `~/.codebuddy/` with the same layout.
+- Skills use `.codebuddy/skills/<name>/SKILL.md`; frontmatter `name` and `description` are optional but recommended. The model invokes eligible skills automatically, and users can also run `/skill-name`.
+- Agents use `.codebuddy/agents/<name>.md` with frontmatter `name`, `description`, `model`, `effort`, `maxTurns`, `tools`, `disallowedTools`, `skills`, `memory`, `background`, and `isolation`. Plugin agents do not support `hooks`, `mcpServers`, or `permissionMode`.
+- This repository is also a CodeBuddy plugin and marketplace: `.codebuddy-plugin/plugin.json`, `.codebuddy-plugin/marketplace.json`, `skills/`, and `agents/`. Install with `codebuddy plugin marketplace add OOOm/agent-mission-team` then `codebuddy plugin install agent-mission-team@agent-mission-team --scope project`. Verified with CodeBuddy Code 2.188.1: manifest validation, local directory marketplace add, and project-scope install all succeed.
+- Alternatively, `scripts/install_codebuddy.py --scope project|user` copies the Skill and the four role agents into `.codebuddy/` and idempotently updates `CODEBUDDY.md`.
+- Use Sub-Agents only after the approved Team Manifest. If no subagent capability is active, simulate roles sequentially and report that no separate team was spawned.
 
 ## Common fallback
 

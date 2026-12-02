@@ -1,0 +1,20 @@
+{
+  "name": "agent-mission-team",
+  "version": "0.3.0",
+  "description": "Git-native Mission Team workflow for CodeBuddy: one requirement, one Mission, owner/review/delivery lanes, and explicit human approval before agents are spawned.",
+  "author": {
+    "name": "OOOm"
+  },
+  "homepage": "https://github.com/OOOm/agent-mission-team",
+  "repository": "https://github.com/OOOm/agent-mission-team",
+  "license": "MIT",
+  "keywords": [
+    "agent-team",
+    "mission",
+    "git",
+    "codebuddy",
+    "workflow"
+  ],
+  "skills": "./skills/",
+  "agents": "./agents/"
+}
