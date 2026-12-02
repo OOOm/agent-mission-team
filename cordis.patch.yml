@@ -1,9 +1,17 @@
+# DSH bundle patch layer.
+#
+# Mount the local-filesystem skill provider as an isolated provider so that only
+# this package's `skills/` directory is scanned. The `!!js` value is evaluated by
+# the Cordis Loader against the profile context: `baseUrl` is the profile config
+# directory, so `createRequire(baseUrl)` resolves this package from the profile's
+# `node_modules` even when it is installed from a local directory or tarball.
 - insert:
     - id: agent-mission-team-skills
       name: '@deepseek-ai/dsh-skill-filesystem'
       config:
         providerName: agent-mission-team
         includeDefaultRoots: false
-        watch: false
+        # Keep the catalog fresh when a directory install is edited locally.
+        watch: true
         customSkillDirs:
           - !!js process.getBuiltinModule('node:module').createRequire(baseUrl)('dsh-agent-mission-team/paths.cjs').paths().skillsDir

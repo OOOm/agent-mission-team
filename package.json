@@ -1,24 +1,32 @@
 {
   "name": "dsh-agent-mission-team",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Git-native Owner-Agent and Mission Team workflow for Codex, DeepSeek Harness, and CodeBuddy.",
   "license": "MIT",
+  "type": "module",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/OOOm/agent-mission-team.git"
   },
+  "engines": {
+    "dsh": "^0.2.3-alpha.2"
+  },
   "keywords": [
     "codex",
     "deepseek-harness",
+    "dsh",
+    "skill",
+    "plugin",
     "codebuddy",
     "agent-team",
     "gitlab",
     "github"
   ],
-  "type": "module",
   "files": [
     "cordis.patch.yml",
     "paths.cjs",
+    "locale/*.json",
+    "icon.svg",
     "README.md",
     "LICENSE",
     "docs/",
@@ -34,6 +42,8 @@
   },
   "exports": {
     "./paths.cjs": "./paths.cjs",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
   "dsh": {

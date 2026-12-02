@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import shutil
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -25,7 +25,7 @@ TEMPLATES = {
 
 def csv_values(items: list[str], *, bullet: bool = False) -> str:
     if not items:
-        return "-" if not bullet else "- None"
+        return "none" if not bullet else "- None"
     if bullet:
         return "\n".join(f"- {value}" for value in items)
     return ", ".join(items)
@@ -39,9 +39,11 @@ def positive_int(raw: str) -> int:
 
 
 def render(template: str, values: dict[str, str]) -> str:
-    for key, value in values.items():
-        template = template.replace("{{" + key + "}}", value)
-    return template
+    return re.sub(
+        r"\{\{([A-Z0-9_]+)\}\}",
+        lambda match: values.get(match.group(1), match.group(0)),
+        template,
+    )
 
 
 def main() -> int:
@@ -92,6 +94,8 @@ def main() -> int:
         parser.error("at least one --acceptance is required")
 
     out = Path(args.out).resolve()
+    if out.exists() and out.is_file():
+        parser.error(f"output path is a file: {out}")
     if out.exists() and any(out.iterdir()) and not args.force:
         parser.error(f"output directory is not empty: {out}; pass --force to overwrite templates")
     out.mkdir(parents=True, exist_ok=True)

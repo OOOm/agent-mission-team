@@ -28,9 +28,12 @@ If a capability is unavailable, use the fallback below and state it in the Missi
 
 - Universal Skill: `SKILL.md` plus references, scripts, and assets.
 - Project discovery commonly includes `.dsh/skills` and `.agents/skills`.
-- Plugin/Bundle: a DSH bundle is an npm package whose `package.json` declares `dsh.bundle.patch`.
-- This package's `cordis.patch.yml` mounts `@deepseek-ai/dsh-skill-filesystem` and points it at `skills/`.
-- Install with `dsh plugin --profile <profile> add <package-path-or-tarball>`.
+- Bundle: a DSH bundle is an npm package whose `package.json` declares `dsh.bundle.patch`. This package's `cordis.patch.yml` inserts a `@deepseek-ai/dsh-skill-filesystem` row.
+- The row uses `providerName: agent-mission-team`, `includeDefaultRoots: false`, `watch: true` (so edits to a directory install refresh the catalog), and one `customSkillDirs` entry. The entry is a `!!js` value evaluated by the Loader: `baseUrl` is the profile config directory, so `createRequire(baseUrl)` resolves this package from the profile's `node_modules` for directory, tarball, and registry installs.
+- Display metadata: `locale/en.json` and `locale/zh.json` provide `meta.title` and `meta.description`; `icon.svg` provides the icon. They are exported as `./locale/*.json` and `./icon`, so Plugin Manager can show them without activating the bundle.
+- Version gate: `engines.dsh` declares the supported DSH range (`^0.2.3-alpha.2` for the verified release). Re-check against the running DSH version before widening it.
+- Install with `dsh plugin --profile <profile> add <directory-or-tarball>`; the profile's bundle list is updated automatically. Inspect the composed tree with `dsh --profile <profile> --dump-config` and remove with `dsh plugin --profile <profile> remove dsh-agent-mission-team`.
+- Skill catalog: the bundle contributes one isolated provider serving only `agent-mission-team`; it does not add or replace project and user skill roots.
 - Use DSH subagent/workflow tools only when exposed by the active profile.
 - Sub-Agent communication must follow the host's subagent tree and return results to the Parent Developer.
 

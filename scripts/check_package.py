@@ -5,9 +5,13 @@ from __future__ import annotations
 
 import json
 import py_compile
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +21,7 @@ SCHEMA_PATH = SKILL / "references" / "mission.schema.json"
 EXAMPLE_PATH = SKILL / "assets" / "examples" / "minimal-mission.json"
 INIT_SCRIPT = SKILL / "scripts" / "init_mission.py"
 VALIDATE_SCRIPT = SKILL / "scripts" / "validate_mission.py"
+MAX_ICON_BYTES = 256 * 1024
 
 
 def fail(message: str) -> None:
@@ -120,12 +125,15 @@ def check_files() -> None:
         ROOT / "package.json",
         ROOT / "cordis.patch.yml",
         ROOT / "paths.cjs",
+        ROOT / "icon.svg",
+        ROOT / "locale" / "en.json",
+        ROOT / "locale" / "zh.json",
         ROOT / "docs" / "playbook.html",
         SKILL / "SKILL.md",
-        SKILL / "references" / "mission.schema.json",
-        SKILL / "assets" / "examples" / "minimal-mission.json",
-        SKILL / "scripts" / "init_mission.py",
-        SKILL / "scripts" / "validate_mission.py",
+        SCHEMA_PATH,
+        EXAMPLE_PATH,
+        INIT_SCRIPT,
+        VALIDATE_SCRIPT,
     ]
     missing = [str(path.relative_to(ROOT)) for path in required if not path.is_file()]
     if missing:
@@ -137,12 +145,203 @@ def check_manifests() -> None:
     if package.get("dsh", {}).get("bundle", {}).get("patch") != "./cordis.patch.yml":
         fail("package.json does not declare the DSH bundle patch")
     patch = (ROOT / "cordis.patch.yml").read_text(encoding="utf-8")
-    for term in ("@deepseek-ai/dsh-skill-filesystem", "customSkillDirs", "paths.cjs"):
+    for term in (
+        "@deepseek-ai/dsh-skill-filesystem",
+        "customSkillDirs",
+        "baseUrl",
+        "paths.cjs",
+        "agent-mission-team",
+    ):
         if term not in patch:
             fail(f"cordis.patch.yml missing {term}")
     schema = load_json(SCHEMA_PATH)
     if schema.get("$schema") != "https://json-schema.org/draft/2020-12/schema":
         fail("unexpected Mission schema version")
+
+
+def check_version_docs() -> None:
+    package = load_json(ROOT / "package.json")
+    version = package.get("version")
+    if not isinstance(version, str) or not re.match(r"^\d+\.\d+\.\d+", version):
+        fail("package.json version must be SemVer")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    tarball = f"dsh-agent-mission-team-{version}.tgz"
+    if tarball not in readme:
+        fail(f"README.md must reference the current tarball name {tarball}")
+
+
+class PlaybookParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.ids: set[str] = set()
+        self.anchors: list[str] = []
+        self.title = ""
+        self._in_title = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = dict(attrs)
+        if values.get("id"):
+            self.ids.add(values["id"])
+        if tag == "a" and (values.get("href") or "").startswith("#"):
+            self.anchors.append((values["href"] or "")[1:])
+        if tag == "title":
+            self._in_title = True
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "title":
+            self._in_title = False
+
+    def handle_data(self, data: str) -> None:
+        if self._in_title:
+            self.title += data
+
+
+def check_playbook() -> None:
+    path = ROOT / "docs" / "playbook.html"
+    text = path.read_text(encoding="utf-8")
+    if "<!doctype html>" not in text.lower():
+        fail("docs/playbook.html must be a complete HTML document")
+    parser = PlaybookParser()
+    parser.feed(text)
+    parser.close()
+    if not parser.title.strip():
+        fail("docs/playbook.html is missing a title")
+    broken = sorted({anchor for anchor in parser.anchors if anchor not in parser.ids})
+    if broken:
+        fail(f"docs/playbook.html has links without targets: {broken}")
+
+
+def check_dsh_bundle() -> None:
+    package = load_json(ROOT / "package.json")
+    engines = package.get("engines")
+    if not isinstance(engines, dict) or not isinstance(engines.get("dsh"), str) or not engines["dsh"].strip():
+        fail("package.json must declare engines.dsh for version gating")
+    if not re.match(r"^(?:\^|>=)\s?\d+\.\d+\.\d+", engines["dsh"]):
+        fail("package.json engines.dsh must be a SemVer range")
+    exports = package.get("exports")
+    if not isinstance(exports, dict):
+        fail("package.json must declare exports")
+    for key in ("./locale/*.json", "./icon"):
+        if key not in exports:
+            fail(f"package.json exports missing {key}")
+    files = package.get("files")
+    if not isinstance(files, list):
+        fail("package.json must declare files")
+    for entry in ("locale/*.json", "icon.svg"):
+        if entry not in files:
+            fail(f"package.json files missing {entry}")
+
+    for name in ("en", "zh"):
+        path = ROOT / "locale" / f"{name}.json"
+        data = load_json(path)
+        meta = data.get("meta")
+        if not isinstance(meta, dict):
+            fail(f"locale/{name}.json must contain a meta object")
+        for field in ("title", "description"):
+            value = meta.get(field)
+            if not isinstance(value, str) or not value.strip():
+                fail(f"locale/{name}.json meta.{field} must be a non-empty string")
+
+    icon = ROOT / "icon.svg"
+    if icon.stat().st_size > MAX_ICON_BYTES:
+        fail(f"icon.svg exceeds {MAX_ICON_BYTES // 1024} KiB")
+    text = icon.read_text(encoding="utf-8")
+    if "<svg" not in text or 'viewBox="0 0 36 36"' not in text:
+        fail("icon.svg must be a 36x36 SVG")
+    for term in ("<script", "<style", "<image", "foreignObject", "onload="):
+        if term in text:
+            fail(f"icon.svg must be self-contained; found {term}")
+    try:
+        ET.fromstring(text)
+    except ET.ParseError as exc:
+        fail(f"icon.svg is not well-formed XML: {exc}")
+
+
+def check_paths_module() -> None:
+    node = shutil.which("node")
+    if node is None:
+        fail("node is required to verify paths.cjs")
+    script = (
+        "const { paths } = require(process.argv[1]);"
+        "process.stdout.write(paths().skillsDir)"
+    )
+    result = run([node, "-e", script, str(ROOT / "paths.cjs")])
+    if result.returncode != 0:
+        fail(f"paths.cjs failed to load: {result.stderr.strip()}")
+    skills_dir = Path(result.stdout.strip()).resolve()
+    expected = (ROOT / "skills").resolve()
+    if skills_dir != expected:
+        fail(f"paths.cjs resolved skillsDir to {skills_dir}, expected {expected}")
+    if not (expected / "agent-mission-team" / "SKILL.md").is_file():
+        fail("skills/agent-mission-team/SKILL.md is missing from skillsDir")
+
+
+def check_dsh_expression() -> None:
+    """Execute the patch's !!js expression with the Loader's ctx/baseUrl semantics."""
+    node = shutil.which("node")
+    if node is None:
+        fail("node is required to verify the DSH skill-dir expression")
+    patch = (ROOT / "cordis.patch.yml").read_text(encoding="utf-8")
+    match = re.search(r"^\s*-\s*!!js\s+(.+?)\s*$", patch, re.MULTILINE)
+    if match is None:
+        fail("cordis.patch.yml does not contain a !!js expression")
+    expression = match.group(1)
+    with tempfile.TemporaryDirectory() as tmp:
+        profile = Path(tmp) / "profile"
+        modules = profile / "node_modules"
+        modules.mkdir(parents=True)
+        (modules / "dsh-agent-mission-team").symlink_to(ROOT, target_is_directory=True)
+        base_url = profile.resolve().as_uri() + "/"
+        script = (
+            "const ctx = { baseUrl: process.argv[1] };"
+            "const evaluate = new Function('ctx', 'expr', 'with (ctx) { return eval(expr) }');"
+            "process.stdout.write(String(evaluate(ctx, process.argv[2])));"
+        )
+        result = run([node, "-e", script, base_url, expression])
+        if result.returncode != 0:
+            fail(f"DSH skill-dir expression failed: {result.stderr.strip()}")
+        resolved = Path(result.stdout.strip()).resolve()
+        expected = (ROOT / "skills").resolve()
+        if resolved != expected:
+            fail(f"DSH skill-dir expression resolved {resolved}, expected {expected}")
+
+
+def check_packed_files() -> None:
+    npm = shutil.which("npm")
+    if npm is None:
+        fail("npm is required to verify the packed file list")
+    result = run([npm, "pack", "--dry-run", "--json"])
+    if result.returncode != 0:
+        fail(f"npm pack failed: {result.stderr.strip()}")
+    try:
+        payload = json.loads(result.stdout)
+    except json.JSONDecodeError as exc:
+        fail(f"npm pack did not return JSON: {exc}")
+    if not payload:
+        fail("npm pack returned no package metadata")
+    packed = {item["path"] for item in payload[0].get("files", [])}
+    required = {
+        "package.json",
+        "cordis.patch.yml",
+        "paths.cjs",
+        "icon.svg",
+        "locale/en.json",
+        "locale/zh.json",
+        "README.md",
+        "docs/playbook.html",
+        "skills/agent-mission-team/SKILL.md",
+        "skills/agent-mission-team/references/mission.schema.json",
+    }
+    missing = sorted(required - packed)
+    if missing:
+        fail(f"packed tarball is missing: {missing}")
+    forbidden = sorted(
+        path
+        for path in packed
+        if "__pycache__" in path or path.endswith(".tgz") or path.startswith(("missions/", ".dsh-home/"))
+    )
+    if forbidden:
+        fail(f"packed tarball contains generated files: {forbidden}")
 
 
 def check_example() -> None:
@@ -165,7 +364,7 @@ def check_init() -> None:
             "--out", str(out),
             "--mission-id", "SMOKE-M-001",
             "--title", "Smoke Mission",
-            "--objective", "Prove the initializer emits a valid Mission.",
+            "--objective", "Prove that {{TIMEZONE}} stays literal.",
             "--repository", "example/project",
             "--platform", "github",
             "--mission-type", "feature",
@@ -191,6 +390,8 @@ def check_init() -> None:
         ):
             if not (out / relative).is_file():
                 fail(f"init_mission.py did not render {relative}")
+        if "{{TIMEZONE}}" not in (out / "MISSION.md").read_text(encoding="utf-8"):
+            fail("init_mission.py expanded user text through a second template pass")
 
         mission = load_json(manifest)
         errors = schema_errors(schema, mission)
@@ -227,10 +428,16 @@ def main() -> int:
     check_frontmatter()
     check_files()
     check_manifests()
+    check_version_docs()
+    check_playbook()
+    check_dsh_bundle()
+    check_paths_module()
+    check_dsh_expression()
     check_example()
     check_python()
     check_init()
-    print("OK: package structure, manifests, skill, example Mission, and initializer are valid")
+    check_packed_files()
+    print("OK: package, docs, DSH bundle metadata, skill, example Mission, initializer, and packed files are valid")
     return 0
 
 

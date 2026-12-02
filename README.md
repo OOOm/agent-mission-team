@@ -38,22 +38,28 @@ Do not spawn teams until the user approves the Mission Team Manifest and locale.
 
 ## DeepSeek Harness
 
+本目录同时是 DSH Bundle：`package.json` 的 `dsh.bundle.patch` 指向 `cordis.patch.yml`，后者插入一行 `@deepseek-ai/dsh-skill-filesystem`，用独立 `providerName` 只扫描本包的 `skills/`，不会改变项目级或用户级 Skill 根。兼容版本由 `engines.dsh` 声明（当前 `^0.2.3-alpha.2`）。
+
 从包含本目录的路径安装 DSH bundle：
 
 ```bash
 dsh plugin --profile mission-demo add ./agent-mission-team
-dsh --profile mission-demo --dump-config
+dsh --profile mission-demo --dump-config   # 确认 agent-mission-team-skills 行已组合
 dsh --profile mission-demo
 ```
+
+也可以在 DSH Web 的 Plugins 页用 Add plugin 安装本目录。安装后：
+
+- Plugin Manager 从 `locale/en.json`、`locale/zh.json`、`icon.svg` 读取本包的标题、描述和图标。
+- 会话 Skill 目录中出现 `agent-mission-team`；该 provider 与默认 provider 相互独立。
+- 移除：`dsh plugin --profile mission-demo remove dsh-agent-mission-team`。
 
 也可以先打包再安装：
 
 ```bash
 npm pack
-dsh plugin --profile mission-demo add ./dsh-agent-mission-team-0.1.0.tgz
+dsh plugin --profile mission-demo add ./dsh-agent-mission-team-0.2.0.tgz
 ```
-
-DSH 插件通过 `cordis.patch.yml` 挂载 `@deepseek-ai/dsh-skill-filesystem`，并把 `skills/` 注册为 Skill 目录。
 
 ## CodeBuddy
 
@@ -91,10 +97,12 @@ Owner-Agent 会先：
 agent-mission-team/
 ├── .github/                     校验 CI 与 Mission Issue 模板
 ├── docs/playbook.html           完整可视化规范
-├── package.json                 DSH bundle manifest
+├── locale/                      DSH 插件标题与描述（en、zh）
+├── icon.svg                     DSH 插件图标
+├── package.json                 DSH bundle manifest（含 engines.dsh）
 ├── cordis.patch.yml             DSH Skill provider 挂载层
 ├── paths.cjs                    bundle 内 Skill 目录解析
-├── scripts/check_package.py     包结构与示例校验（本地与 CI）
+├── scripts/check_package.py     包结构、DSH 元数据与打包校验（本地与 CI）
 ├── skills/agent-mission-team/   通用 Skill 核心
 │   ├── SKILL.md
 │   ├── agents/openai.yaml
