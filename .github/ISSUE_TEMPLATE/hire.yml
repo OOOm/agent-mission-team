@@ -1,0 +1,115 @@
+name: 临时专家（HIRE）
+description: 为一个窄领域、有明确时间盒的交付临时雇一名专家；专家只向 Owner-Agent 汇报。
+title: "[Hire] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        专家不是 Sub-Agent：不写入 `team_manifest`、不能再雇人、不能 push 或 merge、不持有凭据。
+
+        角色词表封闭：`ui` / `architect` / `dba`。新增角色属于协议变更，不是配置改动。
+
+  - type: input
+    id: hire_id
+    attributes:
+      label: Hire ID
+      description: 大写 token，如 `UI-SPEC-01`；同一 Mission 内唯一，永不复用。
+      placeholder: UI-SPEC-01
+    validations:
+      required: true
+
+  - type: dropdown
+    id: role
+    attributes:
+      label: 角色
+      description: 必须出现在 hiring_policy.roles_allowed 中。
+      options:
+        - ui
+        - architect
+        - dba
+    validations:
+      required: true
+
+  - type: input
+    id: report_to
+    attributes:
+      label: 汇报对象
+      description: 固定为 owner-agent；改成其他值等于改协议。
+      value: owner-agent
+    validations:
+      required: true
+
+  - type: input
+    id: mission
+    attributes:
+      label: 所属 Mission
+      placeholder: ATO-2026-009
+    validations:
+      required: true
+
+  - type: textarea
+    id: brief
+    attributes:
+      label: HIRE 简报
+      description: 为什么必须雇专家而不是让现有工作线做；交付什么、明确不交付什么。
+    validations:
+      required: true
+
+  - type: textarea
+    id: read_paths
+    attributes:
+      label: 读路径
+      description: 仓库相对路径，最多 10 条。
+    validations:
+      required: true
+
+  - type: textarea
+    id: write_paths
+    attributes:
+      label: 写路径（声明，不是授权）
+      description: 必须被 hiring_policy.write_allowlist 覆盖；architect 与 dba 必须为空。
+      placeholder: "无（只读角色）"
+    validations:
+      required: true
+
+  - type: input
+    id: timebox
+    attributes:
+      label: 时间盒
+      description: 小时数，1 到 40；同时写明截止时区。
+      placeholder: 8 小时，Asia/Shanghai
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收
+      description: 可执行命令或可核对的结论。
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence_to_return
+    attributes:
+      label: 返回什么证据
+      description: 交付时必须有 evidence；否则状态只能是 dismissed。
+    validations:
+      required: true
+
+  - type: textarea
+    id: stop_conditions
+    attributes:
+      label: 停止条件
+      description: 超时、越权、需要凭据、需要改范围，都必须停下上报 Owner-Agent。
+    validations:
+      required: true
+
+  - type: textarea
+    id: dismissal
+    attributes:
+      label: 结束与交接
+      description: delivered 需要 evidence 路径；dismissed 需要 dismissed_at 与交接说明。ID 永不复用。
+    validations:
+      required: false

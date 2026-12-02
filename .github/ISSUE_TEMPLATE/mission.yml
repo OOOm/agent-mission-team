@@ -1,33 +1,145 @@
-name: Mission proposal
-description: Propose a new Mission using the Agent Mission Team protocol.
+name: Mission 提案
+description: 提出一个新的 Mission（Agent Mission Team 协议），由 Owner-Agent 分诊。
 title: "[Mission] "
 labels: []
 body:
+  - type: markdown
+    attributes:
+      value: |
+        协议 token 保持英文：`Mission` / `Decision` / `Packet` / `Evidence`。
+
+        提交后由 Owner-Agent 补齐三件事：Project 字段（`Status`、`Lane`、`Mission`、`Owner`、`Risk`、`Human-touch`、`Target milestone`）；`type/`、`lane/`、`risk/` 三个轴的标签；一条 `[TYPE=ASSIGN]` 或 `[TYPE=ACK]` 评论。
+
+        本表单、Manifest、Packet 三处必须说同一件事；不一致时以已批准版本为准，并立即回贴修正。
+
+  - type: input
+    id: mission_id
+    attributes:
+      label: Mission ID
+      description: 格式 `ATO-<年>-<三位序号>`，全局唯一，永不复用。
+      placeholder: ATO-2026-009
+    validations:
+      required: true
+
   - type: textarea
     id: objective
     attributes:
-      label: Objective
-      description: What outcome should this Mission produce?
+      label: 目标
+      description: 要产出什么结果？一句话、可验收，不写实现方案。
+      placeholder: 让每个 Agent 动作可追溯；人类只保留三类决策。
     validations:
       required: true
-  - type: textarea
-    id: language
-    attributes:
-      label: Language and timezone
-      description: Confirm user language, artifact language, code-comment policy, and timezone.
-    validations:
-      required: true
-  - type: textarea
-    id: team
-    attributes:
-      label: Proposed team configuration
-      description: Owner-Agent, Discovery, Review, Parent Developer, Developer Sub-Agents, concurrency, and recursion depth.
-    validations:
-      required: true
+
   - type: textarea
     id: scope
     attributes:
-      label: Scope and approvals
-      description: Allowed paths, forbidden actions, non-goals, autonomy level, and Owner decision points.
+      label: 范围与非目标
+      description: 做什么、明确不做什么。非目标比目标更能拦住范围膨胀。
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收标准
+      description: 每条都要能被第三个人独立核对：命令、退出码、可观察结果。
+      placeholder: |
+        1. python3 scripts/check_package.py 退出码 0
+        2. 四个 Issue 模板在 templates 选择器中可渲染
+    validations:
+      required: true
+
+  - type: textarea
+    id: team
+    attributes:
+      label: 团队
+      description: Owner-Agent / Discovery / Review / Parent Developer；Sub-Agent 数量与递归深度（默认 0）；WIP 上限。
+      placeholder: |
+        Owner-Agent: ORCH-01
+        Discovery: DISC-03
+        Review: REV-07
+        Parent Developer: DEV-05
+        Sub-Agents: 0
+        递归深度: 0
+        WIP 上限: 2
+    validations:
+      required: true
+
+  - type: textarea
+    id: locale
+    attributes:
+      label: 语言与时区
+      description: 用户语言、工件语言、代码注释策略、时区、日期格式；协议 token 建议保持英文。
+      placeholder: |
+        user: zh-CN
+        artifacts: zh-CN
+        code_comments: match-file
+        protocol_tokens: en
+        timezone: Asia/Shanghai
+        date_format: ISO-8601
+    validations:
+      required: true
+
+  - type: dropdown
+    id: autonomy
+    attributes:
+      label: 自治等级
+      description: A0/A1 自动；A2 需 Review；A3 需 Human Owner 逐次批准。
+      options:
+        - A0 - 文档、测试、非行为改动
+        - A1 - 普通修复或模块内改动
+        - A2 - 安全或架构改动，需 Review 与 CI
+        - A3 - 发布、对外可见、凭据、历史改写、范围变更
+    validations:
+      required: true
+
+  - type: dropdown
+    id: risk
+    attributes:
+      label: 风险等级
+      description: 决定谁必须批准；high 与 critical 必须 Human Owner 介入。
+      options:
+        - low
+        - medium
+        - high
+        - critical
+    validations:
+      required: true
+
+  - type: input
+    id: milestone
+    attributes:
+      label: 交付批次
+      description: 填批次名，不是 Mission 名。一个批次可以包含多个 Mission。
+      placeholder: M0 协议与模板
+    validations:
+      required: true
+
+  - type: input
+    id: packet
+    attributes:
+      label: 关联 Implementation Packet
+      description: Review 产出的 Packet 路径或链接；尚未产出时填 pending。
+      placeholder: missions/ATO-2026-009/reviews/IMPLEMENTATION-PACKET-001.md
+    validations:
+      required: true
+
+  - type: input
+    id: decisions
+    attributes:
+      label: 关联 Decision
+      description: Decision ID 列表，逗号分隔；没有决策的 Mission 不能进入 Ready。
+      placeholder: DECISION-001, DECISION-002
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我确认这是 Mission 级需求，单个任务请改用「任务（Sub-issue）」模板
+        - label: 我确认 Manifest、本 Issue、Packet 三处描述一致
+        - label: 我确认 Mission 边界内没有绕过 Review 的合并或关闭路径
     validations:
       required: true

@@ -1,0 +1,128 @@
+name: 决策请求（Decision Brief）
+description: 由 Owner-Agent 起草、Human Owner 批复；一份只解决一个决策。
+title: "[Decision] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        起草人不能批准。`risk/high`、`risk/critical` 与任何 A3 动作只能由 Human Owner 批。
+
+        截止到期无人回复：按「到期默认选项」执行；不可逆动作到期一律冻结，不允许默认放行。
+
+        批复只需要一行：`DECISION: <id> — ACCEPT <选项> (条件)`。
+
+  - type: input
+    id: decision_id
+    attributes:
+      label: Decision ID
+      description: 格式 `DECISION-<三位序号>`，同一 Mission 内唯一。
+      placeholder: DECISION-002
+    validations:
+      required: true
+
+  - type: input
+    id: mission
+    attributes:
+      label: 所属 Mission
+      description: Mission ID 与 Issue 编号。
+      placeholder: ATO-2026-009 / #1
+    validations:
+      required: true
+
+  - type: textarea
+    id: question
+    attributes:
+      label: 要决定什么
+      description: 一句话，能用「选 A / 选 B / 不做」回答。
+    validations:
+      required: true
+
+  - type: textarea
+    id: options
+    attributes:
+      label: 选项
+      description: 至少两个，每个都写代价；必须包含「不做」。
+      placeholder: |
+        A. 先只做 GitHub（代价：GitLab 适配延后）
+        B. GitHub 与 GitLab 同时做（代价：本期交付变慢）
+        不做：维持现状（代价：Issue 驱动编排继续缺位）
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 证据
+      description: 链接、命令输出、数据、外部文档。没有证据的推荐视为意见。
+    validations:
+      required: true
+
+  - type: textarea
+    id: recommendation
+    attributes:
+      label: 推荐
+      description: 一个选项，不写「都可以」；写一句为什么。
+    validations:
+      required: true
+
+  - type: dropdown
+    id: confidence
+    attributes:
+      label: 置信度
+      description: 选 low 时必须在推荐里说明还缺什么证据。
+      options:
+        - high
+        - medium
+        - low
+    validations:
+      required: true
+
+  - type: dropdown
+    id: reversibility
+    attributes:
+      label: 可逆性
+      description: irreversible 的动作必须人工批准，且到期冻结。
+      options:
+        - reversible
+        - costly
+        - irreversible
+    validations:
+      required: true
+
+  - type: textarea
+    id: human_action
+    attributes:
+      label: 人类动作
+      description: 人类只需要做什么？一行。不要让人读完全文才能执行。
+    validations:
+      required: true
+
+  - type: input
+    id: deadline
+    attributes:
+      label: 截止
+      description: ISO-8601 带时区；默认 24 小时。
+      placeholder: 2026-12-03T18:00:00+08:00
+    validations:
+      required: true
+
+  - type: input
+    id: default_on_timeout
+    attributes:
+      label: 到期默认选项
+      description: 必须是「不做」或「维持现状」；不可逆动作填 FREEZE。
+      placeholder: 维持现状
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: guardrail
+    attributes:
+      label: 起草人自检
+      options:
+        - label: 我不是本决策的批准人，也没有预设「已批准」的结论
+        - label: 证据可被第三方独立复核（有链接或可重跑的命令）
+        - label: 推荐选项与「到期默认选项」不是我单方面的偏好
+    validations:
+      required: true

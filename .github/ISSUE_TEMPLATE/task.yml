@@ -1,0 +1,83 @@
+name: 任务（Sub-issue）
+description: 一个可独立验收的任务，必须挂在已批准的 Mission 下。
+title: "[Task] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        任务不是 Mission。没有父 Mission 的 Issue 不予受理。
+        一个任务 = 一个写者 = 一个可独立回滚的改动。
+
+  - type: input
+    id: parent_mission
+    attributes:
+      label: 父 Mission
+      description: Mission Issue 编号或链接；并以 sub-issue 形式挂到该 Mission 下。
+      placeholder: "#1 或 https://github.com/OOOom/agent-mission-team/issues/1"
+    validations:
+      required: true
+
+  - type: textarea
+    id: task
+    attributes:
+      label: 任务
+      description: 一句话说清交付物；写结果，不写过程。
+    validations:
+      required: true
+
+  - type: dropdown
+    id: lane
+    attributes:
+      label: 工作线
+      description: 当前由哪条工作线推进；换线时改这里并回贴评论。
+      options:
+        - discovery
+        - review
+        - delivery
+        - specialist
+    validations:
+      required: true
+
+  - type: textarea
+    id: ownership
+    attributes:
+      label: 归属与 Skill
+      description: 执行 Agent（owner）、需要的 Skill、每个 Skill 是读还是写、为什么。
+      placeholder: |
+        owner: DEV-05
+        skills:
+          - path: skills/agent-mission-team
+            mode: read
+            reason: 只读协议现状，确认模板与 git-workflow.md 一致
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收
+      description: 可执行命令加期望输出；Review 按这条独立复核。
+      placeholder: |
+        python3 scripts/check_package.py  # 期望退出码 0
+        四个模板在 issues/new/choose 中可渲染
+    validations:
+      required: true
+
+  - type: textarea
+    id: stop_conditions
+    attributes:
+      label: 停止条件
+      description: 遇到什么必须停下上报，而不是自行扩大范围。
+      placeholder: 需要改 schema/validator、需要新建远端对象、需要超出 allowed_paths
+    validations:
+      required: true
+
+  - type: input
+    id: dependencies
+    attributes:
+      label: 依赖
+      description: 阻塞本任务的 Issue 编号或 Decision ID；没有填 none。
+      placeholder: none
+    validations:
+      required: true
