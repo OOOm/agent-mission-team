@@ -66,9 +66,8 @@ pre,.protocol{margin:18px 0 24px;padding:18px 20px;border-radius:9px;background:
       <a href="#metrics">12 指标与成熟度</a>
       <a href="#adoption">13 落地路线</a>
       <a href="#subagents">14 Developer Sub-Agent</a>
-      <a href="#appendix">附录 Q05 案例</a>
     </nav>
-    <div class="side-note">平台无关规范<br>适用于 GitLab、GitHub 以及提供 Issue、MR/PR、CI 和权限模型的 Git 托管平台。</div>
+    <div class="side-note">协议层与宿主无关<br>仓库提供 DeepSeek Harness / CodeBuddy / Codex 三种适配；Git 平台映射见第 08 节。</div>
   </aside>
 
   <main>
@@ -76,7 +75,7 @@ pre,.protocol{margin:18px 0 24px;padding:18px 20px;border-radius:9px;background:
       <div class="eyebrow"><span>Git-Native AI Team Playbook</span><button class="print" onclick="window.print()">打印 / 导出 PDF</button></div>
       <h1>从需求到交付：<br>Git-Native AI 团队协作规范</h1>
       <p class="lead">一个需求创建一个 Mission，拉起一个 Owner-Agent 和一个 Mission Team；团队通过 Git 平台协作，通过 Review 和自动化证据控制交付质量。</p>
-      <div class="chips"><span class="chip">平台无关</span><span class="chip">Team-first</span><span class="chip">Review-heavy</span><span class="chip">Delivery-light</span><span class="chip">Git as bus</span><span class="chip">i18n preflight</span><span class="chip">Owner approval</span></div>
+      <div class="chips"><span class="chip">宿主无关</span><span class="chip">Team-first</span><span class="chip">Review-heavy</span><span class="chip">Delivery-light</span><span class="chip">Git as bus</span><span class="chip">i18n preflight</span><span class="chip">Owner approval</span></div>
       <div class="dashboard">
         <div class="metric hot"><b>1</b><span>需求对应一个 Mission</span></div>
         <div class="metric"><b>1</b><span>Owner-Agent 统一编排</span></div>
@@ -543,23 +542,9 @@ Deadline:</div>
       <div class="quote"><em>Owner-Agent 管 Mission，Parent Developer 管实现团队，Sub-Agent 管明确子任务；所有对外状态仍由 Git 记录。</em></div>
     </section>
 
-    <section id="appendix">
-      <h2>附录　Q05 案例</h2>
-      <p>Q05 近场 KVM 项目用于验证这套规范，但规范本身不依赖 Q05。已实际验证的模式包括：</p>
-      <ul>
-        <li>按安全、依赖、设备、Agent 和发布拆分 Issue。</li>
-        <li>通过 Decision-ID 和 VERIFY-PLAN 进行多轮方案收敛。</li>
-        <li>把 Windows 命令执行安全改为 argv + <code>shell=False</code>。</li>
-        <li>将旧前端归档，并明确“归档不等于支持”。</li>
-        <li>让 Reviewer 发现测试通过但验收语义未满足的情况。</li>
-        <li>用 Owner Approval 控制私有仓库、隐私历史和 Post-v1 范围。</li>
-      </ul>
-      <p>详细项目审核记录：<a href="Q05_CODE_REVIEW_2026-12-01.html">Q05 代码审核报告</a>。项目特定演进总结：<a href="Q05_CODE_EVOLUTION_PLAYBOOK.html">Q05 代码演进机制</a>。</p>
-    </section>
-
     <footer class="footer">
       <span>Git-Native AI Team Playbook · 通用规范 · 2026-12-02</span>
-      <span>适用于 GitLab / GitHub / 任意 Git 协作平台</span>
+      <span>协议层与宿主无关 · 三种适配：DSH / CodeBuddy / Codex</span>
     </footer>
   </main>
 </div>

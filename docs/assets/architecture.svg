@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" role="img" aria-labelledby="title desc" font-family="-apple-system, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <title id="title">Agent Mission Team 协作架构：Owner 批准、三条工作线、一层 Sub-Agent 与 Git 证据总线</title>
+  <desc id="desc">Human Owner 批准后，Owner-Agent 编排 Discovery、Review、Delivery 三条工作线；Parent Developer 最多派发一层 Sub-Agent；Mission、Decision、Evidence 写入右侧 Git 总线，并以虚线回流。实线表示授权与编排，虚线表示证据与状态回报。</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#4c5968"/>
+    </marker>
+    <marker id="arrow-dashed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#657384"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="640" fill="#fffdf8"/>
+
+  <rect x="44" y="36" width="6" height="22" rx="2" fill="#c44a31"/>
+  <text x="64" y="54" font-size="26" font-weight="700" fill="#172231">Agent Mission Team · 授权与证据链</text>
+
+  <text x="700" y="85" text-anchor="middle" font-size="13" fill="#657384">决策与证据回放</text>
+
+  <rect x="40" y="282" width="136" height="80" rx="10" fill="#e7e3d9" stroke="#4c5968" stroke-width="2"/>
+  <text x="108" y="313" text-anchor="middle" font-size="17" font-weight="700" fill="#172231">Human Owner</text>
+  <text x="108" y="337" text-anchor="middle" font-size="13" fill="#4c5968">人类所有者</text>
+
+  <text x="245" y="240" text-anchor="middle" font-size="13" fill="#657384">批准闸门</text>
+  <rect x="198" y="252" width="94" height="140" rx="10" fill="#fffdf8" stroke="#c44a31" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="245" y="306" text-anchor="middle" font-size="15.5" font-weight="700" fill="#c44a31">Owner</text>
+  <text x="245" y="330" text-anchor="middle" font-size="15.5" font-weight="700" fill="#c44a31">批准</text>
+  <text x="245" y="360" text-anchor="middle" font-size="11.5" fill="#657384">未批准不动手</text>
+
+  <rect x="314" y="272" width="128" height="100" rx="10" fill="#e7e3d9" stroke="#4c5968" stroke-width="2"/>
+  <text x="378" y="310" text-anchor="middle" font-size="17" font-weight="700" fill="#172231">Owner-Agent</text>
+  <text x="378" y="334" text-anchor="middle" font-size="12.5" fill="#4c5968">编排三条工作线</text>
+  <path d="M1054 140 V94 H378 V272" fill="none" stroke="#657384" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrow-dashed)"/>
+
+  <rect x="468" y="150" width="260" height="80" rx="10" fill="#fffdf8" stroke="#d9d1c4" stroke-width="2"/>
+  <rect x="482" y="166" width="4" height="48" rx="2" fill="#c44a31"/>
+  <text x="500" y="185" font-size="17" font-weight="700" fill="#172231">Discovery</text>
+  <text x="500" y="208" font-size="12.5" fill="#4c5968">澄清需求 · 划定 Mission 边界</text>
+
+  <rect x="468" y="282" width="260" height="80" rx="10" fill="#fffdf8" stroke="#d9d1c4" stroke-width="2"/>
+  <rect x="482" y="298" width="4" height="48" rx="2" fill="#c44a31"/>
+  <text x="500" y="317" font-size="17" font-weight="700" fill="#172231">Review</text>
+  <text x="500" y="340" font-size="12.5" fill="#4c5968">Implementation Packet · 验收命令</text>
+
+  <rect x="468" y="414" width="260" height="80" rx="10" fill="#fffdf8" stroke="#d9d1c4" stroke-width="2"/>
+  <rect x="482" y="430" width="4" height="48" rx="2" fill="#c44a31"/>
+  <text x="500" y="449" font-size="17" font-weight="700" fill="#172231">Delivery</text>
+  <text x="500" y="472" font-size="12.5" fill="#4c5968">在批准边界内实现 · 产出证据</text>
+
+  <rect x="752" y="282" width="136" height="80" rx="10" fill="#e7e3d9" stroke="#4c5968" stroke-width="2"/>
+  <text x="820" y="311" text-anchor="middle" font-size="13" font-weight="700" fill="#172231">Parent Developer</text>
+  <text x="820" y="334" text-anchor="middle" font-size="12.5" fill="#4c5968">父开发者</text>
+
+  <rect x="752" y="412" width="136" height="80" rx="10" fill="#fffdf8" stroke="#657384" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="820" y="441" text-anchor="middle" font-size="15.5" font-weight="700" fill="#172231">Sub-Agent</text>
+  <rect x="782" y="452" width="76" height="22" rx="11" fill="#e7e3d9"/>
+  <text x="820" y="467" text-anchor="middle" font-size="12" fill="#4c5968">仅一层</text>
+
+  <path d="M176 322 H198" fill="none" stroke="#4c5968" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M292 322 H314" fill="none" stroke="#4c5968" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M442 322 H468" fill="none" stroke="#4c5968" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M442 322 H454 V190 H468" fill="none" stroke="#4c5968" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M442 322 H454 V454 H468" fill="none" stroke="#4c5968" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <path d="M728 322 H752" fill="none" stroke="#4c5968" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M728 190 H740 V322 H752" fill="none" stroke="#4c5968" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M728 454 H740 V322 H752" fill="none" stroke="#4c5968" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <path d="M800 362 V412" fill="none" stroke="#4c5968" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M844 412 V362" fill="none" stroke="#657384" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrow-dashed)"/>
+  <text x="792" y="394" text-anchor="end" font-size="11.5" fill="#657384">派发</text>
+  <text x="852" y="394" font-size="11.5" fill="#657384">状态回报</text>
+
+  <rect x="948" y="140" width="212" height="322" rx="12" fill="#e7e3d9" stroke="#d9d1c4" stroke-width="2"/>
+  <text x="1054" y="168" text-anchor="middle" font-size="15.5" font-weight="700" letter-spacing="1" fill="#172231">Git 总线</text>
+  <line x1="968" y1="180" x2="1140" y2="180" stroke="#d9d1c4" stroke-width="1"/>
+  <line x1="966" y1="190" x2="966" y2="428" stroke="#4c5968" stroke-width="2.5"/>
+  <line x1="966" y1="223" x2="988" y2="223" stroke="#4c5968" stroke-width="2"/>
+  <line x1="966" y1="309" x2="988" y2="309" stroke="#4c5968" stroke-width="2"/>
+  <line x1="966" y1="395" x2="988" y2="395" stroke="#4c5968" stroke-width="2"/>
+
+  <rect x="988" y="196" width="132" height="54" rx="8" fill="#fffdf8" stroke="#d9d1c4" stroke-width="2"/>
+  <text x="1054" y="220" text-anchor="middle" font-size="15.5" font-weight="700" fill="#172231">Mission</text>
+  <text x="1054" y="239" text-anchor="middle" font-size="12" fill="#4c5968">任务边界</text>
+
+  <rect x="988" y="282" width="132" height="54" rx="8" fill="#fffdf8" stroke="#d9d1c4" stroke-width="2"/>
+  <text x="1054" y="306" text-anchor="middle" font-size="15.5" font-weight="700" fill="#172231">Decision</text>
+  <text x="1054" y="325" text-anchor="middle" font-size="12" fill="#4c5968">决策记录</text>
+
+  <rect x="988" y="368" width="132" height="54" rx="8" fill="#fffdf8" stroke="#d9d1c4" stroke-width="2"/>
+  <text x="1054" y="392" text-anchor="middle" font-size="15.5" font-weight="700" fill="#172231">Evidence</text>
+  <text x="1054" y="411" text-anchor="middle" font-size="12" fill="#4c5968">证据工件</text>
+
+  <path d="M676 494 V566 H1054 V462" fill="none" stroke="#657384" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrow-dashed)"/>
+  <path d="M820 492 V566" fill="none" stroke="#657384" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="880" y="556" text-anchor="middle" font-size="12" fill="#657384">证据与状态写回</text>
+
+  <text x="44" y="524" font-size="12.5" fill="#657384">批准前：不拉起子 Agent、不改文件</text>
+  <text x="44" y="612" font-size="14.5" fill="#4c5968">图注：实线 = 授权与编排，虚线 = 证据与状态回报</text>
+</svg>

@@ -1,0 +1,161 @@
+# Agent Mission Team
+
+> The normative documentation is the Chinese README (`README.md`); this page is an English mirror.
+
+**Approve the team before AI writes code — a Git-based collaboration protocol**
+
+One requirement, one Mission (one complete unit of work for a requirement): fix the implementation boundary and the acceptance commands first, then let Agents write code; decisions and evidence stay in Git.
+
+`v0.4.0` · MIT · zero runtime · DSH / CodeBuddy / Codex
+
+- **No action before approval**: without a confirmed Team Manifest and locale, no sub-agent is spawned and no file is changed; `validate_mission.py` rejects an unapproved manifest.
+- **Review first**: the Implementation Packet and the acceptance commands come first; Delivery only implements inside the approved file boundary.
+- **Zero runtime**: no service, database, or scheduler; only the Skill, templates, and a few local validation scripts, with decisions and evidence left in Git.
+
+```bash
+npx -y github:OOOm/agent-mission-team install --profile ato-demo
+dsh --profile ato-demo --dump-config | grep agent-mission-team-skills
+```
+
+Seeing the `agent-mission-team-skills` row means it is installed; requires DSH `^0.2.3-alpha.2`.
+
+[5-minute quickstart](docs/quickstart.md) · [Choose a form](#choose-one-of-three-forms) · [Full specification](docs/playbook.html) (HTML source file)
+
+## The difference in 30 seconds
+
+Most multi-agent orchestration answers "how do several Agents run at the same time"; this answers "who approves before the run, where the boundary is while it runs, and where the evidence is afterwards". It ships no runtime and does not take over your chat window — the same Mission can run in DSH, CodeBuddy, or Codex, and the results stay in Git. What you get is not a faster Agent but a replayable chain of decisions and evidence.
+
+## Choose one of three forms
+
+| Your situation | Pick | Action | Success signal |
+|---|---|---|---|
+| **Default**: DSH is installed, and you want to follow the repository | DSH Bundle | `npx -y github:OOOm/agent-mission-team install --profile <name>` (falls back to update when already installed) | `--dump-config` shows the `agent-mission-team-skills` row |
+| Your team standardizes on CodeBuddy Code and needs to share it | CodeBuddy plugin / Marketplace | `codebuddy plugin marketplace add OOOm/agent-mission-team` then `codebuddy plugin install agent-mission-team@agent-mission-team --scope project` | `codebuddy plugin list` shows it enabled; `/agents` lists four `mission-*` entries |
+| You use Codex, or want to version the protocol with the repository without installing a host plugin | Skill copy (the same `skills/`) | `cp -R skills/agent-mission-team <repo>/.agents/skills/` | A new session lists `agent-mission-team` among its Skills |
+
+All three forms share the same `skills/`; install one. Installing twice does not add capability, it only adds a variable when troubleshooting. Codex is one way to land the Skill form, not a fourth form.
+
+This CodeBuddy form is verified with CodeBuddy Code 2.188.1 (evidence: commit 19c8c9b).
+
+## 5-minute quickstart
+
+1. Run `dsh --version` and confirm it satisfies `^0.2.3-alpha.2`.
+2. Run `npx -y github:OOOm/agent-mission-team install --profile ato-demo` to install into a disposable profile.
+3. Run `dsh --profile ato-demo --dump-config | grep agent-mission-team-skills`; seeing that row means it is installed.
+
+Triggering it, accepting the first artifact, cleanup, and the two CodeBuddy and Codex alternatives are in the [5-minute quickstart](docs/quickstart.md). The first `npx` run needs to download the package; timing has not been measured.
+
+## What it does not do / when not to use it
+
+1. **Local projects without Git hosting, issues/PRs, or CI**: half the value sits in the Git communication bus and the evidence chain, which you cannot use here; Fast Lane is still extra overhead.
+2. **People who only want several Agents running in parallel, without approval**: the package ships no scheduler, does not create worktrees automatically, and still suggests limiting WIP to Ready ≤3 and Delivery ≤2; it points the opposite way from "faster, more Agents".
+3. **Organizations that need compliance certification, audit reports, or SLAs**: this is a collaboration protocol, templates, and local validators, not an audit or compliance product, and it provides no hosted service.
+
+## Prerequisites and degradation
+
+- **DSH**: `^0.2.3-alpha.2`. Anything below the lower bound is not guaranteed; there is no per-version matrix, so do not assume compatibility with all 0.2.x.
+- **Git platform**: needs issues, MR/PR, CI, and permission models. Section 08 of the playbook maps GitLab / GitHub; a mapping does not mean platform behavior is verified.
+- **Hosts without subagents**: play the four roles in order — Owner-Agent, Review, Delivery, Developer Sub-Agent (`skills/agent-mission-team/SKILL.md`). This is a degraded path; do not claim that a team was spawned.
+
+## How it works
+
+One Mission maps to one Mission Team (the execution team inside a Mission), advancing through eight stages:
+
+```text
+1 Intake → 2 Discover → 3 Authorize → 4 Shape
+→ 5 Deliver → 6 Verify → 7 Integrate → 8 Close
+```
+
+![Team and evidence flow: after Human Owner approval, the Owner-Agent orchestrates three lanes, Sub-Agents stay one level deep, and decisions and evidence flow back to Git](docs/assets/architecture.svg)
+
+The three lanes are a coarser division of labour: Discovery defines user value, MVP, and non-goals; Review produces the Implementation Packet, the test matrix, and the acceptance commands; Delivery implements only inside the approved file boundary and reports evidence. Two hard constraints: no implementation before a recorded DECISION and VERIFY-PLAN approval; no Mission closure before the merged target branch has a regression result.
+
+The full specification is [playbook.html](docs/playbook.html) (HTML source file; open it in a browser after downloading).
+
+## Security boundaries
+
+- The package never creates remote issues, MR/PRs, or Agents automatically.
+- Scripts only generate draft Missions locally by default.
+- Git platform writes, public releases, credentials, and irreversible actions require explicit user approval.
+- Sub-Agents report only to their parent Developer, and the parent Developer submits the final external result.
+
+## Other ways to install
+
+<details>
+<summary>Upgrade, pin to a Release, nightly, local directory, and host alternatives</summary>
+
+### Upgrade
+
+```bash
+npx -y github:OOOm/agent-mission-team update --profile ato-demo
+```
+
+`install` switches to an update when the package is already installed, keeping the existing source; `update` re-resolves the source with `dsh plugin … update --latest`. See [Releasing and maintenance](docs/releasing.md).
+
+### Pin to a Release
+
+```bash
+dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.4.0.tgz
+```
+
+Download the tarball from the [Releases page](https://github.com/OOOm/agent-mission-team/releases), or produce it locally with `npm pack`. For the npx form pinned to a tag, and for the meaning of the two `#vX.Y.Z` parts, see [Releasing and maintenance](docs/releasing.md).
+
+### Nightly
+
+Use nightly to try things early and Releases for stability; the build schedule, the UTC version date, and the install command are in [Releasing and maintenance](docs/releasing.md).
+
+### Local directory, npm pack, and host alternatives
+
+- Local directory: run `dsh plugin --profile ato-demo add ./` from the repository root.
+- Pack first: run `npm pack`, then `dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.4.0.tgz`.
+- CodeBuddy: run `codebuddy plugin marketplace add OOOm/agent-mission-team`, then `codebuddy plugin install agent-mission-team@agent-mission-team --scope project`.
+- Codex: run `cp -R skills/agent-mission-team <repo>/.agents/skills/`; the user-level directory (`~/.codex/skills`) is an example; consult your client's documentation.
+
+</details>
+
+## Repository layout
+
+<details>
+<summary>Repository structure</summary>
+
+```text
+agent-mission-team/
+├── .codebuddy-plugin/              CodeBuddy plugin.json and marketplace.json
+├── .github/                        validation CI, nightly release, and issue templates
+├── agents/                         CodeBuddy role Agents (four mission-*)
+├── bin/dsh-agent-mission-team.mjs  npx install/update entry (delegates to dsh plugin)
+├── docs/                           playbook.html, site pages, quickstart/faq/releasing
+├── research/                       internal analysis: not public, not packed, not hosted
+├── locale/                         DSH plugin title and description (en, zh)
+├── icon.svg                        DSH plugin icon
+├── package.json                    DSH bundle manifest (with engines.dsh)
+├── cordis.patch.yml                DSH Skill provider mount layer
+├── paths.cjs                       Skill directory resolution inside the bundle
+├── scripts/check_package.py        package structure, metadata, and packing checks
+├── scripts/install_codebuddy.py    installs the Skill and Agents into .codebuddy
+├── skills/agent-mission-team/      core of the general Skill
+├── CONTRIBUTING.md                 contribution rules and documentation discipline
+├── SECURITY.md                     security reporting and static site notes
+├── CHANGELOG.md                    change log
+├── LICENSE
+└── README.md
+```
+
+</details>
+
+## FAQ
+
+What people ask before installing: the DSH version floor, whether the package is on npm, whether it writes to remotes, whether approval can be skipped, what to do without subagents, GitLab mapping, how it differs from orchestration frameworks, whether it replaces review, how to validate locally, and version compatibility. See the [FAQ](docs/faq.md).
+
+## Releasing and maintenance
+
+Version source and the three-place sync, pre-release checks, tag and clean Release builds, pinned installs, nightly, and the observable behaviour of the npx entry are in [Releasing and maintenance](docs/releasing.md).
+
+## Contributing and license
+
+- Contribution rules and local checks: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Security reporting and authorization boundaries: [SECURITY.md](SECURITY.md)
+- Change log: [CHANGELOG.md](CHANGELOG.md)
+- License: [MIT](LICENSE)
+
+[中文](README.md)

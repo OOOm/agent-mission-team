@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Mission Team — 先批准团队，再让 AI 写代码的 Git 协作协议</title>
+<meta name="description" content="一个需求一个 Mission：先定实现边界与验收命令，再让 Agent 写代码，决策和证据留在 Git。v0.4.0 · MIT · 零运行时 · DSH / CodeBuddy / Codex。">
+<style>
+  :root{
+    --ink:#172231; --accent:#c44a31; --paper:#fffdf8; --page:#e7e3d9;
+    --muted:#657384; --line:#d9d1c4; --soft:#4c5968;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--page);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI","Microsoft YaHei",sans-serif;
+    line-height:1.65;font-size:16px}
+  .wrap{max-width:960px;margin:0 auto;padding:48px 24px 64px}
+  header.top{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:36px 32px}
+  .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  h1{font-size:clamp(28px,5vw,44px);line-height:1.2;margin:10px 0 12px}
+  .lead{margin:0 0 14px;font-size:clamp(17px,2.4vw,22px);color:var(--ink);font-weight:600}
+  .meta{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:var(--soft)}
+  section{margin-top:32px}
+  h2{font-size:20px;margin:0 0 12px}
+  h2 .num{color:var(--accent);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin-right:8px}
+  .cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+  .card h3{margin:0 0 6px;font-size:16px}
+  .card p{margin:0;color:var(--soft);font-size:14.5px}
+  pre{margin:0;background:var(--ink);color:var(--paper);border-radius:10px;padding:18px 20px;overflow-x:auto;font-size:13.5px;line-height:1.7}
+  pre code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .hint{margin:10px 0 0;font-size:14px;color:var(--soft)}
+  .links{margin:16px 0 0;display:flex;flex-wrap:wrap;gap:10px 22px;font-size:15px}
+  a{color:var(--accent);text-underline-offset:3px}
+  a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  figure{margin:0;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .figure-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .figure-scroll img{display:block;width:100%;height:auto;border-radius:8px}
+  figcaption{margin-top:10px;font-size:13.5px;color:var(--soft)}
+  .table-wrap{overflow-x:auto;background:var(--paper);border:1px solid var(--line);border-radius:10px}
+  table{border-collapse:collapse;width:100%;min-width:640px;font-size:14.5px}
+  th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid var(--line)}
+  tr:last-child td{border-bottom:0}
+  th{background:var(--page);font-size:13px;letter-spacing:.04em;color:var(--soft)}
+  td code,p code,li code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;background:var(--page);padding:1px 5px;border-radius:4px}
+  ul.notfor{margin:0;padding-left:22px}
+  ul.notfor li{margin:6px 0}
+  footer{margin-top:40px;border-top:1px solid var(--line);padding-top:18px;font-size:13.5px;color:var(--soft)}
+  footer p{margin:4px 0}
+  @media (max-width:640px){
+    .figure-scroll img{min-width:900px}
+    pre{font-size:12px}
+  }
+  @media (prefers-color-scheme: dark){
+    :root{--soft:#c9c2b4;--accent:#ef9a86}
+    body{background:#101820;color:#e9e6de}
+    header.top,.card,figure,.table-wrap{background:var(--paper);color:var(--ink);--soft:#4c5968;--accent:#c44a31}
+    header.top h1,header.top .lead{color:var(--ink)}
+    code,p code,li code,td code{background:#25313d;color:#e9e6de}
+    pre code{background:transparent;color:inherit}
+  }
+  @media print{
+    body{background:#fff;color:#000}
+    .wrap{max-width:none;padding:0}
+    header.top,.card,figure,.table-wrap{border:1px solid #999;break-inside:avoid}
+    pre{background:#fff;color:#000;border:1px solid #999}
+    .cards{grid-template-columns:1fr}
+    table{min-width:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <p class="eyebrow">Git-Native Mission Team</p>
+    <h1>Agent Mission Team</h1>
+    <p class="lead">先批准团队，再让 AI 写代码的 Git 协作协议</p>
+    <p class="hint">一个需求一个 Mission（一次需求的完整工作单元）：先定实现边界与验收命令，再让 Agent 写代码，决策和证据留在 Git。</p>
+    <p class="meta">v0.4.0 · MIT · 零运行时 · 三种适配</p>
+  </header>
+
+  <section id="value">
+    <h2><span class="num">01</span>三条性质</h2>
+    <div class="cards">
+      <div class="card">
+        <h3>批准后才动手</h3>
+        <p>未确认团队清单（Team Manifest）与语言，不拉起子 Agent（spawn）、不改文件；<code>validate_mission.py</code> 会拒绝未批准的 manifest。</p>
+      </div>
+      <div class="card">
+        <h3>评审在前</h3>
+        <p>先有 Implementation Packet（实现包）和验收命令，Delivery 只在批准的文件边界内实现。</p>
+      </div>
+      <div class="card">
+        <h3>零运行时</h3>
+        <p>没有服务、数据库或调度器；只有 Skill、模板和几个本地校验脚本，决策与证据留在 Git。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <h2><span class="num">02</span>安装与自检</h2>
+    <pre><code>npx -y github:OOOm/agent-mission-team install --profile ato-demo
+dsh --profile ato-demo --dump-config | grep agent-mission-team-skills</code></pre>
+    <p class="hint">看到 <code>agent-mission-team-skills</code> 行即为装好；需 DSH <code>^0.2.3-alpha.2</code>。</p>
+    <p class="links">
+      <a href="https://github.com/OOOm/agent-mission-team/blob/main/docs/quickstart.md">5 分钟上手</a>
+      <a href="https://github.com/OOOm/agent-mission-team/blob/main/docs/faq.md">常见问题</a>
+      <a href="playbook.html">规范全文</a>
+      <a href="https://github.com/OOOm/agent-mission-team">GitHub 仓库</a>
+    </p>
+  </section>
+
+  <section id="architecture">
+    <h2><span class="num">03</span>团队与证据流</h2>
+    <figure>
+      <div class="figure-scroll">
+        <img src="assets/architecture.svg" width="1200" height="640" alt="Human Owner 批准后，Owner-Agent 编排 Discovery、Review、Delivery 三条工作线，Parent Developer 最多带一层 Sub-Agent，决策与证据回流到 Git。">
+      </div>
+      <figcaption>实线＝授权与编排，虚线＝证据与状态回报；Sub-Agent 只有一层，且只向 Parent Developer 汇报。</figcaption>
+    </figure>
+  </section>
+
+  <section id="forms">
+    <h2><span class="num">04</span>三种形态怎么选</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>你的情况</th><th>选它</th><th>动作</th><th>成功标志</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>默认：已装 DSH，想跟着仓库更新</td>
+            <td>DSH Bundle</td>
+            <td><code>npx -y github:OOOm/agent-mission-team install --profile &lt;名字&gt;</code></td>
+            <td><code>--dump-config</code> 出现 <code>agent-mission-team-skills</code> 行</td>
+          </tr>
+          <tr>
+            <td>团队统一用 CodeBuddy Code，需要团队共享</td>
+            <td>CodeBuddy 插件 / Marketplace</td>
+            <td><code>codebuddy plugin marketplace add OOOm/agent-mission-team</code><br><code>codebuddy plugin install agent-mission-team@agent-mission-team --scope project</code></td>
+            <td><code>codebuddy plugin list</code> 显示已启用；<code>/agents</code> 出现 4 个 <code>mission-*</code></td>
+          </tr>
+          <tr>
+            <td>用 Codex，或要把规范随仓库版本化、不装宿主插件</td>
+            <td>Skill 复制（同一份 <code>skills/</code>）</td>
+            <td><code>cp -R skills/agent-mission-team &lt;repo&gt;/.agents/skills/</code></td>
+            <td>新会话 Skill 列表出现 <code>agent-mission-team</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">三种形态共享同一份 <code>skills/</code>，选一个装；重复安装不会多出能力，只会让排障多一个变量。Codex 属于 Skill 形态的一种落地方式，不是第四种形态。</p>
+  </section>
+
+  <section id="notfor">
+    <h2><span class="num">05</span>它不做什么 / 什么情况下别用</h2>
+    <ul class="notfor">
+      <li>没有 Git 托管、Issue/PR、CI 的本地项目：协议一半价值在 Git 通信总线和证据链，用不上；Fast Lane 也仍是额外开销。</li>
+      <li>只想让多个 Agent 并行跑、不要审批的人：本包不含调度器，不自动建 worktree，WIP 还建议限制在 Ready ≤3、Delivery ≤2。</li>
+      <li>需要合规认证、审计报告、SLA 的组织：这里只有协作协议、模板和本地校验器，不是审计或合规产品，也不提供任何托管服务。</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>Agent Mission Team v0.4.0 · MIT · <a href="https://github.com/OOOm/agent-mission-team">文档源文件在 GitHub</a></p>
+    <p>仓库内 HTML 规范：<a href="playbook.html">playbook.html</a>；文档更新日期 2026-12-02。</p>
+  </footer>
+
+</div>
+</body>
+</html>

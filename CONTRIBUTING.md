@@ -35,3 +35,14 @@ Before opening a pull request:
     The marketplace entry must appear as `agent-mission-team`, the installed plugin must be enabled at project scope, and the installer must produce `skills/agent-mission-team`, the four `agents/mission-*.md` files, and the marked `CODEBUDDY.md` section.
 
 Do not add generated `__pycache__`, tarballs, local Mission workspaces, or credentials.
+
+## 文档纪律
+
+对外文档（`README.md`、`docs/`）只写能指回文件、命令或提交的证据：
+
+1. 新主张先补证据。指不回证据的改写或删除；未验证的宿主行为（例如客户端用户级 Skill 目录）标「示例，以客户端文档为准」，不要写成既成事实。
+2. 一个 tarball 名 + 两条 npx 命令不能动：README 必须原样包含当前 tarball 名（当前为 `dsh-agent-mission-team-0.4.0.tgz`），以及 `npx -y github:OOOm/agent-mission-team install` 与 `npx -y github:OOOm/agent-mission-team update`。不要换行、改空格或改大小写，`scripts/check_package.py` 会校验。
+3. `docs/` 全量入包（`package.json` 的 `files` 含 `docs/`）：往 `docs/` 加文件就等于给 tarball 加体积，不要放图片、字体或大体积资产；`docs/index.html` 与 `docs/playbook.html` 必须自包含，不引外部 CSS、JS 或字体。
+4. `research/` 是内部分析：不对外链接、不入包、不被 Pages 托管。对外文案不要引用其中的数字、内部结论或未验证假设。
+5. 发版、nightly 与 npx 入口的行为写在 `docs/releasing.md`，README 只留入口；版本号与 tarball 名同步也见该页。
+6. 改完跑 `python3 scripts/check_package.py` 与 `npm pack --dry-run`，并检查新增链接都指向存在的文件。

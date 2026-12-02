@@ -1,0 +1,46 @@
+# 常见问题
+
+## 1. 需要哪个 DSH 版本？
+
+`^0.2.3-alpha.2`，写在 `package.json` 的 `engines.dsh` 里。低于这个下界不保证可用；目前也只有下界，没有逐版本矩阵，所以不要假定兼容所有 0.2.x。
+
+## 2. 发布到 npm 了吗？
+
+没有。`dsh-agent-mission-team` 在 npm registry 上查不到，当前只从 GitHub 源安装：`npx -y github:OOOm/agent-mission-team install`。发布之后才可以用 `npx -y dsh-agent-mission-team@latest install`，截至 0.4.0 这条路不通。
+
+## 3. 它会自动创建远程 Issue、MR/PR 吗？
+
+不会。脚本只在本地生成 Mission 草案和校验结果；Git 平台写入、公开发布、凭据操作和不可逆动作都需要你在当前环境里明确授权，边界见 `SECURITY.md`。
+
+## 4. 能不能跳过批准，直接让它写代码？
+
+协议不允许。未批准的 Team Manifest 会被 `validate_mission.py` 的审批状态校验拒绝，未确认 locale 也不进入实现。只想先看效果，就装到一次性 profile，用完删掉。
+
+## 5. 宿主没有 subagent 怎么办？
+
+按顺序扮演四个角色：Owner-Agent、Review、Delivery、Developer Sub-Agent（`skills/agent-mission-team/SKILL.md`）。这是降级路径，不是假装拉起了一个团队——`SKILL.md` 明确要求不得声称已 spawn。
+
+## 6. GitLab 上怎么用？
+
+协议层不绑平台：Issue、MR、CI 与权限模型按 playbook 第 08 节映射到 GitLab。仓库里只有这张映射表，没有逐平台实测记录；映射成立不等于平台行为得到验证。
+
+## 7. 它和 multi-agent 编排框架有什么区别？
+
+编排框架解决「怎么让多个 Agent 同时跑」；这里解决「跑之前谁批准、跑的时候边界在哪、跑完证据在哪」。本包不含调度器，不自动建 worktree，也不抢占聊天窗口；WIP 建议值是 Ready ≤3、Delivery ≤2。
+
+## 8. 它能替代人工评审吗？
+
+不能。Review 工作线产出 Implementation Packet、测试矩阵和验收命令，合并仍由 Human Owner 与 Review 闸门决定；没有合并后主分支的回归结果，Mission 不算关闭。
+
+## 9. 本地怎么校验？
+
+```bash
+python3 scripts/check_package.py
+npm pack --dry-run
+```
+
+第一条覆盖包结构、DSH 与 CodeBuddy 元数据、playbook 锚点和打包清单；第二条确认 tarball 名字与内容。两条都通过，才适合提 PR。
+
+## 10. 版本兼容与升级怎么处理？
+
+三种形态共用一个版本号，`package.json` 是版本源。跟进最新提交用 `npx -y github:OOOm/agent-mission-team update --profile <名字>`；要固定版本就用 Release 或 tarball，步骤见[发版与维护](releasing.md)。版本号没变不保证行为没变，升级后按[5 分钟上手](quickstart.md)第 3 步复核 `--dump-config`。
