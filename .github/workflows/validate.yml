@@ -4,6 +4,10 @@ on:
   push:
   pull_request:
 
+concurrency:
+  group: validate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -12,11 +16,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-      - uses: actions/setup-node@v4
+          python-version: "3.12"
+      - name: Set up Node
+        uses: actions/setup-node@v4
         with:
-          node-version: "20"
-      - run: python3 scripts/check_package.py
-      - run: npm pack --dry-run
+          node-version: "24"
+      - name: Validate package and DSH bundle
+        run: python3 scripts/check_package.py
+      - name: Verify npm package
+        run: npm pack --dry-run
