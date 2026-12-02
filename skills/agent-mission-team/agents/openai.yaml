@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agent Mission Team"
+  short_description: "Git-native Owner-Agent and Mission Team workflow"
+  default_prompt: "Create a Mission Team for this requirement. Confirm the complete team configuration and language preference before spawning agents or writing code."

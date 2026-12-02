@@ -1,0 +1,96 @@
+---
+name: agent-mission-team
+description: Run a Git-native Mission Team for a feature, bugfix, refactor, security change, migration, or release. Use when a requirement benefits from Owner-Agent orchestration, Review-heavy shaping, lightweight Delivery, optional Developer Sub-Agents, explicit owner approval, and GitLab/GitHub/Issue/MR/PR based collaboration.
+metadata:
+  short-description: Git-native Owner-Agent and Mission Team workflow
+---
+
+# Agent Mission Team
+
+Turn one requirement into one Mission. Use one logical Owner-Agent and one Mission Team. Keep decisions, code, tests, and handoffs in the host's Git platform when available.
+
+Mission, Owner-Agent, Mission Team, and Team Manifest are terms defined by this skill, not platform features.
+
+## Mandatory preflight
+
+Before spawning agents, creating remote issues, editing files, or starting implementation:
+
+1. Inspect the repository, current branch, dirty files, available Git provider, CI, subagent support, and worktree isolation.
+2. Infer but do not silently assume the user's language.
+3. Draft a Mission Manifest containing scope, team roles, subagent limits, communication topology, approvals, and locale.
+4. Show the complete team configuration and language policy to the user in their preferred language.
+5. Wait for explicit approval of both the team configuration and locale.
+
+If no subagent facility exists, run the approved roles sequentially. Do not claim that a team was spawned.
+
+## Core model
+
+- **Human Owner** approves product scope, public/irreversible actions, credentials, history changes, and release boundaries.
+- **Owner-Agent** orchestrates the Mission, routes context, enforces scope, and maintains status. It does not implement code or approve its own technical design.
+- **Discovery lane** defines user value, MVP, non-goals, and no-build alternatives.
+- **Review lane** produces the Implementation Packet, threat model, interface contract, and tests.
+- **Delivery lane** implements inside the approved packet and reports evidence.
+- **Parent Developer** may create one layer of Developer Sub-Agents after the packet is fixed. Sub-Agents report only to that Parent Developer and never directly to the user, Owner-Agent, or other teams.
+
+## Non-negotiable boundaries
+
+- No implementation before a recorded DECISION and VERIFY-PLAN approval.
+- No Mission completion before tests run on the integrated target branch.
+- No Sub-Agent without an approved Team Manifest.
+- No recursive subagent tree deeper than one layer unless the user explicitly expands the manifest.
+- One file or shared state model has one primary writer at a time.
+- Sub-Agents cannot create/merge remote MRs/PRs or change Mission scope.
+- Git is the durable communication bus. Ephemeral Sub-Agent discussion must be summarized into the Parent Developer's final evidence.
+- Preserve machine tokens, IDs, paths, commands, error codes, and code identifiers in their original form.
+
+## Language policy
+
+Collect and confirm:
+
+- user-facing language;
+- Git artifact language;
+- code-comment policy (`match-file` by default);
+- timezone and date format;
+- whether protocol tokens remain English (recommended).
+
+All agents inherit the approved Mission locale. Parent Developers pass the relevant locale to their Sub-Agents. A locale change requires a recorded Mission update approved by the user.
+
+## Workflow
+
+1. Create a draft Mission Manifest from `references/mission-reference.md` or run `scripts/init_mission.py`.
+2. Present the proposed Mission, team, locale, autonomy, WIP, and approval gates.
+3. After approval, create or update Git artifacts only in the authorized repository.
+4. Have Review produce an Implementation Packet.
+5. Have Delivery claim Ready work and implement one issue at a time.
+6. Parent Developer may delegate only narrow, non-overlapping tasks to approved Sub-Agents.
+7. Review the integrated patch and evidence.
+8. Merge only within the approved autonomy envelope.
+9. Run post-merge verification and close the Mission with a summary.
+
+## Role routing
+
+Read only the references needed for the current Mission:
+
+- [Operating model](references/operating-model.md) for lifecycle, authority, and metrics.
+- [Agent prompts](references/agent-prompts.md) when creating Owner-Agent, Review, Developer, or Sub-Agent roles.
+- [Platform adapters](references/platform-adapters.md) before using Codex, DeepSeek Harness, or CodeBuddy-specific capabilities.
+- [Git workflow](references/git-workflow.md) for labels, branches, events, worktrees, and provider mapping.
+- [Mission reference](references/mission-reference.md) for the manifest, locale policy, approvals, and schema.
+
+Templates are under `assets/templates/`.
+
+## Scripts
+
+- `scripts/init_mission.py` creates a local Mission workspace and draft manifest. It never creates remote issues or agents.
+- `scripts/validate_mission.py` validates a manifest, including approval, team topology, locale, and Sub-Agent limits.
+
+## Autonomy
+
+Use only the approved level:
+
+- `A0`: docs/tests/non-behavioral work;
+- `A1`: ordinary bugfix or module-local change;
+- `A2`: approved security/architecture change with Review and CI;
+- `A3`: release, public visibility, credentials, history rewrite, or scope change; Human Owner approval required.
+
+If a task crosses the approved scope or requires a new agent, stop and request a manifest change.

@@ -1,0 +1,33 @@
+name: Mission proposal
+description: Propose a new Mission using the Agent Mission Team protocol.
+title: "[Mission] "
+labels: []
+body:
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective
+      description: What outcome should this Mission produce?
+    validations:
+      required: true
+  - type: textarea
+    id: language
+    attributes:
+      label: Language and timezone
+      description: Confirm user language, artifact language, code-comment policy, and timezone.
+    validations:
+      required: true
+  - type: textarea
+    id: team
+    attributes:
+      label: Proposed team configuration
+      description: Owner-Agent, Discovery, Review, Parent Developer, Developer Sub-Agents, concurrency, and recursion depth.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and approvals
+      description: Allowed paths, forbidden actions, non-goals, autonomy level, and Owner decision points.
+    validations:
+      required: true

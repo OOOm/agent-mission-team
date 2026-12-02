@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.agent-mission-team/mission.schema.json",
+  "title": "Agent Mission Manifest",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "mission_id",
+    "title",
+    "objective",
+    "status",
+    "locale",
+    "repository",
+    "mission_type",
+    "risk_level",
+    "scope",
+    "team_manifest",
+    "approval",
+    "quality_gates",
+    "acceptance"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "mission_id": {"type": "string", "minLength": 3},
+    "title": {"type": "string", "minLength": 1},
+    "objective": {"type": "string", "minLength": 1},
+    "status": {
+      "enum": ["draft", "approved", "in-progress", "blocked", "review", "merged", "closed"]
+    },
+    "locale": {
+      "type": "object",
+      "required": ["user", "artifacts", "code_comments", "protocol_tokens", "timezone"],
+      "properties": {
+        "user": {"type": "string"},
+        "artifacts": {"type": "string"},
+        "code_comments": {"type": "string"},
+        "protocol_tokens": {"type": "string"},
+        "timezone": {"type": "string"},
+        "date_format": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "repository": {
+      "type": "object",
+      "required": ["provider", "slug", "base_ref"],
+      "properties": {
+        "provider": {"enum": ["gitlab", "github", "other"]},
+        "slug": {"type": "string"},
+        "base_ref": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "mission_type": {
+      "enum": ["feature", "bugfix", "security", "refactor", "migration", "release", "research"]
+    },
+    "risk_level": {"enum": ["low", "medium", "high", "critical"]},
+    "scope": {
+      "type": "object",
+      "required": ["allowed_paths", "forbidden_paths", "non_goals"],
+      "properties": {
+        "allowed_paths": {"type": "array", "items": {"type": "string"}},
+        "forbidden_paths": {"type": "array", "items": {"type": "string"}},
+        "non_goals": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": false
+    },
+    "team_manifest": {
+      "type": "object",
+      "required": [
+        "owner_agent",
+        "discovery",
+        "review",
+        "parent_developer",
+        "developer_subagents",
+        "max_concurrent_agents",
+        "max_recursion_depth",
+        "communication_topology",
+        "git_bus_required",
+        "subagents_report_to",
+        "branch_policy"
+      ],
+      "properties": {
+        "owner_agent": {"type": "string"},
+        "discovery": {"type": "string"},
+        "review": {"type": "string"},
+        "parent_developer": {"type": "string"},
+        "developer_subagents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "role"],
+            "properties": {
+              "id": {"type": "string"},
+              "role": {"type": "string"}
+            },
+            "additionalProperties": false
+          }
+        },
+        "max_concurrent_agents": {"type": "integer", "minimum": 1},
+        "max_recursion_depth": {"type": "integer", "minimum": 0, "maximum": 1},
+        "communication_topology": {"const": "owner-agent-hub"},
+        "git_bus_required": {"const": true},
+        "subagents_report_to": {"const": "parent-developer"},
+        "branch_policy": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "approval": {
+      "type": "object",
+      "required": ["required", "state", "approved_by"],
+      "properties": {
+        "required": {"type": "boolean"},
+        "state": {"enum": ["pending", "approved", "rejected"]},
+        "approved_by": {"type": ["string", "null"]}
+      },
+      "additionalProperties": false
+    },
+    "quality_gates": {
+      "type": "object",
+      "required": ["review_required", "ci_required", "post_merge_required"],
+      "properties": {
+        "review_required": {"type": "boolean"},
+        "ci_required": {"type": "boolean"},
+        "post_merge_required": {"type": "boolean"},
+        "commands": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": false
+    },
+    "acceptance": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string"}
+    }
+  },
+  "additionalProperties": false
+}
