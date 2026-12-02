@@ -173,6 +173,9 @@ def check_version_docs() -> None:
     version = package.get("version")
     if not isinstance(version, str) or not re.match(r"^\d+\.\d+\.\d+", version):
         fail("package.json version must be SemVer")
+    if "-nightly." in version:
+        # CI 盖章的 nightly 提交只改版本号，不在 README 里维护 tarball 名。
+        return
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     tarball = f"dsh-agent-mission-team-{version}.tgz"
     if tarball not in readme:

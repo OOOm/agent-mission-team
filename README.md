@@ -117,7 +117,7 @@ npx -y github:OOOm/agent-mission-team#nightly install --profile desktop \
   --force --source github:OOOm/agent-mission-team#nightly
 ```
 
-- 版本形如 `0.4.1-nightly.20261202.912bce7`，发布为覆盖式 prerelease tag `nightly`，附带 tarball 和 `SHA256SUMS.txt`。
+- 版本形如 `0.4.1-nightly.20261202.912bce7`；CI 盖章后提交并由 bot 强制移动 `nightly` tag，所以 tag 本身、tarball 和 profile 里的版本号都是 nightly 版本，另附 `SHA256SUMS.txt`。nightly 提交不在 `main` 上，不要合并。
 - `nightly` 是移动 tag：pnpm 会把依赖钉到具体 commit，`update --latest` 会重新解析。
 - 只用于尝鲜和回归；`releases/latest` 不会返回 prerelease，生产请用上面的固定 Release 或 tarball。
 
@@ -186,7 +186,7 @@ python3 scripts/install_codebuddy.py --scope project --force  # 覆盖已有副�
 
 6. 需要 npm 渠道时再 `npm publish`；之后 `npx -y dsh-agent-mission-team@latest install` 可用。
 
-Nightly 由 `.github/workflows/nightly.yml` 每天自动构建，版本号带 `-nightly.<日期>.<sha>`，发布为 prerelease，不占正式版本。Release 资产与 `main` 相互独立：资产固定为 tag 内容，而 `github:` 源默认仍跟 `main`，要固定版本必须用 `--source ...#vX.Y.Z`。
+Nightly 由 `.github/workflows/nightly.yml` 每天自动构建：CI 盖版本号后提交、移动 `nightly` tag 并发布 prerelease，不占正式版本。Release 资产与 `main` 相互独立：资产固定为 tag 内容，而 `github:` 源默认仍跟 `main`，要固定版本必须用 `--source ...#vX.Y.Z`。
 
 ## 使用方式
 

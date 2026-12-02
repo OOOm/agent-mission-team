@@ -69,6 +69,19 @@ jobs:
           sha256sum dsh-agent-mission-team-*.tgz > SHA256SUMS.txt
           ls -l dsh-agent-mission-team-*.tgz SHA256SUMS.txt
 
+      - name: Tag stamped commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release delete nightly --yes 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json .codebuddy-plugin/plugin.json .codebuddy-plugin/marketplace.json
+          git commit -m "nightly: ${VERSION}"
+          git tag -f nightly
+          git push --force origin refs/tags/nightly:refs/tags/nightly
+
       - name: Publish nightly prerelease
         env:
           GH_TOKEN: ${{ github.token }}
@@ -90,10 +103,9 @@ jobs:
             echo '```'
           } > nightly-notes.md
 
-          gh release delete nightly --cleanup-tag --yes 2>/dev/null || true
           gh release create nightly \
             dsh-agent-mission-team-*.tgz SHA256SUMS.txt \
-            --target "$GITHUB_SHA" \
+            --verify-tag \
             --prerelease \
             --title "Nightly ${VERSION}" \
             --notes-file nightly-notes.md
