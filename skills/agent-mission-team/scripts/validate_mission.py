@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -14,7 +15,7 @@ TOP_REQUIRED = {
     "repository", "mission_type", "risk_level", "autonomy", "scope",
     "team_manifest", "approval", "quality_gates", "acceptance",
 }
-TOP_ALLOWED = TOP_REQUIRED | {"created_at", "assignments"}
+TOP_ALLOWED = TOP_REQUIRED | {"created_at", "assignments", "hiring_policy", "hires"}
 STATUSES = {"draft", "approved", "in-progress", "blocked", "review", "merged", "closed"}
 PROVIDERS = {"github", "gitlab", "other"}
 TYPES = {"feature", "bugfix", "security", "refactor", "migration", "release", "research"}
@@ -39,6 +40,31 @@ SKILL_ASSIGNMENT_ALLOWED = {"path", "mode", "reason"}
 SKILL_MODES = {"read", "write"}
 MAX_ASSIGNMENTS = 20
 MAX_SKILLS_PER_ASSIGNMENT = 10
+ROLE_VOCABULARY = {"ui", "architect", "dba"}
+DEFAULT_READ_ONLY_ROLES = {"architect", "dba"}
+HIRE_STATUSES = {"active", "delivered", "dismissed"}
+HIRING_POLICY_REQUIRED = {
+    "enabled", "report_to", "max_active", "max_per_mission",
+    "roles_allowed", "write_allowlist", "default_timebox_hours",
+    "require_owner_for_exceptions",
+}
+HIRING_POLICY_ALLOWED = HIRING_POLICY_REQUIRED | {"read_only_roles"}
+HIRE_REQUIRED = {"id", "role", "brief", "acceptance", "timebox_hours", "status"}
+HIRE_ALLOWED = HIRE_REQUIRED | {"assignment", "read", "write", "evidence", "dismissed_at"}
+NESTED_HIRING_FIELDS = {
+    "hires", "hiring_policy", "subagents", "developer_subagents",
+    "team_manifest", "assignments",
+}
+MAX_HIRES = 20
+MAX_HIRE_PATHS = 10
+MAX_WRITE_ALLOWLIST_PATHS = 20
+MAX_POLICY_QUOTA = 20
+MIN_HIRE_ID_LENGTH = 3
+MAX_HIRE_ID_LENGTH = 32
+MIN_TIMEBOX_HOURS = 1
+MAX_TIMEBOX_HOURS = 40
+HIRE_ID_RE = re.compile(r"^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*$")
+BRIEF_PATH_RE = re.compile(r"^missions/([A-Za-z0-9][A-Za-z0-9_-]*)/hires/HIRE-[0-9]{3}\.md$")
 
 
 def is_int(value: Any) -> bool:
@@ -68,19 +94,24 @@ def check_string(value: Any, where: str, errors: list[str]) -> None:
         errors.append(f"{where} must be a non-empty string")
 
 
-def check_created_at(value: Any, errors: list[str]) -> None:
+def check_timestamp(value: Any, where: str, errors: list[str]) -> None:
+    """Generalize the existing created_at timestamp check."""
     if value is None:
         return
-    check_string(value, "created_at", errors)
+    check_string(value, where, errors)
     if not isinstance(value, str) or not value:
         return
     try:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:
-        errors.append("created_at must be an ISO-8601 timestamp")
+        errors.append(f"{where} must be an ISO-8601 timestamp")
         return
     if parsed.tzinfo is None:
-        errors.append("created_at must include a timezone offset")
+        errors.append(f"{where} must include a timezone offset")
+
+
+def check_created_at(value: Any, errors: list[str]) -> None:
+    check_timestamp(value, "created_at", errors)
 
 
 def check_skill_path(value: Any, where: str, errors: list[str]) -> None:
@@ -93,6 +124,344 @@ def check_skill_path(value: Any, where: str, errors: list[str]) -> None:
         errors.append(f"{where} must be a repository-relative path without backslashes: {value!r}")
     elif ".." in value.split("/"):
         errors.append(f"{where} must be a repository-relative path without '..' segments: {value!r}")
+
+
+def collect_assignment_ids(value: Any) -> set[str]:
+    """Best-effort task-id set; tolerant of malformed assignments."""
+    ids: set[str] = set()
+    if isinstance(value, list):
+        for item in value:
+            if isinstance(item, dict):
+                task_id = item.get("id")
+                if isinstance(task_id, str) and task_id:
+                    ids.add(task_id)
+    return ids
+
+
+def covered_by_allowlist(path: str, allowlist: list[str]) -> bool:
+    """Conservative coverage: exact path, or a literal ``dir/**`` prefix.
+
+    Patterns such as ``src/*/ui`` or ``**/ui/**`` never match. Rejecting too much
+    is the safe direction for a write boundary.
+    """
+    for entry in allowlist:
+        if path == entry:
+            return True
+        if entry.endswith("/**"):
+            prefix = entry[:-3]
+            if path == prefix or path.startswith(prefix + "/"):
+                return True
+    return False
+
+
+def check_hiring_policy(policy: dict, errors: list[str]) -> dict:
+    """Validate hiring_policy and return the values the hire rules depend on."""
+    check_unknown(policy, HIRING_POLICY_ALLOWED, "hiring_policy", errors)
+    missing = sorted(HIRING_POLICY_REQUIRED - set(policy))
+    if missing:
+        errors.append(f"hiring_policy is missing required fields: {missing}")
+
+    if "enabled" in policy and not isinstance(policy.get("enabled"), bool):
+        errors.append("hiring_policy.enabled must be a boolean")
+    if policy.get("report_to") != "owner-agent":
+        errors.append("hiring_policy.report_to must be 'owner-agent'")
+    if policy.get("require_owner_for_exceptions") is not True:
+        errors.append("hiring_policy.require_owner_for_exceptions must be true")
+
+    max_active = policy.get("max_active")
+    if not is_int(max_active) or not (1 <= max_active <= MAX_POLICY_QUOTA):
+        errors.append("hiring_policy.max_active must be a positive integer")
+        max_active = None
+    max_per_mission = policy.get("max_per_mission")
+    if not is_int(max_per_mission) or not (1 <= max_per_mission <= MAX_POLICY_QUOTA):
+        errors.append("hiring_policy.max_per_mission must be a positive integer")
+        max_per_mission = None
+    if max_active is not None and max_per_mission is not None and max_active > max_per_mission:
+        errors.append(
+            f"hiring_policy.max_active ({max_active}) must not exceed "
+            f"hiring_policy.max_per_mission ({max_per_mission})"
+        )
+
+    declared_roles = policy.get("roles_allowed")
+    roles: list[str] = []
+    if (
+        not isinstance(declared_roles, list)
+        or not declared_roles
+        or not all(isinstance(item, str) and item for item in declared_roles)
+        or len(set(declared_roles)) != len(declared_roles)
+    ):
+        errors.append("hiring_policy.roles_allowed must be a non-empty list of unique role tokens")
+    if isinstance(declared_roles, list):
+        supported = sorted(ROLE_VOCABULARY)
+        for index, role in enumerate(declared_roles):
+            if not isinstance(role, str) or not role:
+                continue
+            roles.append(role)
+            if role not in ROLE_VOCABULARY:
+                errors.append(
+                    f"hiring_policy.roles_allowed[{index}] is not a supported role: "
+                    f"{role!r} (supported: {supported})"
+                )
+
+    if "read_only_roles" not in policy:
+        read_only_roles = set(DEFAULT_READ_ONLY_ROLES)
+    else:
+        declared_read_only = policy.get("read_only_roles")
+        if (
+            not isinstance(declared_read_only, list)
+            or not all(isinstance(item, str) and item for item in declared_read_only)
+            or len(set(declared_read_only)) != len(declared_read_only)
+        ):
+            errors.append("hiring_policy.read_only_roles must be a list of unique role tokens")
+            read_only_roles = set()
+        else:
+            read_only_roles = set(declared_read_only)
+            outside = sorted(read_only_roles - set(roles))
+            if outside:
+                errors.append(
+                    "hiring_policy.read_only_roles must be a subset of "
+                    f"hiring_policy.roles_allowed: {outside}"
+                )
+
+    declared_allowlist = policy.get("write_allowlist")
+    allowlist: list[str] = []
+    if not isinstance(declared_allowlist, list):
+        errors.append("hiring_policy.write_allowlist must be a list of repository-relative paths")
+    else:
+        if len(declared_allowlist) > MAX_WRITE_ALLOWLIST_PATHS:
+            errors.append(
+                f"hiring_policy.write_allowlist must contain at most "
+                f"{MAX_WRITE_ALLOWLIST_PATHS} paths (got {len(declared_allowlist)})"
+            )
+        for index, entry in enumerate(declared_allowlist):
+            check_skill_path(entry, f"hiring_policy.write_allowlist[{index}]", errors)
+            if isinstance(entry, str) and entry:
+                allowlist.append(entry)
+
+    default_timebox = policy.get("default_timebox_hours")
+    if not is_int(default_timebox) or not (MIN_TIMEBOX_HOURS <= default_timebox <= MAX_TIMEBOX_HOURS):
+        errors.append(
+            f"hiring_policy.default_timebox_hours must be an integer between "
+            f"{MIN_TIMEBOX_HOURS} and {MAX_TIMEBOX_HOURS}"
+        )
+
+    return {
+        "enabled": policy.get("enabled"),
+        "max_active": max_active,
+        "max_per_mission": max_per_mission,
+        "roles_allowed": roles,
+        "read_only_roles": read_only_roles,
+        "write_allowlist": allowlist,
+    }
+
+
+def check_hires(
+    mission: dict,
+    values: Any,
+    team_ids: set[str],
+    assignment_ids: set[str],
+    policy: dict,
+    errors: list[str],
+) -> set[str]:
+    """Validate hires and return the set of valid hire IDs."""
+    hire_ids: set[str] = set()
+    if not isinstance(values, list):
+        errors.append("hires must be a list")
+        return hire_ids
+    if not values:
+        errors.append("hires must be a non-empty array")
+        return hire_ids
+    if len(values) > MAX_HIRES:
+        errors.append(f"hires must contain at most {MAX_HIRES} specialists (got {len(values)})")
+
+    mission_id = mission.get("mission_id")
+    if not isinstance(mission_id, str) or not mission_id:
+        mission_id = ""
+    roles_allowed = policy.get("roles_allowed") or []
+    read_only_roles = policy.get("read_only_roles") or set()
+    allowlist = policy.get("write_allowlist") or []
+
+    seen_ids: dict[str, int] = {}
+    active_count = 0
+    for index, item in enumerate(values):
+        where = f"hires[{index}]"
+        if not isinstance(item, dict):
+            errors.append(f"{where} must be an object")
+            continue
+
+        nested = sorted(set(item) & NESTED_HIRING_FIELDS)
+        if nested:
+            errors.append(
+                f"{where} must not contain nested hiring or subagent fields {nested}; "
+                "specialists cannot hire or manage agents"
+            )
+        check_unknown(item, HIRE_ALLOWED | NESTED_HIRING_FIELDS, where, errors)
+        missing = sorted(HIRE_REQUIRED - set(item))
+        if missing:
+            errors.append(f"{where} is missing required fields: {missing}")
+
+        hire_id = item.get("id")
+        check_string(hire_id, f"{where}.id", errors)
+        if isinstance(hire_id, str) and hire_id:
+            if HIRE_ID_RE.match(hire_id) and MIN_HIRE_ID_LENGTH <= len(hire_id) <= MAX_HIRE_ID_LENGTH:
+                hire_ids.add(hire_id)
+            else:
+                errors.append(
+                    f"{where}.id must be an uppercase token like 'UI-SPEC-01': {hire_id!r}"
+                )
+            if hire_id in seen_ids:
+                errors.append(f"{where}.id duplicates an earlier hire id: {hire_id!r}")
+            else:
+                seen_ids[hire_id] = index
+            if hire_id in team_ids:
+                errors.append(
+                    f"{where}.id collides with a team agent ID declared in "
+                    f"team_manifest: {hire_id!r}"
+                )
+
+        role = item.get("role")
+        check_string(role, f"{where}.role", errors)
+        if isinstance(role, str) and role and roles_allowed and role not in roles_allowed:
+            errors.append(f"{where}.role is not in hiring_policy.roles_allowed: {role!r}")
+
+        brief = item.get("brief")
+        check_skill_path(brief, f"{where}.brief", errors)
+        if isinstance(brief, str) and brief:
+            match = BRIEF_PATH_RE.match(brief)
+            if match is None or match.group(1) != mission_id:
+                errors.append(
+                    f"{where}.brief must live under missions/{mission_id}/hires/ "
+                    f"as HIRE-00x.md (got {brief!r})"
+                )
+
+        check_string(item.get("acceptance"), f"{where}.acceptance", errors)
+        if "assignment" in item:
+            check_string(item.get("assignment"), f"{where}.assignment", errors)
+
+        for field in ("read", "write"):
+            if field not in item:
+                continue
+            paths = item.get(field)
+            if not isinstance(paths, list) or not all(isinstance(entry, str) for entry in paths):
+                errors.append(f"{where}.{field} must be a list of repository-relative paths")
+                continue
+            if len(paths) > MAX_HIRE_PATHS:
+                errors.append(
+                    f"{where}.{field} must contain at most {MAX_HIRE_PATHS} paths (got {len(paths)})"
+                )
+            for path_index, path in enumerate(paths):
+                check_skill_path(path, f"{where}.{field}[{path_index}]", errors)
+
+        write_paths = item.get("write")
+        if not isinstance(write_paths, list):
+            write_paths = []
+        if isinstance(role, str) and role in read_only_roles and write_paths:
+            errors.append(
+                f"{where}.write must be empty because role {role!r} is listed in "
+                "hiring_policy.read_only_roles"
+            )
+        for path_index, path in enumerate(write_paths):
+            if isinstance(path, str) and path and not covered_by_allowlist(path, allowlist):
+                errors.append(
+                    f"{where}.write[{path_index}] is not covered by "
+                    f"hiring_policy.write_allowlist: {path!r}"
+                )
+
+        timebox = item.get("timebox_hours")
+        if not is_int(timebox) or not (MIN_TIMEBOX_HOURS <= timebox <= MAX_TIMEBOX_HOURS):
+            errors.append(
+                f"{where}.timebox_hours must be an integer between "
+                f"{MIN_TIMEBOX_HOURS} and {MAX_TIMEBOX_HOURS}"
+            )
+
+        status = item.get("status")
+        if status not in HIRE_STATUSES:
+            options = ", ".join(repr(option) for option in sorted(HIRE_STATUSES))
+            errors.append(f"{where}.status must be one of {options}: {status!r}")
+        if status == "active":
+            active_count += 1
+
+        dismissed_at = item.get("dismissed_at")
+        if status == "dismissed":
+            if dismissed_at is None:
+                errors.append(
+                    f"{where}.dismissed_at must be an ISO-8601 timestamp when "
+                    "status is 'dismissed'"
+                )
+            else:
+                check_timestamp(dismissed_at, f"{where}.dismissed_at", errors)
+        elif dismissed_at is not None:
+            errors.append(f"{where}.dismissed_at must be null unless status is 'dismissed'")
+
+        evidence = item.get("evidence")
+        if status == "delivered":
+            if evidence is None:
+                errors.append(
+                    f"{where}.evidence must be a repository-relative path when "
+                    "status is 'delivered'"
+                )
+            else:
+                check_skill_path(evidence, f"{where}.evidence", errors)
+        elif evidence is not None:
+            errors.append(f"{where}.evidence must be null unless status is 'delivered'")
+
+        assignment = item.get("assignment")
+        if isinstance(assignment, str) and assignment:
+            if "assignments" not in mission:
+                errors.append(
+                    f"{where}.assignment requires assignments to be declared in "
+                    "the same manifest"
+                )
+            elif assignment not in assignment_ids:
+                errors.append(
+                    f"{where}.assignment does not reference a declared assignment id: "
+                    f"{assignment!r}"
+                )
+
+    max_active = policy.get("max_active")
+    if isinstance(max_active, int) and active_count > max_active:
+        errors.append(
+            f"hires has {active_count} active specialists, exceeding "
+            f"hiring_policy.max_active ({max_active})"
+        )
+    max_per_mission = policy.get("max_per_mission")
+    if isinstance(max_per_mission, int) and len(values) > max_per_mission:
+        errors.append(
+            f"hires has {len(values)} entries, exceeding "
+            f"hiring_policy.max_per_mission ({max_per_mission})"
+        )
+    return hire_ids
+
+
+def check_hiring(
+    mission: dict,
+    team_ids: set[str],
+    assignment_ids: set[str],
+    errors: list[str],
+) -> set[str]:
+    """Dispatch the hiring rules; both blocks stay optional."""
+    has_hires = "hires" in mission
+    has_policy = "hiring_policy" in mission
+    if has_hires and not has_policy:
+        errors.append("hires requires an approved hiring_policy in the same manifest")
+        return set()
+    if not has_hires and not has_policy:
+        return set()
+
+    raw_policy = mission.get("hiring_policy")
+    if not isinstance(raw_policy, dict):
+        errors.append("hiring_policy must be an object")
+        return set()
+    policy = check_hiring_policy(raw_policy, errors)
+
+    if not has_hires:
+        return set()
+    if policy.get("enabled") is not True:
+        errors.append(
+            "hiring_policy.enabled is false but hires are declared; "
+            "remove hires or enable the policy"
+        )
+    return check_hires(mission, mission.get("hires"), team_ids, assignment_ids, policy, errors)
 
 
 def check_assignments(value: Any, approved_ids: set[str], errors: list[str]) -> None:
@@ -123,7 +492,7 @@ def check_assignments(value: Any, approved_ids: set[str], errors: list[str]) -> 
             owner = task.get("owner")
             check_string(owner, f"{where}.owner", errors)
             if isinstance(owner, str) and owner and owner not in approved_ids:
-                errors.append(f"{where}.owner is not an approved team agent ID: {owner!r}")
+                errors.append(f"{where}.owner is not an approved team agent or hire ID: {owner!r}")
         skills = task.get("skills")
         if not isinstance(skills, list):
             errors.append(f"{where}.skills must be a list")
@@ -240,8 +609,10 @@ def validate(mission: dict) -> list[str]:
     check_string(team.get("branch_policy"), "team_manifest.branch_policy", errors)
 
     approved_ids = set(nonempty_ids)
+    assignment_ids = collect_assignment_ids(mission.get("assignments"))
+    hire_ids = check_hiring(mission, approved_ids, assignment_ids, errors)
     if "assignments" in mission:
-        check_assignments(mission["assignments"], approved_ids, errors)
+        check_assignments(mission["assignments"], approved_ids | hire_ids, errors)
 
     approval = check_dict(mission.get("approval"), "approval", errors)
     check_unknown(approval, APPROVAL_ALLOWED, "approval", errors)

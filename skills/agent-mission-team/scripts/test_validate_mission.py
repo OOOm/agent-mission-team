@@ -1,4 +1,4 @@
-"""Unit tests for the optional assignments section of a Mission manifest."""
+"""Unit tests for the optional assignments and hiring sections of a Mission manifest."""
 
 from __future__ import annotations
 
@@ -12,11 +12,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import validate_mission  # noqa: E402
 
 EXAMPLE_PATH = Path(__file__).resolve().parents[1] / "assets" / "examples" / "minimal-mission.json"
+SCHEMA_PATH = Path(__file__).resolve().parents[1] / "references" / "mission.schema.json"
 
 
 def base_mission() -> dict:
     mission = json.loads(EXAMPLE_PATH.read_text(encoding="utf-8"))
     mission.pop("assignments", None)
+    mission.pop("hires", None)
+    mission.pop("hiring_policy", None)
     return mission
 
 
@@ -37,7 +40,54 @@ def skill(path="skills/jira-reader", mode="read", reason="只读拉取需求") -
     return {"path": path, "mode": mode, "reason": reason}
 
 
-class AssignmentValidationTest(unittest.TestCase):
+def hiring_policy(**overrides) -> dict:
+    """Owner-approved default policy: D4 numbers, owner-agent reporting."""
+    policy = {
+        "enabled": True,
+        "report_to": "owner-agent",
+        "max_active": 2,
+        "max_per_mission": 5,
+        "roles_allowed": ["ui", "architect", "dba"],
+        "read_only_roles": ["architect", "dba"],
+        "write_allowlist": ["src/ui/**"],
+        "default_timebox_hours": 8,
+        "require_owner_for_exceptions": True,
+    }
+    policy.update(overrides)
+    return policy
+
+
+def hire(hire_id="UI-SPEC-01", role="ui", status="active", **overrides) -> dict:
+    """One valid hire; overrides replace individual fields."""
+    item = {
+        "id": hire_id,
+        "role": role,
+        "brief": "missions/DEMO-M-001/hires/HIRE-001.md",
+        "acceptance": "pytest -q web/tests",
+        "read": ["src/ui/**"],
+        "write": ["src/ui/**"],
+        "timebox_hours": 8,
+        "status": status,
+        "evidence": None,
+        "dismissed_at": None,
+    }
+    item.update(overrides)
+    return item
+
+
+def mission_with_hiring(policy=None, hires=None, assignments=None) -> dict:
+    """Base mission + optional hiring blocks; None means 'omit the key'."""
+    mission = base_mission()
+    if policy is not None:
+        mission["hiring_policy"] = policy
+    if hires is not None:
+        mission["hires"] = hires
+    if assignments is not None:
+        mission["assignments"] = assignments
+    return mission
+
+
+class _MissionTestCase(unittest.TestCase):
     def assert_error(self, mission: dict, *fragments: str) -> None:
         errors = validate_mission.validate(mission)
         self.assertTrue(errors, "expected validation errors")
@@ -46,6 +96,8 @@ class AssignmentValidationTest(unittest.TestCase):
             f"no error contained {fragments}: {errors}",
         )
 
+
+class AssignmentValidationTest(_MissionTestCase):
     def test_accepts_valid_assignments_and_legacy_manifest(self) -> None:
         self.assertEqual(validate_mission.validate(base_mission()), [])
         assignments = [
@@ -124,6 +176,360 @@ class AssignmentValidationTest(unittest.TestCase):
             mission_with([task(eleven)]),
             "assignments[0].skills",
             "at most 10",
+        )
+
+
+class HiringValidationTest(_MissionTestCase):
+    def test_accepts_legacy_manifest_without_hiring(self) -> None:
+        self.assertEqual(validate_mission.validate(base_mission()), [])
+
+    def test_accepts_policy_without_hires(self) -> None:
+        self.assertEqual(
+            validate_mission.validate(
+                mission_with_hiring(policy=hiring_policy(), hires=None)
+            ),
+            [],
+        )
+
+    def test_accepts_hire_with_owner_hire_id(self) -> None:
+        mission = mission_with_hiring(
+            policy=hiring_policy(),
+            hires=[hire()],
+            assignments=[task([], owner="UI-SPEC-01")],
+        )
+        self.assertEqual(validate_mission.validate(mission), [])
+
+    def test_rejects_hires_without_policy(self) -> None:
+        self.assert_error(
+            mission_with_hiring(policy=None, hires=[hire()]),
+            "hires",
+            "hiring_policy",
+        )
+
+    def test_rejects_hires_when_policy_disabled(self) -> None:
+        self.assert_error(
+            mission_with_hiring(policy=hiring_policy(enabled=False), hires=[hire()]),
+            "hiring_policy.enabled",
+            "false",
+        )
+        self.assert_error(
+            mission_with_hiring(policy=hiring_policy(enabled="false"), hires=[hire()]),
+            "hiring_policy.enabled",
+        )
+
+    def test_rejects_unsupported_role_in_policy(self) -> None:
+        self.assert_error(
+            mission_with_hiring(policy=hiring_policy(roles_allowed=["ui", "qa"])),
+            "hiring_policy.roles_allowed",
+            "not a supported role",
+        )
+
+    def test_rejects_role_outside_roles_allowed(self) -> None:
+        self.assert_error(
+            mission_with_hiring(
+                policy=hiring_policy(roles_allowed=["ui"]),
+                hires=[hire(role="dba")],
+            ),
+            "hires[0].role",
+            "roles_allowed",
+        )
+
+    def test_rejects_report_to_parent_developer(self) -> None:
+        self.assert_error(
+            mission_with_hiring(policy=hiring_policy(report_to="parent-developer")),
+            "hiring_policy.report_to",
+            "owner-agent",
+        )
+
+    def test_rejects_read_only_roles_not_subset(self) -> None:
+        self.assert_error(
+            mission_with_hiring(policy=hiring_policy(read_only_roles=["qa"])),
+            "hiring_policy.read_only_roles",
+            "subset",
+        )
+
+    def test_rejects_max_active_above_max_per_mission(self) -> None:
+        self.assert_error(
+            mission_with_hiring(policy=hiring_policy(max_active=4, max_per_mission=2)),
+            "hiring_policy.max_active",
+            "max_per_mission",
+        )
+
+    def test_rejects_policy_bad_timebox(self) -> None:
+        self.assert_error(
+            mission_with_hiring(policy=hiring_policy(default_timebox_hours=0)),
+            "hiring_policy.default_timebox_hours",
+            "1",
+        )
+
+    def test_rejects_allowlist_absolute_path(self) -> None:
+        self.assert_error(
+            mission_with_hiring(policy=hiring_policy(write_allowlist=["/etc"])),
+            "hiring_policy.write_allowlist",
+            "absolute",
+        )
+        too_many = [f"src/ui/{index}/**" for index in range(21)]
+        self.assert_error(
+            mission_with_hiring(policy=hiring_policy(write_allowlist=too_many)),
+            "hiring_policy.write_allowlist",
+            "at most 20",
+        )
+
+    def test_rejects_missing_required_and_unknown_fields(self) -> None:
+        self.assert_error(
+            mission_with_hiring(policy=hiring_policy(max_hires=5)),
+            "hiring_policy",
+            "unknown fields",
+        )
+        missing_enabled = {
+            key: value for key, value in hiring_policy().items() if key != "enabled"
+        }
+        self.assert_error(
+            mission_with_hiring(policy=missing_enabled),
+            "hiring_policy",
+            "missing required",
+        )
+        no_acceptance = hire()
+        no_acceptance.pop("acceptance")
+        self.assert_error(
+            mission_with_hiring(policy=hiring_policy(), hires=[no_acceptance]),
+            "hires[0]",
+            "missing required",
+        )
+
+    def test_rejects_duplicate_hire_id(self) -> None:
+        self.assert_error(
+            mission_with_hiring(policy=hiring_policy(), hires=[hire(), hire()]),
+            "hires[1].id",
+            "duplicates",
+        )
+
+    def test_rejects_hire_id_colliding_with_team_agent(self) -> None:
+        mission = mission_with_hiring(
+            policy=hiring_policy(), hires=[hire(hire_id="DEV-04")]
+        )
+        mission["team_manifest"]["parent_developer"] = "DEV-04"
+        self.assert_error(mission, "hires[0].id", "team agent")
+
+    def test_rejects_invalid_hire_id_token(self) -> None:
+        self.assert_error(
+            mission_with_hiring(
+                policy=hiring_policy(), hires=[hire(hire_id="ui spec 1")]
+            ),
+            "hires[0].id",
+            "uppercase",
+        )
+        self.assert_error(
+            mission_with_hiring(
+                policy=hiring_policy(), hires=[hire(hire_id="A")]
+            ),
+            "hires[0].id",
+            "uppercase",
+        )
+
+    def test_rejects_absolute_brief_path(self) -> None:
+        self.assert_error(
+            mission_with_hiring(
+                policy=hiring_policy(), hires=[hire(brief="/etc/brief.md")]
+            ),
+            "hires[0].brief",
+            "absolute",
+        )
+
+    def test_rejects_brief_parent_segment(self) -> None:
+        self.assert_error(
+            mission_with_hiring(
+                policy=hiring_policy(), hires=[hire(brief="../brief.md")]
+            ),
+            "hires[0].brief",
+            "'..'",
+        )
+
+    def test_rejects_brief_outside_mission_hires(self) -> None:
+        self.assert_error(
+            mission_with_hiring(
+                policy=hiring_policy(), hires=[hire(brief="docs/brief.md")]
+            ),
+            "hires[0].brief",
+            "missions/",
+        )
+
+    def test_rejects_invalid_status(self) -> None:
+        self.assert_error(
+            mission_with_hiring(
+                policy=hiring_policy(), hires=[hire(status="paused")]
+            ),
+            "hires[0].status",
+            "'active'",
+        )
+
+    def test_rejects_more_active_than_max_active(self) -> None:
+        hires = [
+            hire(hire_id=f"UI-SPEC-0{index}") for index in (1, 2, 3)
+        ]
+        self.assert_error(
+            mission_with_hiring(policy=hiring_policy(max_active=2), hires=hires),
+            "hiring_policy.max_active",
+            "active",
+        )
+
+    def test_rejects_more_than_max_per_mission(self) -> None:
+        hires = [
+            hire(hire_id="UI-SPEC-01"),
+            hire(hire_id="UI-SPEC-02"),
+            hire(
+                hire_id="UI-SPEC-03",
+                status="dismissed",
+                dismissed_at="2026-12-02T08:00:00+08:00",
+            ),
+        ]
+        self.assert_error(
+            mission_with_hiring(policy=hiring_policy(max_per_mission=2), hires=hires),
+            "hiring_policy.max_per_mission",
+        )
+
+    def test_rejects_write_for_read_only_role(self) -> None:
+        self.assert_error(
+            mission_with_hiring(
+                policy=hiring_policy(),
+                hires=[hire(role="architect", write=["src/ui/**"])],
+            ),
+            "hires[0].write",
+            "read_only_roles",
+        )
+        # read_only_roles omitted falls back to the built-in default {architect, dba}.
+        defaulted_policy = {
+            key: value
+            for key, value in hiring_policy().items()
+            if key != "read_only_roles"
+        }
+        self.assert_error(
+            mission_with_hiring(
+                policy=defaulted_policy,
+                hires=[hire(role="architect", write=["src/ui/**"])],
+            ),
+            "hires[0].write",
+            "read_only_roles",
+        )
+
+    def test_rejects_write_outside_allowlist(self) -> None:
+        self.assert_error(
+            mission_with_hiring(
+                policy=hiring_policy(), hires=[hire(write=["src/server/**"])]
+            ),
+            "hires[0].write[0]",
+            "write_allowlist",
+        )
+
+    def test_accepts_write_inside_allowlist_prefix(self) -> None:
+        mission = mission_with_hiring(
+            policy=hiring_policy(),
+            hires=[hire(write=["src/ui/pages/a.tsx"])],
+        )
+        self.assertEqual(validate_mission.validate(mission), [])
+
+    def test_rejects_dismissed_without_dismissed_at(self) -> None:
+        self.assert_error(
+            mission_with_hiring(
+                policy=hiring_policy(),
+                hires=[hire(status="dismissed", dismissed_at=None)],
+            ),
+            "hires[0].dismissed_at",
+            "dismissed",
+        )
+
+    def test_rejects_dismissed_at_on_active_hire(self) -> None:
+        self.assert_error(
+            mission_with_hiring(
+                policy=hiring_policy(),
+                hires=[hire(dismissed_at="2026-12-02T08:00:00+08:00")],
+            ),
+            "hires[0].dismissed_at",
+            "unless",
+        )
+
+    def test_rejects_delivered_without_evidence(self) -> None:
+        self.assert_error(
+            mission_with_hiring(
+                policy=hiring_policy(),
+                hires=[hire(status="delivered", evidence=None)],
+            ),
+            "hires[0].evidence",
+            "delivered",
+        )
+
+    def test_rejects_assignment_reference_to_unknown_task(self) -> None:
+        self.assert_error(
+            mission_with_hiring(
+                policy=hiring_policy(),
+                hires=[hire(assignment="TASK-999")],
+                assignments=[task([])],
+            ),
+            "hires[0].assignment",
+            "TASK-999",
+        )
+
+    def test_rejects_assignment_reference_without_assignments(self) -> None:
+        self.assert_error(
+            mission_with_hiring(
+                policy=hiring_policy(), hires=[hire(assignment="TASK-001")]
+            ),
+            "hires[0].assignment",
+            "assignments",
+        )
+
+    def test_rejects_owner_not_in_team_or_hires(self) -> None:
+        self.assert_error(
+            mission_with_hiring(
+                policy=hiring_policy(),
+                hires=[hire()],
+                assignments=[task([], owner="UI-SPEC-99")],
+            ),
+            "assignments[0].owner",
+            "UI-SPEC-99",
+        )
+
+    def test_rejects_nested_hiring_fields(self) -> None:
+        nested_hires = hire()
+        nested_hires["hires"] = []
+        self.assert_error(
+            mission_with_hiring(policy=hiring_policy(), hires=[nested_hires]),
+            "hires[0]",
+            "nested",
+        )
+        nested_subagent = hire()
+        nested_subagent["subagents"] = []
+        self.assert_error(
+            mission_with_hiring(policy=hiring_policy(), hires=[nested_subagent]),
+            "hires[0]",
+            "nested",
+            "subagents",
+        )
+
+    def test_schema_matches_validator_contract(self) -> None:
+        schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+        properties = schema["properties"]
+        hire_schema = properties["hires"]["items"]
+        policy_schema = properties["hiring_policy"]
+        self.assertEqual(
+            set(hire_schema["required"]),
+            validate_mission.HIRE_REQUIRED,
+            "schema and validator disagree",
+        )
+        self.assertIs(
+            hire_schema["additionalProperties"],
+            False,
+            "schema and validator disagree",
+        )
+        self.assertEqual(
+            set(policy_schema["required"]),
+            validate_mission.HIRING_POLICY_REQUIRED,
+            "schema and validator disagree",
+        )
+        self.assertIs(
+            policy_schema["additionalProperties"],
+            False,
+            "schema and validator disagree",
         )
 
 

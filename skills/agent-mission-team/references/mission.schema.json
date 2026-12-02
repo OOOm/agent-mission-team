@@ -141,6 +141,102 @@
         "additionalProperties": false
       }
     },
+    "hiring_policy": {
+      "type": "object",
+      "required": [
+        "enabled",
+        "report_to",
+        "max_active",
+        "max_per_mission",
+        "roles_allowed",
+        "write_allowlist",
+        "default_timebox_hours",
+        "require_owner_for_exceptions"
+      ],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "report_to": {"const": "owner-agent"},
+        "max_active": {"type": "integer", "minimum": 1, "maximum": 20},
+        "max_per_mission": {"type": "integer", "minimum": 1, "maximum": 20},
+        "roles_allowed": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": {"enum": ["ui", "architect", "dba"]}
+        },
+        "read_only_roles": {
+          "type": "array",
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": {"enum": ["ui", "architect", "dba"]}
+        },
+        "write_allowlist": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!/)(?!.*\\\\)(?!.*(?:^|/)\\.\\.(?:/|$)).+$"
+          }
+        },
+        "default_timebox_hours": {"type": "integer", "minimum": 1, "maximum": 40},
+        "require_owner_for_exceptions": {"const": true}
+      },
+      "additionalProperties": false
+    },
+    "hires": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "required": ["id", "role", "brief", "acceptance", "timebox_hours", "status"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 32,
+            "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*$"
+          },
+          "role": {"type": "string", "minLength": 1},
+          "brief": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^missions/[A-Za-z0-9][A-Za-z0-9_-]*/hires/HIRE-[0-9]{3}\\.md$"
+          },
+          "acceptance": {"type": "string", "minLength": 1},
+          "assignment": {"type": "string", "minLength": 1},
+          "read": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(?!/)(?!.*\\\\)(?!.*(?:^|/)\\.\\.(?:/|$)).+$"
+            }
+          },
+          "write": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(?!/)(?!.*\\\\)(?!.*(?:^|/)\\.\\.(?:/|$)).+$"
+            }
+          },
+          "timebox_hours": {"type": "integer", "minimum": 1, "maximum": 40},
+          "status": {"enum": ["active", "delivered", "dismissed"]},
+          "evidence": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "pattern": "^(?!/)(?!.*\\\\)(?!.*(?:^|/)\\.\\.(?:/|$)).+$"
+          },
+          "dismissed_at": {"type": ["string", "null"], "minLength": 1}
+        },
+        "additionalProperties": false
+      }
+    },
     "approval": {
       "type": "object",
       "required": ["required", "state", "approved_by"],

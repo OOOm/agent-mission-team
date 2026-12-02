@@ -31,6 +31,7 @@ If no subagent facility exists, run the approved roles sequentially. Do not clai
 - **Review lane** produces the Implementation Packet, threat model, interface contract, and tests.
 - **Delivery lane** implements inside the approved packet and reports evidence.
 - **Parent Developer** may create one layer of Developer Sub-Agents after the packet is fixed. Sub-Agents report only to that Parent Developer and never directly to the user, Owner-Agent, or other teams.
+- **Specialist** is a temporary, one-level hire declared in `hires[]` under an approved `hiring_policy`. It reports only to the Owner-Agent and is dismissed at the end of its timebox.
 
 ## Non-negotiable boundaries
 
@@ -43,6 +44,10 @@ If no subagent facility exists, run the approved roles sequentially. Do not clai
 - Sub-Agents cannot create/merge remote MRs/PRs or change Mission scope.
 - Git is the durable communication bus. Ephemeral Sub-Agent discussion must be summarized into the Parent Developer's final evidence.
 - Preserve machine tokens, IDs, paths, commands, error codes, and code identifiers in their original form.
+- No hire without an approved `hiring_policy`; a hire that exceeds its quotas, roles, or write allowlist is an Owner escalation, not a runtime exception.
+- A Specialist reports only to the Owner-Agent through `hiring_policy.report_to`; it never reports to a Parent Developer and never hires or spawns agents of its own.
+- Specialists never push, merge, create remote MRs/PRs, or hold production credentials; `hires[].write` declares intent and never grants permission.
+- A hire ends with `status: delivered` plus evidence or `status: dismissed` plus `dismissed_at` and a handover; hire IDs are never reused.
 
 ## Language policy
 
@@ -77,13 +82,14 @@ Read only the references needed for the current Mission:
 - [Platform adapters](references/platform-adapters.md) before using Codex, DeepSeek Harness, or CodeBuddy-specific capabilities.
 - [Git workflow](references/git-workflow.md) for labels, branches, events, worktrees, and provider mapping.
 - [Mission reference](references/mission-reference.md) for the manifest, locale policy, approvals, and schema.
+- [Hiring templates](assets/roles/) for the UI, architect, and DBA role briefs.
 
 Templates are under `assets/templates/`.
 
 ## Scripts
 
 - `scripts/init_mission.py` creates a local Mission workspace and draft manifest. It never creates remote issues or agents.
-- `scripts/validate_mission.py` validates a manifest, including approval, autonomy, team topology, locale, Sub-Agent limits, and optional `assignments`.
+- `scripts/validate_mission.py` validates a manifest, including approval, autonomy, team topology, locale, Sub-Agent limits, optional `assignments`, and optional `hiring_policy`/`hires`.
 
 ## Autonomy
 
