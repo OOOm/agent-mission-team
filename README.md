@@ -108,6 +108,19 @@ dsh plugin --profile desktop add ./dsh-agent-mission-team-0.4.0.tgz
 gh api repos/OOOm/agent-mission-team/releases/latest --jq .tag_name
 ```
 
+**Nightly（滚动预发布）**：
+
+`main` 也提供版本化的 nightly：`.github/workflows/nightly.yml` 每天 01:30（Asia/Shanghai）从 `main` 构建，也可以在 Actions 页手动触发。
+
+```bash
+npx -y github:OOOm/agent-mission-team#nightly install --profile desktop \
+  --force --source github:OOOm/agent-mission-team#nightly
+```
+
+- 版本形如 `0.4.1-nightly.20261202.912bce7`，发布为覆盖式 prerelease tag `nightly`，附带 tarball 和 `SHA256SUMS.txt`。
+- `nightly` 是移动 tag：pnpm 会把依赖钉到具体 commit，`update --latest` 会重新解析。
+- 只用于尝鲜和回归；`releases/latest` 不会返回 prerelease，生产请用上面的固定 Release 或 tarball。
+
 ## CodeBuddy
 
 本目录同时是 CodeBuddy 插件与 Marketplace：`.codebuddy-plugin/plugin.json` 声明插件，`.codebuddy-plugin/marketplace.json` 提供 `agent-mission-team` 市场条目，`skills/` 与 `agents/` 是默认组件目录。已验证 CodeBuddy Code 2.188.1 的 `plugin validate`、本地 marketplace add 和 project scope install。
@@ -173,7 +186,7 @@ python3 scripts/install_codebuddy.py --scope project --force  # 覆盖已有副�
 
 6. 需要 npm 渠道时再 `npm publish`；之后 `npx -y dsh-agent-mission-team@latest install` 可用。
 
-Release 资产与 `main` 相互独立：资产固定为 tag 内容，而 `github:` 源默认仍跟 `main`，要固定版本必须用 `--source ...#vX.Y.Z`。
+Nightly 由 `.github/workflows/nightly.yml` 每天自动构建，版本号带 `-nightly.<日期>.<sha>`，发布为 prerelease，不占正式版本。Release 资产与 `main` 相互独立：资产固定为 tag 内容，而 `github:` 源默认仍跟 `main`，要固定版本必须用 `--source ...#vX.Y.Z`。
 
 ## 使用方式
 
@@ -199,7 +212,7 @@ Owner-Agent 会先：
 ```text
 agent-mission-team/
 ├── .codebuddy-plugin/           CodeBuddy plugin.json 与 marketplace.json
-├── .github/                     校验 CI 与 Mission Issue 模板
+├── .github/                     校验 CI、nightly 发布与 Mission Issue 模板
 ├── agents/                      CodeBuddy 角色 Agent（mission-owner 等 4 个）
 ├── bin/dsh-agent-mission-team.mjs  npx 安装/更新入口（转发 dsh plugin）
 ├── docs/playbook.html           完整可视化规范

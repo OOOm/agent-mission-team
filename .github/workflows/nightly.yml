@@ -1,0 +1,99 @@
+name: nightly
+
+on:
+  schedule:
+    # 01:30 Asia/Shanghai (17:30 UTC)
+    - cron: "30 17 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  nightly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Validate package
+        run: python3 scripts/check_package.py
+
+      - name: Stamp nightly version
+        id: version
+        run: |
+          base=$(python3 -c "import json; print(json.load(open('package.json'))['version'])")
+          next=$(python3 - "$base" <<'PY'
+          import sys
+          parts = sys.argv[1].split("-")[0].split(".")
+          print(".".join([str(int(parts[0])), str(int(parts[1])), str(int(parts[2]) + 1)]))
+          PY
+          )
+          version="${next}-nightly.$(date -u +%Y%m%d).$(git rev-parse --short HEAD)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          python3 - "$version" <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          version = sys.argv[1]
+          for name in ("package.json", ".codebuddy-plugin/plugin.json", ".codebuddy-plugin/marketplace.json"):
+              path = pathlib.Path(name)
+              manifest = json.loads(path.read_text(encoding="utf-8"))
+              if "plugins" in manifest:
+                  manifest["plugins"][0]["version"] = version
+              else:
+                  manifest["version"] = version
+              path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          PY
+          echo "nightly version: $version"
+
+      - name: Pack
+        run: |
+          npm pack
+          sha256sum dsh-agent-mission-team-*.tgz > SHA256SUMS.txt
+          ls -l dsh-agent-mission-team-*.tgz SHA256SUMS.txt
+
+      - name: Publish nightly prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          {
+            echo "自动构建自 main@${GITHUB_SHA:0:7}（$(date -u +"%Y-%m-%d %H:%M UTC")）。"
+            echo
+            echo "版本：\`${VERSION}\`"
+            echo
+            echo "用途：尝鲜与回归，未经过人工验证，不建议用于生产。"
+            echo
+            echo "安装："
+            echo
+            echo '```bash'
+            echo "dsh plugin --profile desktop add ./dsh-agent-mission-team-${VERSION}.tgz"
+            echo "# 或"
+            echo "npx -y github:OOOm/agent-mission-team#nightly install --profile desktop --force --source github:OOOm/agent-mission-team#nightly"
+            echo '```'
+          } > nightly-notes.md
+
+          gh release delete nightly --cleanup-tag --yes 2>/dev/null || true
+          gh release create nightly \
+            dsh-agent-mission-team-*.tgz SHA256SUMS.txt \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Nightly ${VERSION}" \
+            --notes-file nightly-notes.md
