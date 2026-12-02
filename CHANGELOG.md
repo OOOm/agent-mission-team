@@ -2,7 +2,7 @@
 
 本文件记录对外可见的变更。格式参考 Keep a Changelog 1.1.0 的组织方式，版本号遵循语义化版本；日期为 ISO-8601。
 
-## [Unreleased]
+## [0.5.0] - 2026-12-02
 
 ### Added
 
@@ -10,7 +10,7 @@
 - nightly 预发布工作流：每天从 `main` 构建带 `-nightly.<UTC 日期>.<短 hash>` 的 prerelease（7cbcab1）。
 - 文档产品化：README 改为产品落地页；新增 `docs/index.html`、`docs/quickstart.md`、`docs/faq.md`、`docs/releasing.md`、`docs/.nojekyll`；`docs/playbook.html` 去掉外部项目案例附录与过度的平台适用表述；内部分析文档以 `git mv` 归位到 `research/`（文档改造）。
 - 新增 DOC-SYNC 合并前文档同步闸门：Integrate 内按 MR/PR 记录文档影响矩阵，产品经理与开发者签署、Review 反查，未记录不放行合并。
-- 协议支持临时专家（`hiring_policy`/`hires`）并新增 `HIRE.md` 与 UI/架构/DBA 三个角色 brief（0be8ce4）；用户侧文档留待后续文档补齐 Mission（建议 ATO-2026-008，尚未立项）。
+- 协议支持临时专家（`hiring_policy`/`hires`），新增 `HIRE.md` 以及 UI、架构、DBA 三个角色 brief（0be8ce4）；对应的用户侧文档尚未补齐。
 
 ### Changed
 

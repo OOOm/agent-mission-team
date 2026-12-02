@@ -6,7 +6,7 @@
 
 ## 2. 发布到 npm 了吗？
 
-没有。`dsh-agent-mission-team` 在 npm registry 上查不到，当前只从 GitHub 源安装：`npx -y github:OOOm/agent-mission-team install`。发布之后才可以用 `npx -y dsh-agent-mission-team@latest install`，截至 0.4.0 这条路不通。
+没有。`dsh-agent-mission-team` 在 npm registry 上查不到，当前只从 GitHub 源安装：`npx -y github:OOOm/agent-mission-team install`。发布之后才可以用 `npx -y dsh-agent-mission-team@latest install`，截至 0.5.0 这条路不通。
 
 ## 3. 它会自动创建远程 Issue、MR/PR 吗？
 

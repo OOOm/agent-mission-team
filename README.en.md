@@ -6,7 +6,7 @@
 
 One requirement, one Mission (one complete unit of work for a requirement): fix the implementation boundary and the acceptance commands first, then let Agents write code; decisions and evidence stay in Git.
 
-`v0.4.0` · MIT · zero runtime · DSH / CodeBuddy / Codex
+`v0.5.0` · MIT · zero runtime · DSH / CodeBuddy / Codex
 
 - **No action before approval**: without a confirmed Team Manifest and locale, no sub-agent is spawned and no file is changed; `validate_mission.py` rejects an unapproved manifest.
 - **Review first**: the Implementation Packet and the acceptance commands come first; Delivery only implements inside the approved file boundary.
@@ -97,7 +97,7 @@ npx -y github:OOOm/agent-mission-team update --profile ato-demo
 ### Pin to a Release
 
 ```bash
-dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.4.0.tgz
+dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.5.0.tgz
 ```
 
 Download the tarball from the [Releases page](https://github.com/OOOm/agent-mission-team/releases), or produce it locally with `npm pack`. For the npx form pinned to a tag, and for the meaning of the two `#vX.Y.Z` parts, see [Releasing and maintenance](docs/releasing.md).
@@ -109,7 +109,7 @@ Use nightly to try things early and Releases for stability; the build schedule, 
 ### Local directory, npm pack, and host alternatives
 
 - Local directory: run `dsh plugin --profile ato-demo add ./` from the repository root.
-- Pack first: run `npm pack`, then `dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.4.0.tgz`.
+- Pack first: run `npm pack`, then `dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.5.0.tgz`.
 - CodeBuddy: run `codebuddy plugin marketplace add OOOm/agent-mission-team`, then `codebuddy plugin install agent-mission-team@agent-mission-team --scope project`.
 - Codex: run `cp -R skills/agent-mission-team <repo>/.agents/skills/`; the user-level directory (`~/.codex/skills`) is an example; consult your client's documentation.
 
