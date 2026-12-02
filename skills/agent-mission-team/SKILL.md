@@ -37,6 +37,7 @@ If no subagent facility exists, run the approved roles sequentially. Do not clai
 - No implementation before a recorded DECISION and VERIFY-PLAN approval.
 - No Mission completion before tests run on the integrated target branch.
 - No Sub-Agent without an approved Team Manifest.
+- A Parent Developer may not start a Sub-Agent before the task's entry is recorded in the Mission Manifest `assignments`; `mode: write` declares intent and never grants permission.
 - No recursive subagent tree deeper than one layer unless the user explicitly expands the manifest.
 - One file or shared state model has one primary writer at a time.
 - Sub-Agents cannot create/merge remote MRs/PRs or change Mission scope.
@@ -82,7 +83,7 @@ Templates are under `assets/templates/`.
 ## Scripts
 
 - `scripts/init_mission.py` creates a local Mission workspace and draft manifest. It never creates remote issues or agents.
-- `scripts/validate_mission.py` validates a manifest, including approval, autonomy, team topology, locale, and Sub-Agent limits.
+- `scripts/validate_mission.py` validates a manifest, including approval, autonomy, team topology, locale, Sub-Agent limits, and optional `assignments`.
 
 ## Autonomy
 

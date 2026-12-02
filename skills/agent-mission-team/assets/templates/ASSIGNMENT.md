@@ -5,6 +5,9 @@
 Mission: {{MISSION_ID}}
 Team:
 Task:
+Skills:
+Skill modes:
+Data touched:
 Goal:
 Inputs:
 Allowed paths:

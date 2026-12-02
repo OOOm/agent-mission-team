@@ -14,7 +14,7 @@ TOP_REQUIRED = {
     "repository", "mission_type", "risk_level", "autonomy", "scope",
     "team_manifest", "approval", "quality_gates", "acceptance",
 }
-TOP_ALLOWED = TOP_REQUIRED | {"created_at"}
+TOP_ALLOWED = TOP_REQUIRED | {"created_at", "assignments"}
 STATUSES = {"draft", "approved", "in-progress", "blocked", "review", "merged", "closed"}
 PROVIDERS = {"github", "gitlab", "other"}
 TYPES = {"feature", "bugfix", "security", "refactor", "migration", "release", "research"}
@@ -34,6 +34,11 @@ TEAM_ALLOWED = {
 APPROVAL_ALLOWED = {"required", "state", "approved_by"}
 GATES_ALLOWED = {"review_required", "ci_required", "post_merge_required", "commands"}
 SUBAGENT_ALLOWED = {"id", "role"}
+ASSIGNMENT_ALLOWED = {"id", "title", "owner", "skills"}
+SKILL_ASSIGNMENT_ALLOWED = {"path", "mode", "reason"}
+SKILL_MODES = {"read", "write"}
+MAX_ASSIGNMENTS = 20
+MAX_SKILLS_PER_ASSIGNMENT = 10
 
 
 def is_int(value: Any) -> bool:
@@ -76,6 +81,73 @@ def check_created_at(value: Any, errors: list[str]) -> None:
         return
     if parsed.tzinfo is None:
         errors.append("created_at must include a timezone offset")
+
+
+def check_skill_path(value: Any, where: str, errors: list[str]) -> None:
+    if not isinstance(value, str) or not value:
+        errors.append(f"{where} must be a non-empty string")
+        return
+    if value.startswith("/"):
+        errors.append(f"{where} must be a repository-relative path, not an absolute path: {value!r}")
+    elif "\\" in value:
+        errors.append(f"{where} must be a repository-relative path without backslashes: {value!r}")
+    elif ".." in value.split("/"):
+        errors.append(f"{where} must be a repository-relative path without '..' segments: {value!r}")
+
+
+def check_assignments(value: Any, approved_ids: set[str], errors: list[str]) -> None:
+    if not isinstance(value, list):
+        errors.append("assignments must be a list")
+        return
+    if not value:
+        errors.append("assignments must be a non-empty array")
+        return
+    if len(value) > MAX_ASSIGNMENTS:
+        errors.append(f"assignments must contain at most {MAX_ASSIGNMENTS} tasks (got {len(value)})")
+    seen_ids: dict[str, int] = {}
+    for index, task in enumerate(value):
+        where = f"assignments[{index}]"
+        if not isinstance(task, dict):
+            errors.append(f"{where} must be an object")
+            continue
+        check_unknown(task, ASSIGNMENT_ALLOWED, where, errors)
+        check_string(task.get("id"), f"{where}.id", errors)
+        task_id = task.get("id")
+        if isinstance(task_id, str) and task_id:
+            if task_id in seen_ids:
+                errors.append(f"{where}.id duplicates an earlier task id: {task_id!r}")
+            else:
+                seen_ids[task_id] = index
+        check_string(task.get("title"), f"{where}.title", errors)
+        if "owner" in task:
+            owner = task.get("owner")
+            check_string(owner, f"{where}.owner", errors)
+            if isinstance(owner, str) and owner and owner not in approved_ids:
+                errors.append(f"{where}.owner is not an approved team agent ID: {owner!r}")
+        skills = task.get("skills")
+        if not isinstance(skills, list):
+            errors.append(f"{where}.skills must be a list")
+            continue
+        if len(skills) > MAX_SKILLS_PER_ASSIGNMENT:
+            errors.append(f"{where}.skills must contain at most {MAX_SKILLS_PER_ASSIGNMENT} skills (got {len(skills)})")
+        seen_paths: dict[str, int] = {}
+        for skill_index, skill in enumerate(skills):
+            skill_where = f"{where}.skills[{skill_index}]"
+            if not isinstance(skill, dict):
+                errors.append(f"{skill_where} must be an object")
+                continue
+            check_unknown(skill, SKILL_ASSIGNMENT_ALLOWED, skill_where, errors)
+            check_skill_path(skill.get("path"), f"{skill_where}.path", errors)
+            path = skill.get("path")
+            if isinstance(path, str) and path:
+                if path in seen_paths:
+                    errors.append(f"{skill_where}.path duplicates an earlier skill in the same task: {path!r}")
+                else:
+                    seen_paths[path] = skill_index
+            mode = skill.get("mode")
+            if not isinstance(mode, str) or mode not in SKILL_MODES:
+                errors.append(f"{skill_where}.mode must be 'read' or 'write'")
+            check_string(skill.get("reason"), f"{skill_where}.reason", errors)
 
 
 def validate(mission: dict) -> list[str]:
@@ -166,6 +238,10 @@ def validate(mission: dict) -> list[str]:
     if team.get("subagents_report_to") != "parent-developer":
         errors.append("subagents_report_to must be parent-developer")
     check_string(team.get("branch_policy"), "team_manifest.branch_policy", errors)
+
+    approved_ids = set(nonempty_ids)
+    if "assignments" in mission:
+        check_assignments(mission["assignments"], approved_ids, errors)
 
     approval = check_dict(mission.get("approval"), "approval", errors)
     check_unknown(approval, APPROVAL_ALLOWED, "approval", errors)

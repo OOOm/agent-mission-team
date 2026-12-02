@@ -41,6 +41,26 @@
     "subagents_report_to": "parent-developer",
     "branch_policy": "isolated-worktrees"
   },
+  "assignments": [
+    {
+      "id": "TASK-001",
+      "title": "提取需求",
+      "owner": "DEV-01-SUB-1",
+      "skills": [
+        {
+          "path": "skills/jira-reader",
+          "mode": "read",
+          "reason": "只读拉取需求，不改 JIRA 状态"
+        }
+      ]
+    },
+    {
+      "id": "TASK-002",
+      "title": "写单测",
+      "owner": "DEV-01",
+      "skills": []
+    }
+  ],
   "approval": {
     "required": true,
     "state": "pending",

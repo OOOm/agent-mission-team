@@ -20,7 +20,7 @@ The machine-readable schema is `mission.schema.json`. A draft example is in `ass
 - `quality_gates`
 - `acceptance`
 
-Optional metadata: `created_at` as an ISO-8601 timestamp with a timezone offset. `scripts/init_mission.py` writes it automatically.
+Optional metadata: `created_at` as an ISO-8601 timestamp with a timezone offset, and `assignments` for per-task Skill declarations. `scripts/init_mission.py` writes `created_at` automatically.
 
 ## Autonomy
 
@@ -91,3 +91,37 @@ The manifest is a draft until the user confirms team configuration and locale. A
 ```
 
 An increase in agent count, recursion depth, scope, risk, or external permissions requires a new approval.
+
+## Assignments (optional)
+
+`assignments` records, per task, which Skills are needed, whether they are read-only or write, and why. It is a declaration, not a permission grant.
+
+```json
+{
+  "assignments": [
+    {
+      "id": "TASK-001",
+      "title": "Extract requirements",
+      "owner": "DEV-01-SUB-1",
+      "skills": [
+        {"path": "skills/jira-reader", "mode": "read", "reason": "Read JIRA issues only; never change status"}
+      ]
+    },
+    {"id": "TASK-002", "title": "Write unit tests", "owner": "DEV-01", "skills": []}
+  ]
+}
+```
+
+Rules:
+
+- Optional. When present it must be a non-empty array of at most 20 tasks; omitting it keeps older manifests valid.
+- `id` and `title` are required non-empty strings; `id` is unique within the Mission.
+- `owner` is optional. When set it must be an Agent ID declared in `team_manifest` (owner, discovery, review, parent developer, or a Developer Sub-Agent).
+- `skills` is required and may be empty. At most 10 Skills per task.
+- Each Skill object accepts only `path`, `mode`, and `reason`.
+- `path` is a repository-relative path: no absolute paths, no backslashes, no `..` segments.
+- `mode` is required and must be `read` or `write`. Consumers that meet historical data without `mode` must treat it as `read`, never as `write`.
+- `reason` is required and non-empty. State the purpose and the data the Skill may touch.
+- The same `path` must not appear twice in one task.
+- `mode: write` only declares intent. Actual permissions still come from `autonomy`, `scope.allowed_paths`, and the host sandbox.
+- The validator does not check whether a Skill directory exists.
