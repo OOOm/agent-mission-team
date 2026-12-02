@@ -4,7 +4,7 @@
 
 一个需求一个 Mission（一次需求的完整工作单元）：先定实现边界与验收命令，再让 Agent 写代码，决策和证据留在 Git。
 
-`v0.5.0` · MIT · 零运行时 · DSH / CodeBuddy / Codex
+`v0.5.1` · MIT · 零运行时 · DSH / CodeBuddy / Codex
 
 - **批准后才动手**：未确认团队清单（Team Manifest）与语言，不拉起子 Agent（spawn）、不改文件；`validate_mission.py` 会拒绝未批准的 manifest。
 - **评审在前**：先有 Implementation Packet（实现包）和验收命令，Delivery 只在批准的文件边界内实现。
@@ -106,7 +106,7 @@ npx -y github:OOOm/agent-mission-team update --profile ato-demo
 ### 固定到 Release
 
 ```bash
-dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.5.0.tgz
+dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.5.1.tgz
 ```
 
 tarball 从 [Release 页](https://github.com/OOOm/agent-mission-team/releases) 下载，或本地 `npm pack` 生成；npx 固定到 tag 的写法、以及两处 `#vX.Y.Z` 的含义差异，见[发版与维护](docs/releasing.md)。
@@ -118,7 +118,7 @@ tarball 从 [Release 页](https://github.com/OOOm/agent-mission-team/releases) �
 ### 本地目录、npm pack 与宿主备选
 
 - 本地目录：在本仓库根目录执行 `dsh plugin --profile ato-demo add ./`。
-- 先打包再装：`npm pack`，然后 `dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.5.0.tgz`。
+- 先打包再装：`npm pack`，然后 `dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.5.1.tgz`。
 - CodeBuddy：`codebuddy plugin marketplace add OOOm/agent-mission-team`，再 `codebuddy plugin install agent-mission-team@agent-mission-team --scope project`。
 - Codex：`cp -R skills/agent-mission-team <repo>/.agents/skills/`；用户级目录示例为 `~/.codex/skills`，以客户端文档为准。
 

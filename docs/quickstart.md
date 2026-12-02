@@ -20,7 +20,7 @@ dsh --version
 npx -y github:OOOm/agent-mission-team install --profile ato-demo
 ```
 
-期望：退出码 0，打印当前版本 `0.5.0`；来源在下一步 status 核对。
+期望：退出码 0，打印当前版本 `0.5.1`；来源在下一步 status 核对。
 
 ## 2. 核对安装
 

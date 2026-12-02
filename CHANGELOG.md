@@ -2,6 +2,21 @@
 
 本文件记录对外可见的变更。格式参考 Keep a Changelog 1.1.0 的组织方式，版本号遵循语义化版本；日期为 ISO-8601。
 
+## [0.5.1] - 2026-12-02
+
+### Added
+
+- Git 平台团队编排与审计 Phase 0/1：`git-workflow.md` 增补对象映射、7 态状态机、DoR/DoD、label/milestone/project 规范、Decision Brief、审计五问与 `MISSION-EVIDENCE` 事件（396efcb）。
+- 新增 Mission / Task / Decision / Hire 四个 GitHub Issue Forms、PR 审计清单模板，以及 `labels.yml`（20 标签 / 5 轴）。
+
+### Changed
+
+- 文档与三处版本号同步至 0.5.1。
+
+### Known
+
+- `docs/playbook.html` 尚未同步 `MISSION-EVIDENCE`，由后续 Mission 补齐。
+
 ## [0.5.0] - 2026-12-02
 
 ### Added

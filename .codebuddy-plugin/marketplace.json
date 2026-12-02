@@ -9,7 +9,7 @@
       "name": "agent-mission-team",
       "source": "./",
       "description": "Git-native Mission Team workflow: one requirement, one Mission, owner/review/delivery lanes, explicit human approval, and Git-based handoffs.",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "license": "MIT",
       "keywords": [
         "agent-team",
