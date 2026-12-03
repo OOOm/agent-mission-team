@@ -2,14 +2,14 @@
 
 - Repository: OOOm/agent-mission-team
 - Recorded by: ORCH-01（Mission ATO-2026-012）
-- Last verified: 2026-12-03
+- Last verified: 2026-12-03（ATO-2026-013 收窄 `push` 触发后重核）
 - Next review: 触发条件、必需检查、发布步骤或路径过滤变化时
 
 ## Facts
 
 | # | 事实 | 值 | 状态 | 证据 |
 |---|---|---|---|---|
-| 1 | 触发条件 | `push`（**全部分支**）+ `pull_request`；另有 nightly 的 `schedule`。分支 push 会同时触发 push 与 PR 两次 | verified | `.github/workflows/validate.yml` 的 `on:`；`nightly.yml` |
+| 1 | 触发条件 | `pull_request` + `push` 仅 `main`（分支 push 不启动流水线，PR 只由 `pull_request` 触发一次）；另有 nightly 的 `schedule` | verified | `.github/workflows/validate.yml` 的 `on:`；`nightly.yml` |
 | 2 | 单次成本 | 一个 `package` job：checkout、Python 3.12、Node 24、`check_package.py`、`npm pack --dry-run`；本地约 2 秒，CI 墙钟未测 | verified（本地）/ unverified（CI 墙钟） | 本地计时；CI run 时长未记录 |
 | 3 | 必需检查 | `validate`；是否设为 required check 未读分支保护 | unverified | 未读分支保护设置 |
 | 4 | 怎么进主干 | Mission 直接提交本地 `main`（010、011 均如此），push 到远端需 Owner 确认；PR 非强制 | verified | `git log`、`missions/ATO-2026-010/MISSION.md` |
@@ -20,8 +20,8 @@
 
 ```text
 本仓库走「本地 main 直接提交」：一次 push main = 1 次 run。
-若改用 PR：预期 1 次 PR run + 1 次 main run，前提是开 PR 前把 Review 修复攒完；
-不要每修一个 finding 推一次（每次 push 会触发 push + pull_request 两次）。
+若改用 PR：预期 1 次 PR run + 1 次 main run（分支 push 不再额外触发 push）；
+前提是开 PR 前把 Review 修复攒完。
 路径感知：不做。单 job 约 2 秒，拆分维护成本高于收益。
 ```
 
