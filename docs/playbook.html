@@ -68,6 +68,7 @@ pre,.protocol{margin:18px 0 24px;padding:18px 20px;border-radius:9px;background:
       <a href="#subagents">14 Developer Sub-Agent</a>
       <a href="#docsync">15 DOC-SYNC 文档同步</a>
       <a href="#hiring">16 临时专家</a>
+      <a href="#steward">17 常驻流程管家</a>
     </nav>
     <div class="side-note">协议层与宿主无关<br>仓库提供 DeepSeek Harness / CodeBuddy / Codex 三种适配；Git 平台映射见第 08 节。</div>
   </aside>
@@ -138,6 +139,7 @@ pre,.protocol{margin:18px 0 24px;padding:18px 20px;border-radius:9px;background:
         <tbody>
           <tr><td><span class="badge govern">Human Owner</span></td><td>产品方向、范围、公开发布、凭据、历史与最终批准</td><td>Go / No-go / Defer</td></tr>
           <tr><td><span class="badge revise">Owner-Agent</span></td><td>创建 Mission、分配任务、路由契约、跟踪状态、范围检查</td><td>Mission 内编排；超范围必须上报</td></tr>
+          <tr><td><span class="badge defer">Flow Steward</span></td><td>开工前去重、执行期守 WIP 与单一写者、卡点给选项、收尾复盘与复用清单</td><td>去重结论与流程守卫；不批准、不写码、不合并</td></tr>
           <tr><td><span class="badge accept">Review</span></td><td>技术规格、安全边界、测试计划、代码审查、合并门禁</td><td>Approve / Revise / Reject</td></tr>
           <tr><td><span class="badge defer">Delivery</span></td><td>实现代码、运行测试、提交 PR、报告偏离和残余风险</td><td>实现细节；发现假设错误时阻塞</td></tr>
         </tbody>
@@ -155,7 +157,7 @@ pre,.protocol{margin:18px 0 24px;padding:18px 20px;border-radius:9px;background:
     <section id="mission">
       <h2>05　Mission 生命周期</h2>
       <div class="workflow">
-        <div class="step"><span class="n">INTAKE</span><b>需求进入</b><small>目标、仓库、范围、风险和时间预期</small></div>
+        <div class="step"><span class="n">INTAKE</span><b>需求进入</b><small>先去重：目标、仓库、范围、风险和时间预期</small></div>
         <div class="step"><span class="n">DISCOVER</span><b>问题定义</b><small>用户、价值、MVP、非目标、替代方案</small></div>
         <div class="step"><span class="n">AUTHORIZE</span><b>Owner 授权</b><small>批准 Mission Brief、团队配置和自治等级</small></div>
         <div class="step"><span class="n">SHAPE</span><b>Review 塑形</b><small>Implementation Packet、契约、测试矩阵</small></div>
@@ -401,7 +403,7 @@ Next mission inputs:</div>
     <section id="metrics">
       <h2>12　指标与成熟度</h2>
       <div class="grid-2">
-        <div class="card"><h4>流程指标</h4><ul><li>Ready → 首个 MR / PR 的时间。</li><li>首次 Review 通过率。</li><li>因规格不清造成的返工率。</li><li>Review 队列长度和等待时间。</li><li>每个 Mission 的 Owner 审批次数。</li></ul></div>
+        <div class="card"><h4>流程指标</h4><ul><li>Ready → 首个 MR / PR 的时间。</li><li>首次 Review 通过率。</li><li>因规格不清造成的返工率。</li><li>Review 队列长度和等待时间。</li><li>每个 Mission 的 Owner 审批次数。</li><li>实现前拦下的重复工作数；复用现有制品的次数。</li><li>返工轮次与原因；卡点次数与结束它的决策。</li><li>Intake 时缺失的 WORK-INDEX 行数（目标 0）。</li></ul></div>
         <div class="card"><h4>质量指标</h4><ul><li>合并后回归失败率。</li><li>逃逸缺陷数量。</li><li>flaky test 数量。</li><li>Decision 的实际交付率。</li><li>发布资产可追溯率。</li></ul></div>
       </div>
       <h3>成熟度阶段</h3>
@@ -626,6 +628,66 @@ npm pack --dry-run</div>
       </ul>
 
       <div class="callout"><strong>关键边界：</strong>hire 是 Manifest 声明 + Owner-Agent 决策，不是运行时调度；没有开关可翻。加角色、超额、超时都必须重新批准策略。</div>
+    </section>
+
+
+    <section id="steward">
+      <h2>17　常驻流程管家：去重与流程优化</h2>
+      <div class="definition">流程管家（Flow Steward，<code>FLOW-01</code>）是每个 Mission 都有的常驻角色：它不管内容，只管这件事该不该做、有没有人在重复做、卡在哪里。它不是第 4 条工作线，不是 hire，也不是 Sub-Agent——它只读，只向 Owner-Agent 汇报。</div>
+      <p>它在 Team Manifest 里用 <code>steward</code> 声明，产物写在 <code>flow</code> 块：<code>dedup_check</code>、<code>work_index</code>、<code>wip</code>。声明了 steward 的 Mission，离开 <code>draft</code> 前必须有 <code>DEDUP-CHECK</code>；收尾前必须有 <code>FLOW-REVIEW</code>。</p>
+
+      <h3>17.1 四个动作</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>阶段</th><th>动作</th><th>产物</th></tr></thead>
+        <tbody>
+          <tr><td>Intake</td><td>翻 <code>WORK-INDEX</code>、历史 Mission、Decision 与 Git 历史，判断是新做、复用、并入还是砍掉</td><td><code>flow/DEDUP-CHECK-00x.md</code>，结论只有 <code>new</code>/<code>reuse</code>/<code>extend</code>/<code>merge</code>/<code>drop</code></td></tr>
+          <tr><td>执行期</td><td>一个文件一个主写者；WIP 上限 Ready ≤3、Delivery ≤2、Review ≤2；多出来的回 backlog</td><td>任务或 PR 评论里的单写者与 WIP 判定</td></tr>
+          <tr><td>卡点</td><td>给「继续（指明解卡条件）/ 拆 / 砍 / 合并」的选项，不催进度</td><td>带选项的上报，由 Owner 决策</td></tr>
+          <tr><td>Close</td><td>复盘：返工轮次、拦下的重复、卡点与处置、可复用制品</td><td><code>flow/FLOW-REVIEW-00x.md</code> + <code>WORK-INDEX</code> 行</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>17.2 字段与闸门</h3>
+      <div class="protocol">"team_manifest": {
+  "steward": "FLOW-01"
+},
+"flow": {
+  "dedup_check": "missions/&lt;id&gt;/flow/DEDUP-CHECK-001.md",
+  "work_index": "missions/WORK-INDEX.md",
+  "wip": {"ready": 3, "delivery": 2, "review": 2}
+}</div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>字段</th><th>必填</th><th>约束</th><th>作用</th></tr></thead>
+        <tbody>
+          <tr><td><code>team_manifest.steward</code></td><td>否</td><td>非空、与其他 team ID 唯一</td><td>声明常驻管家；不写进 <code>hires[]</code> 或 <code>developer_subagents</code></td></tr>
+          <tr><td><code>flow.dedup_check</code></td><td>有 flow 时必填</td><td><code>missions/&lt;mission_id&gt;/flow/DEDUP-CHECK-00x.md</code></td><td>离开 draft 的闸门；validator 只校验路径形态，不读内容</td></tr>
+          <tr><td><code>flow.work_index</code></td><td>否</td><td>仓库相对路径，结尾 <code>WORK-INDEX.md</code></td><td>仓库级索引，Intake 必读</td></tr>
+          <tr><td><code>flow.wip</code></td><td>有 flow 时必填</td><td>三个整数 1..9</td><td>上限，不是统计值；默认 3/2/2</td></tr>
+        </tbody>
+      </table></div>
+      <p>旧 Manifest 不带 <code>steward</code> 仍然有效；一旦声明，离开 <code>draft</code> 却没有 <code>flow.dedup_check</code> 会被 <code>validate_mission.py</code> 拒绝。</p>
+
+      <h3>17.3 与 hire / Sub-Agent 的区别</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>维度</th><th>Developer Sub-Agent</th><th>临时专家（hire）</th><th>流程管家（steward）</th></tr></thead>
+        <tbody>
+          <tr><td>声明位置</td><td><code>team_manifest.developer_subagents</code></td><td><code>hires[]</code></td><td><code>team_manifest.steward</code></td></tr>
+          <tr><td>报告线</td><td>Parent Developer</td><td>Owner-Agent</td><td>Owner-Agent</td></tr>
+          <tr><td>生命周期</td><td>服务整个 Mission</td><td>单次 hire，交付或解散即终态</td><td>每个 Mission 常驻</td></tr>
+          <tr><td>写权限</td><td>在子任务文件边界内写代码</td><td>默认只读；<code>ui</code> 也只能在 <code>write_allowlist</code> 内声明</td><td>不写代码、不写用户文档；只产出流程记录</td></tr>
+          <tr><td>决策权</td><td>无，阻塞上报父 Developer</td><td>无，只做 brief 内的窄交付</td><td>去重结论与流程守卫；<code>merge</code>/<code>drop</code> 由 Owner 决定</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>17.4 不拖慢的四条约定</h3>
+      <ul>
+        <li>A0 / Fast Lane 的去重结论只占决策里的一行，不做第二道填表。</li>
+        <li><code>merge</code> / <code>drop</code> 是 Owner 的决定；管家只给选项和「什么都不做的代价」。</li>
+        <li>只记可核对的计数（轮次、指针、决策号），不写「省了多少小时 / 快了多少百分比」——没有可靠时间源。</li>
+        <li>单 Agent 宿主按顺序扮演该角色，结论单独落盘；不能用 Owner 的批准代替去重结论。</li>
+      </ul>
+
+      <div class="callout"><strong>它不能做什么：</strong>批准 DECISION / VERIFY-PLAN / Packet / 合并；填 DOC-SYNC 行；写代码或用户文档；spawn 或 hire。需要这些动作时，它只能向 Owner-Agent 返回 BLOCKED。</div>
     </section>
 
     <footer class="footer">

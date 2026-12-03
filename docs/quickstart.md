@@ -20,7 +20,7 @@ dsh --version
 npx -y github:OOOm/agent-mission-team install --profile ato-demo
 ```
 
-期望：退出码 0，打印当前版本 `0.5.1`；来源在下一步 status 核对。
+期望：退出码 0，打印当前版本 `0.6.0`；来源在下一步 status 核对。
 
 ## 2. 核对安装
 
@@ -73,7 +73,7 @@ codebuddy plugin marketplace add OOOm/agent-mission-team
 codebuddy plugin install agent-mission-team@agent-mission-team --scope project
 ```
 
-成功标志：`codebuddy plugin list` 显示已启用，`/agents` 出现 4 个 `mission-*`。该流程已在 CodeBuddy Code 2.188.1 上验证（证据：提交 19c8c9b 提交说明）。
+成功标志：`codebuddy plugin list` 显示已启用，`/agents` 出现 5 个 `mission-*`。该流程已在 CodeBuddy Code 2.188.1 上验证（证据：提交 19c8c9b 提交说明）。
 
 Codex（把同一份 Skill 随仓库版本化）：
 

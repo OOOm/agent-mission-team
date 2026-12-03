@@ -87,6 +87,17 @@ def mission_with_hiring(policy=None, hires=None, assignments=None) -> dict:
     return mission
 
 
+def flow_block(**overrides) -> dict:
+    """One valid flow record; overrides replace individual fields."""
+    flow = {
+        "dedup_check": "missions/DEMO-M-001/flow/DEDUP-CHECK-001.md",
+        "work_index": "missions/WORK-INDEX.md",
+        "wip": {"ready": 3, "delivery": 2, "review": 2},
+    }
+    flow.update(overrides)
+    return flow
+
+
 class _MissionTestCase(unittest.TestCase):
     def assert_error(self, mission: dict, *fragments: str) -> None:
         errors = validate_mission.validate(mission)
@@ -531,6 +542,98 @@ class HiringValidationTest(_MissionTestCase):
             False,
             "schema and validator disagree",
         )
+
+
+class FlowStewardValidationTest(_MissionTestCase):
+    def test_accepts_manifest_with_steward_and_flow(self) -> None:
+        self.assertEqual(validate_mission.validate(base_mission()), [])
+
+    def test_accepts_legacy_manifest_without_steward(self) -> None:
+        mission = base_mission()
+        mission["team_manifest"].pop("steward")
+        mission.pop("flow")
+        self.assertEqual(validate_mission.validate(mission), [])
+
+    def test_rejects_flow_without_steward(self) -> None:
+        mission = base_mission()
+        mission["team_manifest"].pop("steward")
+        self.assert_error(mission, "flow requires team_manifest.steward")
+
+    def test_rejects_approved_mission_with_steward_but_no_flow(self) -> None:
+        mission = base_mission()
+        mission.pop("flow")
+        mission["status"] = "approved"
+        mission["approval"] = {
+            "required": True,
+            "state": "approved",
+            "approved_by": "human-owner",
+        }
+        self.assert_error(mission, "flow.dedup_check", "missing")
+
+    def test_allows_draft_with_steward_and_no_flow(self) -> None:
+        mission = base_mission()
+        mission.pop("flow")
+        self.assertEqual(validate_mission.validate(mission), [])
+
+    def test_rejects_dedup_path_of_another_mission(self) -> None:
+        mission = base_mission()
+        mission["flow"] = flow_block(
+            dedup_check="missions/OTHER-M-001/flow/DEDUP-CHECK-001.md"
+        )
+        self.assert_error(mission, "flow.dedup_check", "missions/DEMO-M-001/flow/")
+
+    def test_rejects_absolute_dedup_path(self) -> None:
+        mission = base_mission()
+        mission["flow"] = flow_block(dedup_check="/tmp/DEDUP-CHECK-001.md")
+        self.assert_error(mission, "flow.dedup_check", "absolute")
+
+    def test_rejects_work_index_without_expected_name(self) -> None:
+        mission = base_mission()
+        mission["flow"] = flow_block(work_index="missions/index.md")
+        self.assert_error(mission, "flow.work_index", "WORK-INDEX.md")
+
+    def test_rejects_wip_out_of_range(self) -> None:
+        mission = base_mission()
+        mission["flow"] = flow_block(wip={"ready": 0, "delivery": 2, "review": 10})
+        self.assert_error(mission, "flow.wip.ready", "between 1 and 9")
+        self.assert_error(mission, "flow.wip.review", "between 1 and 9")
+
+    def test_rejects_missing_wip_field(self) -> None:
+        mission = base_mission()
+        mission["flow"] = flow_block(wip={"ready": 3, "delivery": 2})
+        self.assert_error(mission, "flow.wip.review", "between 1 and 9")
+
+    def test_rejects_unknown_flow_field(self) -> None:
+        mission = base_mission()
+        mission["flow"] = flow_block(owner="ORCH-01")
+        self.assert_error(mission, "flow", "unknown fields")
+
+    def test_rejects_steward_id_collision(self) -> None:
+        mission = base_mission()
+        mission["team_manifest"]["review"] = "FLOW-01"
+        self.assert_error(mission, "team agent IDs must be unique")
+
+    def test_schema_matches_flow_contract(self) -> None:
+        schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+        properties = schema["properties"]
+        flow_schema = properties["flow"]
+        team_schema = properties["team_manifest"]
+        self.assertEqual(
+            set(flow_schema["required"]), validate_mission.FLOW_REQUIRED, "schema and validator disagree"
+        )
+        self.assertIs(flow_schema["additionalProperties"], False, "schema and validator disagree")
+        self.assertEqual(
+            set(flow_schema["properties"]["wip"]["required"]),
+            set(validate_mission.WIP_REQUIRED),
+            "schema and validator disagree",
+        )
+        self.assertEqual(
+            set(flow_schema["properties"]["wip"]["properties"]),
+            validate_mission.WIP_ALLOWED,
+            "schema and validator disagree",
+        )
+        self.assertIn("steward", team_schema["properties"])
+        self.assertNotIn("steward", team_schema["required"])
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ TOP_REQUIRED = {
     "repository", "mission_type", "risk_level", "autonomy", "scope",
     "team_manifest", "approval", "quality_gates", "acceptance",
 }
-TOP_ALLOWED = TOP_REQUIRED | {"created_at", "assignments", "hiring_policy", "hires"}
+TOP_ALLOWED = TOP_REQUIRED | {"created_at", "assignments", "hiring_policy", "hires", "flow"}
 STATUSES = {"draft", "approved", "in-progress", "blocked", "review", "merged", "closed"}
 PROVIDERS = {"github", "gitlab", "other"}
 TYPES = {"feature", "bugfix", "security", "refactor", "migration", "release", "research"}
@@ -27,7 +27,7 @@ LOCALE_ALLOWED = LOCALE_REQUIRED | {"date_format"}
 REPOSITORY_ALLOWED = {"provider", "slug", "base_ref"}
 SCOPE_ALLOWED = {"allowed_paths", "forbidden_paths", "non_goals"}
 TEAM_ALLOWED = {
-    "owner_agent", "discovery", "review", "parent_developer",
+    "owner_agent", "steward", "discovery", "review", "parent_developer",
     "developer_subagents", "max_concurrent_agents", "max_recursion_depth",
     "communication_topology", "git_bus_required", "subagents_report_to",
     "branch_policy",
@@ -65,6 +65,12 @@ MIN_TIMEBOX_HOURS = 1
 MAX_TIMEBOX_HOURS = 40
 HIRE_ID_RE = re.compile(r"^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*$")
 BRIEF_PATH_RE = re.compile(r"^missions/([A-Za-z0-9][A-Za-z0-9_-]*)/hires/HIRE-[0-9]{3}\.md$")
+DEDUP_PATH_RE = re.compile(r"^missions/([A-Za-z0-9][A-Za-z0-9_-]*)/flow/DEDUP-CHECK-[0-9]{3}\.md$")
+FLOW_ALLOWED = {"dedup_check", "work_index", "wip"}
+FLOW_REQUIRED = {"dedup_check", "wip"}
+WIP_ALLOWED = {"ready", "delivery", "review"}
+WIP_REQUIRED = ("ready", "delivery", "review")
+MAX_WIP = 9
 
 
 def is_int(value: Any) -> bool:
@@ -464,6 +470,64 @@ def check_hiring(
     return check_hires(mission, mission.get("hires"), team_ids, assignment_ids, policy, errors)
 
 
+def check_flow(mission: dict, team: dict, errors: list[str]) -> None:
+    """Validate the optional resident Steward and its flow record."""
+    steward = team.get("steward")
+    declared = isinstance(steward, str) and bool(steward)
+    if "flow" not in mission:
+        if declared and mission.get("status") != "draft":
+            errors.append(
+                "team_manifest.steward is declared but flow.dedup_check is missing; "
+                "record the dedup check before the Mission leaves draft"
+            )
+        return
+
+    if not declared:
+        errors.append("flow requires team_manifest.steward; declare the resident Steward first")
+
+    flow = mission.get("flow")
+    if not isinstance(flow, dict):
+        errors.append("flow must be an object")
+        return
+    check_unknown(flow, FLOW_ALLOWED, "flow", errors)
+    missing = sorted(FLOW_REQUIRED - set(flow))
+    if missing:
+        errors.append(f"flow is missing required fields: {missing}")
+
+    mission_id = mission.get("mission_id")
+    if not isinstance(mission_id, str) or not mission_id:
+        mission_id = ""
+
+    if "dedup_check" in flow:
+        dedup = flow.get("dedup_check")
+        check_skill_path(dedup, "flow.dedup_check", errors)
+        if isinstance(dedup, str) and dedup:
+            match = DEDUP_PATH_RE.match(dedup)
+            if match is None or match.group(1) != mission_id:
+                errors.append(
+                    f"flow.dedup_check must live under missions/{mission_id}/flow/ "
+                    f"as DEDUP-CHECK-00x.md (got {dedup!r})"
+                )
+
+    if "work_index" in flow:
+        work_index = flow.get("work_index")
+        check_skill_path(work_index, "flow.work_index", errors)
+        if isinstance(work_index, str) and work_index and not work_index.endswith("WORK-INDEX.md"):
+            errors.append(
+                f"flow.work_index must point at a WORK-INDEX.md file (got {work_index!r})"
+            )
+
+    wip = flow.get("wip")
+    if not isinstance(wip, dict):
+        errors.append("flow.wip must be an object")
+        return
+    check_unknown(wip, WIP_ALLOWED, "flow.wip", errors)
+    for field in WIP_REQUIRED:
+        value = wip.get(field)
+        if not is_int(value) or not (1 <= value <= MAX_WIP):
+            errors.append(f"flow.wip.{field} must be an integer between 1 and {MAX_WIP}")
+
+
 def check_assignments(value: Any, approved_ids: set[str], errors: list[str]) -> None:
     if not isinstance(value, list):
         errors.append("assignments must be a list")
@@ -577,7 +641,15 @@ def validate(mission: dict) -> list[str]:
     check_unknown(team, TEAM_ALLOWED, "team_manifest", errors)
     for field in ("owner_agent", "discovery", "review", "parent_developer"):
         check_string(team.get(field), f"team_manifest.{field}", errors)
-    ids = [team.get("owner_agent"), team.get("discovery"), team.get("review"), team.get("parent_developer")]
+    if "steward" in team:
+        check_string(team.get("steward"), "team_manifest.steward", errors)
+    ids = [
+        team.get("owner_agent"),
+        team.get("steward"),
+        team.get("discovery"),
+        team.get("review"),
+        team.get("parent_developer"),
+    ]
     subagents = team.get("developer_subagents")
     if not isinstance(subagents, list):
         errors.append("team_manifest.developer_subagents must be a list")
@@ -609,6 +681,7 @@ def validate(mission: dict) -> list[str]:
     check_string(team.get("branch_policy"), "team_manifest.branch_policy", errors)
 
     approved_ids = set(nonempty_ids)
+    check_flow(mission, team, errors)
     assignment_ids = collect_assignment_ids(mission.get("assignments"))
     hire_ids = check_hiring(mission, approved_ids, assignment_ids, errors)
     if "assignments" in mission:

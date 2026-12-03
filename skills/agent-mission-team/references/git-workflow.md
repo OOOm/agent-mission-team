@@ -66,7 +66,7 @@ Developer Sub-Agents use isolated worktrees or private branches. The Parent Deve
 [MISSION=<id>][TEAM=<team>][TYPE=<type>][AGENT=<id>]
 ```
 
-Types: `ASSIGN`, `ACK`, `PRODUCT-BRIEF`, `PACKET-READY`, `DECISION`, `VERIFY-PLAN`, `BLOCKED`, `IMPLEMENTATION`, `RESULT`, `EVIDENCE`, `MISSION-EVIDENCE`, `REVIEW`, `OWNER-APPROVAL`, `MERGE`, `DOC-SYNC`, `DONE`. Use the same hyphenated spellings in templates, comments, and labels.
+Types: `ASSIGN`, `ACK`, `PRODUCT-BRIEF`, `DEDUP-CHECK`, `PACKET-READY`, `DECISION`, `VERIFY-PLAN`, `BLOCKED`, `IMPLEMENTATION`, `RESULT`, `EVIDENCE`, `MISSION-EVIDENCE`, `REVIEW`, `OWNER-APPROVAL`, `MERGE`, `DOC-SYNC`, `FLOW-REVIEW`, `DONE`. Use the same hyphenated spellings in templates, comments, and labels.
 
 The type vocabulary is closed for the duration of a Mission. `AGENT=` always names one actor; `team`, `we`, and `everyone` are not actors. Mission-level events omit the task reference; task-level events carry the issue number or the task ID.
 
@@ -87,6 +87,7 @@ Every implementation should link:
 ## Merge conditions
 
 - scope matches the Mission;
+- dedup check recorded when the Mission declares a Steward (`flow.dedup_check`);
 - Review approved;
 - required checks passed;
 - no unresolved blocking comment;
@@ -110,7 +111,7 @@ Only the Owner-Agent writes Status. Every other lane advances it by producing an
 |---|---|---|---|---|
 | `Triage` | The issue is created, normally from a template | Owner-Agent | `[TYPE=ACK]`: classify as Mission, Task, duplicate, or decline, and name the next state | no comment for more than 3 days |
 | `Discovery` | Classified as a Mission; Discovery takes it | Owner-Agent, based on Discovery output | `[TYPE=PRODUCT-BRIEF]`: users, value, MVP, non-goals, rejected alternatives | no comment for more than 7 days |
-| `Ready` | Manifest approved, a `DECISION` is ACCEPT, and the VERIFY-PLAN is APPROVE with `May implementation start: yes` | Owner-Agent, based on the Review VERIFY-PLAN | `[TYPE=PACKET-READY]`: Packet link, Decision IDs, acceptance commands | no ASSIGN for more than 7 days |
+| `Ready` | Manifest approved, a `DECISION` is ACCEPT, the VERIFY-PLAN is APPROVE with `May implementation start: yes`, and (when a Steward is declared) `flow.dedup_check` is recorded | Owner-Agent, based on the Review VERIFY-PLAN | `[TYPE=PACKET-READY]`: Packet link, Decision IDs, acceptance commands | no ASSIGN for more than 7 days |
 | `In Progress` | An `[TYPE=ASSIGN]` names one agent and the branch exists | Owner-Agent, based on the first `[TYPE=IMPLEMENTATION]` | `[TYPE=IMPLEMENTATION]`: branch name, first commit, planned files | no comment for more than 5 days |
 | `Review` | The pull request is open and `[TYPE=RESULT]` is posted | Owner-Agent, based on the pull request opening | `[TYPE=RESULT]` plus a PR link, self-check commands, and exit codes | no REVIEW for more than 3 days |
 | `Verify` | Review returns `APPROVE` | Owner-Agent, based on the review verdict | `[TYPE=REVIEW]` (APPROVE, REVISE, or REJECT) plus a CI link | no merge for more than 2 days |

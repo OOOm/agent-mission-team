@@ -6,7 +6,7 @@
 
 One requirement, one Mission (one complete unit of work for a requirement): fix the implementation boundary and the acceptance commands first, then let Agents write code; decisions and evidence stay in Git.
 
-`v0.5.1` · MIT · zero runtime · DSH / CodeBuddy / Codex
+`v0.6.0` · MIT · zero runtime · DSH / CodeBuddy / Codex
 
 - **No action before approval**: without a confirmed Team Manifest and locale, no sub-agent is spawned and no file is changed; `validate_mission.py` rejects an unapproved manifest.
 - **Review first**: the Implementation Packet and the acceptance commands come first; Delivery only implements inside the approved file boundary.
@@ -30,7 +30,7 @@ Most multi-agent orchestration answers "how do several Agents run at the same ti
 | Your situation | Pick | Action | Success signal |
 |---|---|---|---|
 | **Default**: DSH is installed, and you want to follow the repository | DSH Bundle | `npx -y github:OOOm/agent-mission-team install --profile <name>` (falls back to update when already installed) | `--dump-config` shows the `agent-mission-team-skills` row |
-| Your team standardizes on CodeBuddy Code and needs to share it | CodeBuddy plugin / Marketplace | `codebuddy plugin marketplace add OOOm/agent-mission-team` then `codebuddy plugin install agent-mission-team@agent-mission-team --scope project` | `codebuddy plugin list` shows it enabled; `/agents` lists four `mission-*` entries |
+| Your team standardizes on CodeBuddy Code and needs to share it | CodeBuddy plugin / Marketplace | `codebuddy plugin marketplace add OOOm/agent-mission-team` then `codebuddy plugin install agent-mission-team@agent-mission-team --scope project` | `codebuddy plugin list` shows it enabled; `/agents` lists five `mission-*` entries |
 | You use Codex, or want to version the protocol with the repository without installing a host plugin | Skill copy (the same `skills/`) | `cp -R skills/agent-mission-team <repo>/.agents/skills/` | A new session lists `agent-mission-team` among its Skills |
 
 All three forms share the same `skills/`; install one. Installing twice does not add capability, it only adds a variable when troubleshooting. Codex is one way to land the Skill form, not a fourth form.
@@ -55,7 +55,7 @@ Triggering it, accepting the first artifact, cleanup, and the two CodeBuddy and 
 
 - **DSH**: `^0.2.3-alpha.2`. Anything below the lower bound is not guaranteed; there is no per-version matrix, so do not assume compatibility with all 0.2.x.
 - **Git platform**: needs issues, MR/PR, CI, and permission models. Section 08 of the playbook maps GitLab / GitHub; a mapping does not mean platform behavior is verified.
-- **Hosts without subagents**: play the four roles in order — Owner-Agent, Review, Delivery, Developer Sub-Agent (`skills/agent-mission-team/SKILL.md`). This is a degraded path; do not claim that a team was spawned.
+- **Hosts without subagents**: play the five roles in order — Owner-Agent, Steward, Review, Delivery, Developer Sub-Agent (`skills/agent-mission-team/SKILL.md`). This is a degraded path; do not claim that a team was spawned.
 
 ## How it works
 
@@ -68,11 +68,23 @@ One Mission maps to one Mission Team (the execution team inside a Mission), adva
 
 ![Team and evidence flow: after Human Owner approval, the Owner-Agent orchestrates three lanes, Sub-Agents stay one level deep, and decisions and evidence flow back to Git](docs/assets/architecture.svg)
 
-The three lanes are a coarser division of labour: Discovery defines user value, MVP, and non-goals; Review produces the Implementation Packet, the test matrix, and the acceptance commands; Delivery implements only inside the approved file boundary and reports evidence. Three hard constraints: no implementation before a recorded DECISION and VERIFY-PLAN approval; no Mission closure before the merged target branch has a regression result; and no merge or direct push into main before a recorded DOC-SYNC matrix has been counter-checked by Review.
+The three lanes are a coarser division of labour: Discovery defines user value, MVP, and non-goals; Review produces the Implementation Packet, the test matrix, and the acceptance commands; Delivery implements only inside the approved file boundary and reports evidence. Four hard constraints: no implementation before a recorded DECISION and VERIFY-PLAN approval; with a declared steward, no implementation before a recorded DEDUP-CHECK; no Mission closure before the merged target branch has a regression result; and no merge or direct push into main before a recorded DOC-SYNC matrix has been counter-checked by Review.
 
 Before merging, a DOC-SYNC pass has the Discovery lane (product manager) and the Parent Developer check the same diff against every reader-facing doc; each row either links to the update or records why no change is needed. Without that record, the Owner-Agent does not merge.
 
 The full specification is the [online playbook](https://ooom.github.io/agent-mission-team/playbook.html).
+
+## Resident flow steward
+
+Every new Mission carries a resident flow steward by default (`FLOW-01`, the `steward` field of the Team Manifest); a manifest without `steward` keeps its previous meaning. It is not a fourth lane, not a hire, and not a Developer Sub-Agent: it is read-only and reports only to the Owner-Agent.
+
+- **Dedup before work starts.** It reads `missions/WORK-INDEX.md`, past Missions, and decisions, then returns one verdict: `new`, `reuse` (an existing artifact already serves the requirement, so no Mission opens), `extend` (fold the work into an existing Mission), or `merge` / `drop` (Owner decides). The verdict lands in `flow/DEDUP-CHECK-001.md`; a declared steward without that record keeps the Mission out of implementation.
+- **Flow guard while it runs.** One primary writer per file, WIP limits (Ready <= 3, Delivery <= 2, Review <= 2) instead of good intentions, and a concrete choice when a lane stalls: continue with a named unblock, split, cut scope, or merge. It never just asks for speed.
+- **Close-out review.** `FLOW-REVIEW` records only checkable counts: rework rounds, duplicates caught with pointers, stalls and how each ended, and the artifacts a later Mission must reuse; at most one process change per Mission. No "hours saved" — there is no reliable time source.
+- **Boundaries.** It does not approve a DECISION or VERIFY-PLAN, does not fill DOC-SYNC rows, does not touch code or user-facing docs, does not spawn or hire, and does not merge. `merge` and `drop` are Owner decisions.
+- **No extra ceremony.** An A0 or Fast Lane change needs one line, not a second form; on a single-agent host the same agent plays the role in sequence, with its verdict recorded separately from the Owner's approval.
+
+Fields and gates: playbook §17 and `references/mission-reference.md`; templates: `DEDUP_CHECK.md`, `FLOW_REVIEW.md`, `WORK_INDEX.md`.
 
 ## Temporary specialists (on demand)
 
@@ -108,7 +120,7 @@ npx -y github:OOOm/agent-mission-team update --profile ato-demo
 ### Pin to a Release
 
 ```bash
-dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.5.1.tgz
+dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.6.0.tgz
 ```
 
 Download the tarball from the [Releases page](https://github.com/OOOm/agent-mission-team/releases), or produce it locally with `npm pack`. For the npx form pinned to a tag, and for the meaning of the two `#vX.Y.Z` parts, see [Releasing and maintenance](docs/releasing.md).
@@ -120,7 +132,7 @@ Use nightly to try things early and Releases for stability; the build schedule, 
 ### Local directory, npm pack, and host alternatives
 
 - Local directory: run `dsh plugin --profile ato-demo add ./` from the repository root.
-- Pack first: run `npm pack`, then `dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.5.1.tgz`.
+- Pack first: run `npm pack`, then `dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.6.0.tgz`.
 - CodeBuddy: run `codebuddy plugin marketplace add OOOm/agent-mission-team`, then `codebuddy plugin install agent-mission-team@agent-mission-team --scope project`.
 - Codex: run `cp -R skills/agent-mission-team <repo>/.agents/skills/`; the user-level directory (`~/.codex/skills`) is an example; consult your client's documentation.
 
@@ -135,7 +147,7 @@ Use nightly to try things early and Releases for stability; the build schedule, 
 agent-mission-team/
 ├── .codebuddy-plugin/              CodeBuddy plugin.json and marketplace.json
 ├── .github/                        validation CI, nightly release, and issue templates
-├── agents/                         CodeBuddy role Agents (four mission-*)
+├── agents/                         CodeBuddy role Agents (five mission-*)
 ├── bin/dsh-agent-mission-team.mjs  npx install/update entry (delegates to dsh plugin)
 ├── docs/                           playbook.html, site pages, quickstart/faq/releasing
 ├── research/                       internal analysis: not public, not packed, not hosted

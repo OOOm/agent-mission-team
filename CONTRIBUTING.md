@@ -9,10 +9,11 @@ Before opening a pull request:
 3. Preserve `Mission`, `Owner-Agent`, and `Team Manifest` as custom concepts and do not describe them as platform-native features.
 4. Confirm that locale is collected before team approval.
 5. When changing the DSH bundle, update these together: `package.json` (`engines.dsh`, `exports`, `files`), `cordis.patch.yml`, `locale/en.json`, `locale/zh.json`, and `icon.svg`.
-6. When changing the CodeBuddy package, update these together: `.codebuddy-plugin/plugin.json`, `.codebuddy-plugin/marketplace.json`, `agents/mission-*.md`, and `scripts/install_codebuddy.py`. Keep agent frontmatter within CodeBuddy's supported fields (`name`, `description`, `model`, `effort`, `maxTurns`, `tools`, `disallowedTools`, `skills`, `memory`, `background`, `isolation`).
-7. Run `python3 scripts/check_package.py`. It validates the DSH display metadata, `paths.cjs`, the CodeBuddy manifests and agents, the installer, the packed file list, the example Mission, and `init_mission.py`.
-8. Run `npm pack --dry-run` from the repository root.
-9. If DSH is installed, verify composition in a disposable profile without touching your regular profile:
+6. When adding or removing a role, update `agents/`, `scripts/check_package.py` (`expected_agents`), README/README.en's agent count, and the playbook role table together. A new agent file without the closed-set update fails CI.
+7. When changing the CodeBuddy package, update these together: `.codebuddy-plugin/plugin.json`, `.codebuddy-plugin/marketplace.json`, `agents/mission-*.md`, and `scripts/install_codebuddy.py`. Keep agent frontmatter within CodeBuddy's supported fields (`name`, `description`, `model`, `effort`, `maxTurns`, `tools`, `disallowedTools`, `skills`, `memory`, `background`, `isolation`).
+8. Run `python3 scripts/check_package.py`. It validates the DSH display metadata, `paths.cjs`, the CodeBuddy manifests and agents, the installer, the packed file list, the example Mission, and `init_mission.py`.
+9. Run `npm pack --dry-run` from the repository root.
+10. If DSH is installed, verify composition in a disposable profile without touching your regular profile:
 
    ```bash
    export DSH_HOME="$(mktemp -d)"
@@ -22,7 +23,7 @@ Before opening a pull request:
 
    The dump must contain the `agent-mission-team-skills` row, and `dsh plugin add` must update the profile's bundle list.
 
-10. If CodeBuddy is installed, validate and install the marketplace:
+11. If CodeBuddy is installed, validate and install the marketplace:
 
     ```bash
     codebuddy plugin validate .codebuddy-plugin/plugin.json
@@ -32,7 +33,7 @@ Before opening a pull request:
     python3 scripts/install_codebuddy.py --target "$(mktemp -d)/.codebuddy" --force
     ```
 
-    The marketplace entry must appear as `agent-mission-team`, the installed plugin must be enabled at project scope, and the installer must produce `skills/agent-mission-team`, the four `agents/mission-*.md` files, and the marked `CODEBUDDY.md` section.
+    The marketplace entry must appear as `agent-mission-team`, the installed plugin must be enabled at project scope, and the installer must produce `skills/agent-mission-team`, the five `agents/mission-*.md` files, and the marked `CODEBUDDY.md` section.
 
 Do not add generated `__pycache__`, tarballs, local Mission workspaces, or credentials.
 
@@ -41,7 +42,7 @@ Do not add generated `__pycache__`, tarballs, local Mission workspaces, or crede
 对外文档（`README.md`、`docs/`）只写能指回文件、命令或提交的证据：
 
 1. 新主张先补证据。指不回证据的改写或删除；未验证的宿主行为（例如客户端用户级 Skill 目录）标「示例，以客户端文档为准」，不要写成既成事实。
-2. 一个 tarball 名 + 两条 npx 命令不能动：README 必须原样包含当前 tarball 名（当前为 `dsh-agent-mission-team-0.5.0.tgz`），以及 `npx -y github:OOOm/agent-mission-team install` 与 `npx -y github:OOOm/agent-mission-team update`。不要换行、改空格或改大小写，`scripts/check_package.py` 会校验。
+2. 一个 tarball 名 + 两条 npx 命令不能动：README 必须原样包含当前 tarball 名（当前为 `dsh-agent-mission-team-0.6.0.tgz`），以及 `npx -y github:OOOm/agent-mission-team install` 与 `npx -y github:OOOm/agent-mission-team update`。不要换行、改空格或改大小写，`scripts/check_package.py` 会校验。
 3. `docs/` 全量入包（`package.json` 的 `files` 含 `docs/`）：往 `docs/` 加文件就等于给 tarball 加体积，不要放图片、字体或大体积资产；`docs/index.html` 与 `docs/playbook.html` 必须自包含，不引外部 CSS、JS 或字体。
 4. `research/` 是内部分析：不对外链接、不入包、不被 Pages 托管。对外文案不要引用其中的数字、内部结论或未验证假设。
 5. 发版、nightly 与 npx 入口的行为写在 `docs/releasing.md`，README 只留入口；版本号与 tarball 名同步也见该页。

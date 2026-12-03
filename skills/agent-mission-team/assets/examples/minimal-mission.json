@@ -21,18 +21,32 @@
   "risk_level": "medium",
   "autonomy": "A2",
   "scope": {
-    "allowed_paths": ["tools/release", ".github/workflows/release.yml"],
-    "forbidden_paths": ["application source"],
-    "non_goals": ["publishing a release during this Mission"]
+    "allowed_paths": [
+      "tools/release",
+      ".github/workflows/release.yml"
+    ],
+    "forbidden_paths": [
+      "application source"
+    ],
+    "non_goals": [
+      "publishing a release during this Mission"
+    ]
   },
   "team_manifest": {
     "owner_agent": "ORCH-01",
+    "steward": "FLOW-01",
     "discovery": "DISC-01",
     "review": "REV-01",
     "parent_developer": "DEV-01",
     "developer_subagents": [
-      {"id": "DEV-01-SUB-1", "role": "implementer"},
-      {"id": "DEV-01-SUB-2", "role": "test-specialist"}
+      {
+        "id": "DEV-01-SUB-1",
+        "role": "implementer"
+      },
+      {
+        "id": "DEV-01-SUB-2",
+        "role": "test-specialist"
+      }
     ],
     "max_concurrent_agents": 5,
     "max_recursion_depth": 1,
@@ -61,6 +75,15 @@
       "skills": []
     }
   ],
+  "flow": {
+    "dedup_check": "missions/DEMO-M-001/flow/DEDUP-CHECK-001.md",
+    "work_index": "missions/WORK-INDEX.md",
+    "wip": {
+      "ready": 3,
+      "delivery": 2,
+      "review": 2
+    }
+  },
   "approval": {
     "required": true,
     "state": "pending",
@@ -70,7 +93,9 @@
     "review_required": true,
     "ci_required": true,
     "post_merge_required": true,
-    "commands": ["make check"]
+    "commands": [
+      "make check"
+    ]
   },
   "acceptance": [
     "checksum verification fails on modified artifacts",

@@ -27,6 +27,7 @@ If no subagent facility exists, run the approved roles sequentially. Do not clai
 
 - **Human Owner** approves product scope, public/irreversible actions, credentials, history changes, and release boundaries.
 - **Owner-Agent** orchestrates the Mission, routes context, enforces scope, and maintains status. It does not implement code or approve its own technical design.
+- **Flow Steward** is resident in every Mission by default; a manifest without `steward` keeps its previous meaning. At Intake it checks whether the work already exists, during the Mission it guards WIP and single-writer boundaries, and at Close it records rework, duplicates caught, and reusable output. It reports only to the Owner-Agent, never approves, and never writes code or docs.
 - **Discovery lane** defines user value, MVP, non-goals, and no-build alternatives.
 - **Review lane** produces the Implementation Packet, threat model, interface contract, and tests.
 - **Delivery lane** implements inside the approved packet and reports evidence.
@@ -48,6 +49,8 @@ If no subagent facility exists, run the approved roles sequentially. Do not clai
 - A Specialist reports only to the Owner-Agent through `hiring_policy.report_to`; it never reports to a Parent Developer and never hires or spawns agents of its own.
 - Specialists never push, merge, create remote MRs/PRs, or hold production credentials; `hires[].write` declares intent and never grants permission.
 - A hire ends with `status: delivered` plus evidence or `status: dismissed` plus `dismissed_at` and a handover; hire IDs are never reused.
+- A Mission that declares a Steward may not leave `draft` without a recorded DEDUP-CHECK (`flow.dedup_check`); the verdict is `new`, `reuse`, `extend`, `merge`, or `drop`.
+- The Steward never approves a DECISION or VERIFY-PLAN, never fills a DOC-SYNC row, never writes code or docs, never spawns or hires, and never merges or pushes. `merge` and `drop` are Owner decisions, not Steward decisions.
 - No merge or direct push into `main` before a recorded DOC-SYNC matrix: the product manager (Discovery lane) and the Parent Developer judge every reader-facing doc against the same diff, and Review counter-checks it; a missing record blocks the merge.
 
 ## Language policy
@@ -64,7 +67,7 @@ All agents inherit the approved Mission locale. Parent Developers pass the relev
 
 ## Workflow
 
-1. Create a draft Mission Manifest from `references/mission-reference.md` or run `scripts/init_mission.py`.
+1. Have the Steward run the dedup check against `missions/WORK-INDEX.md`, past Missions, and decisions; then create a draft Mission Manifest from `references/mission-reference.md` or run `scripts/init_mission.py`.
 2. Present the proposed Mission, team, locale, autonomy, WIP, and approval gates.
 3. After approval, create or update Git artifacts only in the authorized repository.
 4. Have Review produce an Implementation Packet.
@@ -73,25 +76,26 @@ All agents inherit the approved Mission locale. Parent Developers pass the relev
 7. Review the integrated patch and evidence.
 8. Run DOC-SYNC inside Integrate before the merge: the Parent Developer publishes the diff list, Discovery fills the document impact matrix, Review counter-checks it, and the Owner-Agent records it before merging.
 9. Merge only within the approved autonomy envelope.
-10. Run post-merge verification and close the Mission with a summary.
+10. Run post-merge verification and close the Mission with a summary; the Steward records a FLOW-REVIEW and proposes the WORK-INDEX row.
 
 ## Role routing
 
 Read only the references needed for the current Mission:
 
 - [Operating model](references/operating-model.md) for lifecycle, authority, and metrics.
-- [Agent prompts](references/agent-prompts.md) when creating Owner-Agent, Review, Developer, or Sub-Agent roles.
+- [Agent prompts](references/agent-prompts.md) when creating Owner-Agent, Steward, Review, Developer, or Sub-Agent roles.
 - [Platform adapters](references/platform-adapters.md) before using Codex, DeepSeek Harness, or CodeBuddy-specific capabilities.
 - [Git workflow](references/git-workflow.md) for labels, branches, events, worktrees, and provider mapping.
 - [Mission reference](references/mission-reference.md) for the manifest, locale policy, approvals, and schema.
 - [Hiring templates](assets/roles/) for the UI, architect, and DBA role briefs.
+- `assets/templates/DEDUP_CHECK.md`, `FLOW_REVIEW.md`, and `WORK_INDEX.md` for the Steward records.
 
 Templates are under `assets/templates/`.
 
 ## Scripts
 
 - `scripts/init_mission.py` creates a local Mission workspace and draft manifest. It never creates remote issues or agents.
-- `scripts/validate_mission.py` validates a manifest, including approval, autonomy, team topology, locale, Sub-Agent limits, optional `assignments`, and optional `hiring_policy`/`hires`.
+- `scripts/validate_mission.py` validates a manifest, including approval, autonomy, team topology, locale, Sub-Agent limits, optional `assignments`, optional `hiring_policy`/`hires`, and the optional `steward`/`flow` dedup gate.
 
 ## Autonomy
 

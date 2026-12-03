@@ -4,7 +4,7 @@
 
 一个需求一个 Mission（一次需求的完整工作单元）：先定实现边界与验收命令，再让 Agent 写代码，决策和证据留在 Git。
 
-`v0.5.1` · MIT · 零运行时 · DSH / CodeBuddy / Codex
+`v0.6.0` · MIT · 零运行时 · DSH / CodeBuddy / Codex
 
 - **批准后才动手**：未确认团队清单（Team Manifest）与语言，不拉起子 Agent（spawn）、不改文件；`validate_mission.py` 会拒绝未批准的 manifest。
 - **评审在前**：先有 Implementation Packet（实现包）和验收命令，Delivery 只在批准的文件边界内实现。
@@ -28,7 +28,7 @@ dsh --profile ato-demo --dump-config | grep agent-mission-team-skills
 | 你的情况 | 选它 | 动作 | 成功标志 |
 |---|---|---|---|
 | **默认**：已装 DSH，想跟着仓库更新 | DSH Bundle | `npx -y github:OOOm/agent-mission-team install --profile <名字>`（已装则自动走 update） | `--dump-config` 出现 `agent-mission-team-skills` 行 |
-| 团队统一用 CodeBuddy Code，要团队共享 | CodeBuddy 插件 / Marketplace | `codebuddy plugin marketplace add OOOm/agent-mission-team` → `codebuddy plugin install agent-mission-team@agent-mission-team --scope project` | `codebuddy plugin list` 显示已启用；`/agents` 出现 4 个 `mission-*` |
+| 团队统一用 CodeBuddy Code，要团队共享 | CodeBuddy 插件 / Marketplace | `codebuddy plugin marketplace add OOOm/agent-mission-team` → `codebuddy plugin install agent-mission-team@agent-mission-team --scope project` | `codebuddy plugin list` 显示已启用；`/agents` 出现 5 个 `mission-*` |
 | 用 Codex，或要把规范随仓库版本化、不装宿主插件 | Skill 复制（同一份 `skills/`） | `cp -R skills/agent-mission-team <repo>/.agents/skills/` | 新会话 Skill 列表出现 `agent-mission-team` |
 
 三种形态共享同一份 `skills/`，选一个装；重复安装不会多出能力，只会让排障多一个变量。Codex 是 Skill 形态的一种落地方式，不是第四种形态。
@@ -66,11 +66,23 @@ CodeBuddy 这一形态已在 CodeBuddy Code 2.188.1 上验证（证据：提交 
 
 ![团队与证据流：Human Owner 批准后，Owner-Agent 编排三条工作线，Sub-Agent 只有一层，决策与证据写回 Git](docs/assets/architecture.svg)
 
-三条工作线是更粗的分工视角：Discovery（发现）定用户价值、MVP 与非目标；Review（评审）产出 Implementation Packet、测试矩阵和验收命令；Delivery（交付）只在批准的文件边界内实现并回报证据。硬约束有三条：没有已记录的 DECISION 与 VERIFY-PLAN 批准，不进入实现；没有合并后目标分支的回归结果，不关闭 Mission。没有已记录并通过反查的 DOC-SYNC 文档矩阵，不合并或直接推送到 main。
+三条工作线是更粗的分工视角：Discovery（发现）定用户价值、MVP 与非目标；Review（评审）产出 Implementation Packet、测试矩阵和验收命令；Delivery（交付）只在批准的文件边界内实现并回报证据。硬约束有四条：没有已记录的 DECISION 与 VERIFY-PLAN 批准，不进入实现；声明了流程管家的 Mission，没有已记录的 DEDUP-CHECK，不进入实现；没有合并后目标分支的回归结果，不关闭 Mission；没有已记录并通过反查的 DOC-SYNC 文档矩阵，不合并或直接推送到 main。
 
 合并前还有一道 DOC-SYNC：产品经理（Discovery）与开发者对照同一份 diff，逐份确认 README、FAQ、模板和 Agent 角色是否需要改；每行要么给出更新链接，要么给出不改的理由。没有这份记录，Owner-Agent 不放行合并。
 
 完整规范见[在线规范](https://ooom.github.io/agent-mission-team/playbook.html)。
+
+## 流程管家（常驻）
+
+新 Mission 默认带一个常驻的流程管家（`FLOW-01`，Team Manifest 的 `steward` 字段）；不声明 `steward` 的旧 manifest 行为不变。它不是第 4 条工作线、不是 hire、也不是 Sub-Agent：只读，只向 Owner-Agent 汇报。
+
+- **开工前查重**：先翻 `missions/WORK-INDEX.md`、历史 Mission 与 Decision，给一个结论：`new` 新做、`reuse` 已有制品够用（不开 Mission）、`extend` 并入现有 Mission、`merge`/`drop` 由 Owner 拍板。结论写进 `flow/DEDUP-CHECK-001.md`；声明了 steward 却没有这份记录，Mission 不能离开 `draft`。
+- **执行中守节奏**：一个文件一个主写者，WIP 上限（Ready ≤3、Delivery ≤2、Review ≤2）不靠自觉；卡住时给「继续（指明解卡条件）/ 拆 / 砍 / 合并」的选项，不催进度。
+- **收尾复盘**：`FLOW-REVIEW` 只记可核对的数：返工轮次、拦下的重复（给指针）、卡点与处置、下次该复用的制品；一次最多一条流程变更。不写「省了多少小时」——没有可靠时间源。
+- **边界**：不批准 DECISION / VERIFY-PLAN、不填 DOC-SYNC、不碰代码与用户文档、不 spawn、不合并。`merge`/`drop` 是 Owner 的决定。
+- **不拖慢**：A0 / Fast Lane 只写一行结论，不做第二道填表；单 Agent 宿主按顺序扮演该角色，结论单独记录，不能拿 Owner 的批准代替去重结论。
+
+字段与闸门见 playbook §17 和 `references/mission-reference.md`；模板是 `DEDUP_CHECK.md`、`FLOW_REVIEW.md`、`WORK_INDEX.md`。
 
 ## 临时专家（按需雇佣）
 
@@ -106,7 +118,7 @@ npx -y github:OOOm/agent-mission-team update --profile ato-demo
 ### 固定到 Release
 
 ```bash
-dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.5.1.tgz
+dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.6.0.tgz
 ```
 
 tarball 从 [Release 页](https://github.com/OOOm/agent-mission-team/releases) 下载，或本地 `npm pack` 生成；npx 固定到 tag 的写法、以及两处 `#vX.Y.Z` 的含义差异，见[发版与维护](docs/releasing.md)。
@@ -118,7 +130,7 @@ tarball 从 [Release 页](https://github.com/OOOm/agent-mission-team/releases) �
 ### 本地目录、npm pack 与宿主备选
 
 - 本地目录：在本仓库根目录执行 `dsh plugin --profile ato-demo add ./`。
-- 先打包再装：`npm pack`，然后 `dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.5.1.tgz`。
+- 先打包再装：`npm pack`，然后 `dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.6.0.tgz`。
 - CodeBuddy：`codebuddy plugin marketplace add OOOm/agent-mission-team`，再 `codebuddy plugin install agent-mission-team@agent-mission-team --scope project`。
 - Codex：`cp -R skills/agent-mission-team <repo>/.agents/skills/`；用户级目录示例为 `~/.codex/skills`，以客户端文档为准。
 
@@ -133,7 +145,7 @@ tarball 从 [Release 页](https://github.com/OOOm/agent-mission-team/releases) �
 agent-mission-team/
 ├── .codebuddy-plugin/              CodeBuddy plugin.json 与 marketplace.json
 ├── .github/                        校验 CI、nightly 发布与 Issue 模板
-├── agents/                         CodeBuddy 角色 Agent（4 个 mission-*）
+├── agents/                         CodeBuddy 角色 Agent（5 个 mission-*）
 ├── bin/dsh-agent-mission-team.mjs  npx 安装/更新入口（转发 dsh plugin）
 ├── docs/                           playbook.html、站点首页与 quickstart/faq/releasing
 ├── research/                       内部分析：不对外、不入包、不被 Pages 托管

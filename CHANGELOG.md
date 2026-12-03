@@ -2,6 +2,28 @@
 
 本文件记录对外可见的变更。格式参考 Keep a Changelog 1.1.0 的组织方式，版本号遵循语义化版本；日期为 ISO-8601。
 
+## [0.6.0] - 2026-12-03
+
+### Added
+
+- 常驻流程管家（Flow Steward，`FLOW-01`）：开工前去重普查、执行期守 WIP 与单一写者、卡点给「继续 / 拆 / 砍 / 合并」、收尾做流程复盘与复用清单；只读，只向 Owner-Agent 汇报，不是第 4 条工作线、不是 hire、不是 Sub-Agent（ATO-2026-010）。
+- Mission Manifest 新增可选 `team_manifest.steward` 与 `flow`（`dedup_check` / `work_index` / `wip`）；声明 steward 的 Mission 离开 `draft` 前必须有 `flow.dedup_check`，由 `validate_mission.py` 结构校验（路径形态，不读内容）。
+- 新增 `DEDUP_CHECK.md`、`FLOW_REVIEW.md`、`WORK_INDEX.md` 三个模板；`init_mission.py` 默认声明 steward 并生成 `flow/DEDUP-CHECK-001.md` 与 `flow/FLOW-REVIEW-001.md`。
+- CodeBuddy 第 5 个角色 agent `agents/mission-steward.md`（只读，无 Write/Edit）。
+- README / README.en 新增「流程管家（常驻）」段；playbook 新增 §17；FAQ 新增 Q13；10 个 validator 单测覆盖新字段与闸门。
+
+### Changed
+
+- 硬约束从三条改为四条：声明 steward 的 Mission，没有已记录的 DEDUP-CHECK 不进入实现。
+- CodeBuddy agent 关闭集合从 4 改为 5，`scripts/check_package.py` 的 `expected_agents` 与 README/README.en/quickstart/index 的「4 个 mission-*」同步；这一定向推翻了 ATO-2026-007 DECISION-001 备选 3（当时以关闭集合为由拒绝第 5 个 agent），理由是该角色没有既有工作线可承担。
+- 版本 0.6.0；`locale/{zh,en}.json` 描述补常驻流程管家。
+
+### Known
+
+- 未打 tag、未发布 npm；`docs/intro.html` 是未跟踪草稿，未纳入本轮。
+- `flow.dedup_check` 与 hire brief 一样只校验路径形态，不检查文件是否已落盘。
+- 不引入时间类指标：流程复盘只记可核对计数。
+
 ## [0.5.1] - 2026-12-02
 
 ### Added

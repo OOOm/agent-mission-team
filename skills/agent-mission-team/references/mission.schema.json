@@ -84,6 +84,7 @@
       ],
       "properties": {
         "owner_agent": {"type": "string"},
+        "steward": {"type": "string", "minLength": 3},
         "discovery": {"type": "string"},
         "review": {"type": "string"},
         "parent_developer": {"type": "string"},
@@ -236,6 +237,31 @@
         },
         "additionalProperties": false
       }
+    },
+    "flow": {
+      "type": "object",
+      "required": ["dedup_check", "wip"],
+      "properties": {
+        "dedup_check": {
+          "type": "string",
+          "pattern": "^missions/[A-Za-z0-9][A-Za-z0-9_-]*/flow/DEDUP-CHECK-[0-9]{3}\\.md$"
+        },
+        "work_index": {
+          "type": "string",
+          "pattern": "^(?!/)(?!.*\\\\)(?!.*(?:^|/)\\.\\.(?:/|$)).+WORK-INDEX\\.md$"
+        },
+        "wip": {
+          "type": "object",
+          "required": ["ready", "delivery", "review"],
+          "properties": {
+            "ready": {"type": "integer", "minimum": 1, "maximum": 9},
+            "delivery": {"type": "integer", "minimum": 1, "maximum": 9},
+            "review": {"type": "integer", "minimum": 1, "maximum": 9}
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
     },
     "approval": {
       "type": "object",

@@ -39,6 +39,7 @@
 ## Team
 
 - Owner-Agent: {{OWNER_AGENT}}
+- Steward: {{STEWARD}}
 - Discovery: {{DISCOVERY}}
 - Review: {{REVIEW}}
 - Parent Developer: {{PARENT_DEVELOPER}}

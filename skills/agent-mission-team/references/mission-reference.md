@@ -20,7 +20,7 @@ The machine-readable schema is `mission.schema.json`. A draft example is in `ass
 - `quality_gates`
 - `acceptance`
 
-Optional metadata: `created_at` as an ISO-8601 timestamp with a timezone offset, and `assignments` for per-task Skill declarations. `hiring_policy` and `hires` are also optional; manifests without them stay valid. `scripts/init_mission.py` writes `created_at` automatically.
+Optional metadata: `created_at` as an ISO-8601 timestamp with a timezone offset, and `assignments` for per-task Skill declarations. `hiring_policy`, `hires`, and the Steward block (`team_manifest.steward` plus `flow`) are also optional; manifests without them stay valid. `scripts/init_mission.py` writes `created_at` automatically and declares a Steward by default.
 
 ## Autonomy
 
@@ -87,6 +87,50 @@ Two kinds of temporary worker exist, and they are not the same namespace:
 | Typical work | Implementation tasks (writing code) | Narrow cross-discipline work (UI refresh, architecture ADR, DB migration plan) |
 
 Specialists are never written into `team_manifest`, and `team_manifest` never lists them.
+
+## Steward and flow (optional)
+
+`team_manifest.steward` declares the resident Flow Steward; `flow` records what that role produced. Both keys are optional: a manifest without them keeps its previous meaning. A declared Steward without `flow` is valid only while the Mission is `draft`.
+
+```json
+{
+  "team_manifest": {
+    "steward": "FLOW-01"
+  },
+  "flow": {
+    "dedup_check": "missions/ATO-2026-010/flow/DEDUP-CHECK-001.md",
+    "work_index": "missions/WORK-INDEX.md",
+    "wip": {"ready": 3, "delivery": 2, "review": 2}
+  }
+}
+```
+
+| Field | Type | Required | Constraint | Meaning |
+|---|---|---|---|---|
+| `team_manifest.steward` | string | no | non-empty; unique among team agent IDs | The resident Steward. Not a hire, not a Sub-Agent. |
+| `flow.dedup_check` | string | yes when `flow` exists | `missions/<mission_id>/flow/DEDUP-CHECK-00x.md` | The recorded verdict: `new`, `reuse`, `extend`, `merge`, or `drop`. |
+| `flow.work_index` | string | no | repository-relative path ending in `WORK-INDEX.md` | The repo-level index the Steward reads at Intake. |
+| `flow.wip` | object | yes when `flow` exists | `ready`, `delivery`, `review`; integers 1..9 | The approved WIP limits, not measurements. |
+
+### Three worker kinds
+
+| | Developer Sub-Agent | Specialist (temporary hire) | Flow Steward |
+|---|---|---|---|
+| Declared in | `team_manifest.developer_subagents` | `hires[]` | `team_manifest.steward` |
+| Reports to | `parent-developer` | `owner-agent` | `owner-agent` |
+| Lifetime | Standing for the Mission | One hire; ends on delivery or dismissal | Standing for every Mission |
+| Writes | Code inside its task paths | Narrow paths inside `write_allowlist` | Nothing; returns records for the Owner-Agent to record |
+| Decision authority | None; blockers go to the Parent Developer | None outside the hire brief | Dedup verdict and flow guard only; `merge`/`drop` are Owner decisions |
+| Removed by | Parent Developer | Owner-Agent (delivered/dismissed) | Manifest change |
+
+### Rules
+
+- The Steward is one logical role per Mission. It never appears in `hires[]` or `developer_subagents`, never consumes the subagent recursion budget, and never becomes a fourth lane.
+- A Mission that declares a Steward may not leave `draft` without `flow.dedup_check`. The validator checks the path shape and the mission ID; it does not read the check's content.
+- `flow` never authorizes anything. Real permissions still come from `autonomy`, `scope.allowed_paths`, and the host sandbox; the Steward writes no code or user-facing docs.
+- `wip` values are limits the Steward enforces (default Ready <= 3, Delivery <= 2, Review <= 2), not reported totals. A0 and Fast Lane changes record a one-line verdict inside the Decision instead of a separate check.
+- `work_index` is repository state, not Mission state. The Owner-Agent records rows; the Steward proposes them at Intake and Close. A stale index is a FLOW-REVIEW defect.
+- The Steward never approves a DECISION, VERIFY-PLAN, Implementation Packet, or merge, never fills a DOC-SYNC row, and never spawns or hires. Those are Owner, Review, Discovery/Developer, and Parent Developer duties respectively.
 
 ## Approval
 

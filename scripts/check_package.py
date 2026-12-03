@@ -135,6 +135,10 @@ def check_files() -> None:
         ROOT / "agents" / "mission-reviewer.md",
         ROOT / "agents" / "mission-developer.md",
         ROOT / "agents" / "mission-subagent.md",
+        ROOT / "agents" / "mission-steward.md",
+        SKILL / "assets" / "templates" / "DEDUP_CHECK.md",
+        SKILL / "assets" / "templates" / "FLOW_REVIEW.md",
+        SKILL / "assets" / "templates" / "WORK_INDEX.md",
         ROOT / "scripts" / "install_codebuddy.py",
         ROOT / "bin" / "dsh-agent-mission-team.mjs",
         ROOT / "docs" / "playbook.html",
@@ -375,6 +379,7 @@ def check_codebuddy() -> None:
 
     expected_agents = {
         "mission-owner",
+        "mission-steward",
         "mission-reviewer",
         "mission-developer",
         "mission-subagent",
@@ -452,6 +457,7 @@ def check_packed_files() -> None:
         ".codebuddy-plugin/plugin.json",
         ".codebuddy-plugin/marketplace.json",
         "agents/mission-owner.md",
+        "agents/mission-steward.md",
         "agents/mission-subagent.md",
         "scripts/install_codebuddy.py",
         "README.md",
@@ -645,6 +651,8 @@ def check_init() -> None:
             "decisions/DECISION-001.md",
             "reviews/VERIFY-PLAN-001.md",
             "evidence/EVIDENCE-001.md",
+            "flow/DEDUP-CHECK-001.md",
+            "flow/FLOW-REVIEW-001.md",
         ):
             if not (out / relative).is_file():
                 fail(f"init_mission.py did not render {relative}")
@@ -652,6 +660,10 @@ def check_init() -> None:
             fail("init_mission.py expanded user text through a second template pass")
 
         mission = load_json(manifest)
+        if mission.get("team_manifest", {}).get("steward") != "FLOW-01":
+            fail("init_mission.py did not declare the resident steward")
+        if mission.get("flow", {}).get("wip", {}).get("ready") != 3:
+            fail("init_mission.py did not emit flow.wip defaults")
         errors = schema_errors(schema, mission)
         if errors:
             fail(f"init_mission.py produced a schema-invalid Mission: {errors}")

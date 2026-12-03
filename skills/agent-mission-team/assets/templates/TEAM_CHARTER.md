@@ -5,6 +5,7 @@
 - Team:
 - Mission:
 - Owner-Agent:
+- Steward:
 - Review:
 - Parent Developer:
 
@@ -21,6 +22,7 @@
 - Discovery output:
 - Review output:
 - Delivery output:
+- Steward output:
 
 ## Communication
 
@@ -35,6 +37,8 @@
 - Required CI:
 - Post-merge verification:
 - WIP limits:
+- Dedup check:
+- Work index:
 - Doc sync owner:
 - Doc impact matrix:
 

@@ -20,6 +20,8 @@ TEMPLATES = {
     "VERIFY_PLAN.md": "reviews/VERIFY-PLAN-001.md",
     "EVIDENCE.md": "evidence/EVIDENCE-001.md",
     "SUBAGENT_ASSIGNMENT.md": "assignments/SUBAGENT-001.md",
+    "DEDUP_CHECK.md": "flow/DEDUP-CHECK-001.md",
+    "FLOW_REVIEW.md": "flow/FLOW-REVIEW-001.md",
 }
 
 
@@ -67,6 +69,16 @@ def main() -> int:
     parser.add_argument("--non-goal", action="append", default=[])
     parser.add_argument("--acceptance", action="append", default=[])
     parser.add_argument("--owner-agent", default="ORCH-01")
+    parser.add_argument(
+        "--steward",
+        default="FLOW-01",
+        help="Resident Flow Steward agent ID; the flow block is generated from it",
+    )
+    parser.add_argument(
+        "--no-steward",
+        action="store_true",
+        help="Omit the resident Steward and its flow block (legacy shape only)",
+    )
     parser.add_argument("--discovery", default="DISC-01")
     parser.add_argument("--reviewer", default="REV-01")
     parser.add_argument("--developer", default="DEV-01")
@@ -136,6 +148,11 @@ def main() -> int:
         },
         "team_manifest": {
             "owner_agent": args.owner_agent,
+            **(
+                {"steward": args.steward}
+                if not args.no_steward
+                else {}
+            ),
             "discovery": args.discovery,
             "review": args.reviewer,
             "parent_developer": args.developer,
@@ -147,6 +164,17 @@ def main() -> int:
             "subagents_report_to": "parent-developer",
             "branch_policy": args.branch_policy,
         },
+        **(
+            {
+                "flow": {
+                    "dedup_check": f"missions/{args.mission_id}/flow/DEDUP-CHECK-001.md",
+                    "work_index": "missions/WORK-INDEX.md",
+                    "wip": {"ready": 3, "delivery": 2, "review": 2},
+                }
+            }
+            if not args.no_steward
+            else {}
+        ),
         "approval": {
             "required": True,
             "state": "pending",
@@ -187,6 +215,9 @@ def main() -> int:
         "FORBIDDEN_PATHS": csv_values(args.forbidden_path, bullet=True),
         "NON_GOALS": csv_values(args.non_goal, bullet=True),
         "OWNER_AGENT": args.owner_agent,
+        "STEWARD": "none (legacy shape)" if args.no_steward else args.steward,
+        "DEDUP_CHECK_ID": "DEDUP-CHECK-001",
+        "FLOW_REVIEW_ID": "FLOW-REVIEW-001",
         "DISCOVERY": args.discovery,
         "REVIEW": args.reviewer,
         "PARENT_DEVELOPER": args.developer,
@@ -200,14 +231,26 @@ def main() -> int:
         "DECISION_ID": "DECISION-001",
     }
 
-    for source_name, relative_target in TEMPLATES.items():
+    templates = (
+        {
+            source_name: target
+            for source_name, target in TEMPLATES.items()
+            if source_name not in {"DEDUP_CHECK.md", "FLOW_REVIEW.md"}
+        }
+        if args.no_steward
+        else TEMPLATES
+    )
+    for source_name, relative_target in templates.items():
         source = TEMPLATE_DIR / source_name
         target = out / relative_target
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(render(source.read_text(encoding="utf-8"), values), encoding="utf-8")
 
     print(f"Created draft Mission at {out}")
-    print("Next: review mission.json, confirm locale and Team Manifest, then set approval state.")
+    print(
+        "Next: run the dedup check in flow/DEDUP-CHECK-001.md, review mission.json, "
+        "confirm locale and Team Manifest, then set approval state."
+    )
     return 0
 
 
