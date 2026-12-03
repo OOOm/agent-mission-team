@@ -19,9 +19,11 @@
 | ATO-2026-010 | 常驻流程管家（Flow Steward）：去重与流程优化角色 | closed | DECISION-001 | `team_manifest.steward` / `flow` 契约、`DEDUP_CHECK.md`、`FLOW_REVIEW.md`、`WORK_INDEX.md`、`agents/mission-steward.md` | 提交 e12e9af，已随 9ffb421 push；tag v0.6.0 |
 | ATO-2026-014 | v0.6.0 审计 P0 必修：验证器护栏、闸门可机检、安装器与发布工具修复 | closed | DECISION-001–004 | 闸门实现（`check_enum`/`repo_path`/`check_gate_file`/`check_dedup_record`/`detect_root` 布局优先）、全关键字 `schema_errors` + fail-closed、`tracked_files()` + `packed ⊆ tracked`、104 个测试含三类 root/闸门回归、DOC-SYNC 21 行失真矩阵 | issue #2 的 M0+M1；11 文件；push main 后 1 次 CI；剩余 15 处文档失真留后续 A0 Mission |
 | ATO-2026-015 | 文档/协议一致性 sweep：让已发布陈述追上 0.6.0 后的代码 | closed | DECISION-001 | 17 文件文档修正；issue #2 的 12 条 P2 处置表（10 修 / 2 不修+理由）；playbook 真实 `team_manifest` 示例；`[Unreleased]` 变更段 | A0；运行时逻辑零改动；`check_package` + 104 单测仍绿 |
+| ATO-2026-016 | Mission 记录入库：脱敏本机路径并纳入版本控制 | closed | DECISION-001 | `.gitignore` 去掉 `missions/`；164 文件入库；`check_missions()` 成为 CI 级回归；脱敏 14 处本机路径 | A3（公开不可逆，已获 Owner 确认）；干净 clone 验证通过 |
 
 ## 索引本身的两个缺陷（010 的 FLOW-REVIEW 已记）
 
 - 001、007 的 manifest `status` 与实际状态不一致；历史记录按「不改旧 Mission」的 non-goal 不回填，后续 Intake 以本索引为准。
 - 014 的 FLOW-REVIEW 判定：001/007 二者状态过期仍影响 WIP 读数（review 计数被 001 占据）。建议 Owner 二选一：补真状态，或在 Notes 标「status 不可信」并从 WIP 计数剔除；不要再留第三种。
 - 索引是 0.6.0 才引入的；001–009 没有 `flow.dedup_check`。旧 manifest 不带 steward 仍然合法，不回填。
+- 索引自 016 起与 `missions/` 一同入库，可在干净 clone 中读取；但 `init_mission.py` 仍不创建它（issue #2 P2 #8 未修）。

@@ -3,7 +3,7 @@
   "mission_id": "ATO-2026-016",
   "title": "Mission 记录入库：脱敏本机路径并把 missions/ 纳入版本控制",
   "objective": "把 missions/ 从 .gitignore 去掉并提交，让 Mission/Decision/Evidence 可被外部核对；入库前脱敏全部本机绝对路径。不改运行时行为。",
-  "status": "approved",
+  "status": "closed",
   "locale": {
     "user": "zh-CN",
     "artifacts": "zh-CN",
