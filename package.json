@@ -34,7 +34,13 @@
     ".codebuddy-plugin/",
     "agents/",
     "scripts/install_codebuddy.py",
-    "docs/",
+    "docs/.nojekyll",
+    "docs/faq.md",
+    "docs/index.html",
+    "docs/playbook.html",
+    "docs/quickstart.md",
+    "docs/releasing.md",
+    "docs/assets/architecture.svg",
     "scripts/check_package.py",
     "skills/agent-mission-team/SKILL.md",
     "skills/agent-mission-team/agents/",
@@ -43,7 +49,7 @@
     "skills/agent-mission-team/scripts/*.py"
   ],
   "scripts": {
-    "test": "python3 scripts/check_package.py"
+    "test": "python3 scripts/check_package.py && python3 -m unittest discover -s skills/agent-mission-team/scripts -p 'test_*.py'"
   },
   "exports": {
     "./paths.cjs": "./paths.cjs",

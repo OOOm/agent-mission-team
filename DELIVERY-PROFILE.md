@@ -2,7 +2,7 @@
 
 - Repository: OOOm/agent-mission-team
 - Recorded by: ORCH-01（Mission ATO-2026-012）
-- Last verified: 2026-12-03（ATO-2026-013 收窄 `push` 触发后重核）
+- Last verified: 2026-12-03（ATO-2026-014 修 6 个 P0、CI 加单测、打包白名单收窄后重核）
 - Next review: 触发条件、必需检查、发布步骤或路径过滤变化时
 
 ## Facts
@@ -10,11 +10,11 @@
 | # | 事实 | 值 | 状态 | 证据 |
 |---|---|---|---|---|
 | 1 | 触发条件 | `pull_request` + `push` 仅 `main`（分支 push 不启动流水线，PR 只由 `pull_request` 触发一次）；另有 nightly 的 `schedule` | verified | `.github/workflows/validate.yml` 的 `on:`；`nightly.yml` |
-| 2 | 单次成本 | 一个 `package` job：checkout、Python 3.12、Node 24、`check_package.py`、`npm pack --dry-run`；本地约 2 秒，CI 墙钟未测 | verified（本地）/ unverified（CI 墙钟） | 本地计时；CI run 时长未记录 |
+| 2 | 单次成本 | 一个 `package` job：checkout、Python 3.12、Node 24、`check_package.py`（含 schema 校验、示例/init 冒烟、本地 Missions、打包对差）、`unittest discover`（104 个）、`npm pack --dry-run`；本地约 4–5 秒，CI 墙钟未测 | verified（本地）/ unverified（CI 墙钟） | 本地计时；CI run 时长未记录 |
 | 3 | 必需检查 | `validate`；是否设为 required check 未读分支保护 | unverified | 未读分支保护设置 |
 | 4 | 怎么进主干 | Mission 直接提交本地 `main`（010、011 均如此），push 到远端需 Owner 确认；PR 非强制 | verified | `git log`、`missions/ATO-2026-010/MISSION.md` |
 | 5 | 怎么发布 | annotated tag + GitHub Release；profile 依赖 `github:OOOm/agent-mission-team#v0.5.1`；npm 未发布；0.6.0 未打 tag | verified | `docs/releasing.md`、`/Users/yangzhen/.dsh/profiles/desktop/package.json` |
-| 6 | docs 与小改 | `docs/` 随包分发（`package.json` 的 `files` 含 `docs/`）；无 `paths` 过滤，docs-only 也跑全量 | verified | `package.json`、`validate.yml` |
+| 6 | docs 与小改 | `docs/` 不再整目录入包：`package.json` 的 `files` 列 7 个已跟踪的 docs 文件，**新增 docs 文件默认不入包**（需手动加白名单，`check_package.py` 不会报错）；无 `paths` 过滤，docs-only 也跑全量 | verified | `package.json` 的 `files`；`git ls-files docs`；`validate.yml` |
 
 ## 由画像推出的批量计划
 

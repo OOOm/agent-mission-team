@@ -2,13 +2,21 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
+REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
+import check_package  # noqa: E402
 import validate_mission  # noqa: E402
 
 EXAMPLE_PATH = Path(__file__).resolve().parents[1] / "assets" / "examples" / "minimal-mission.json"
@@ -26,6 +34,17 @@ def base_mission() -> dict:
 def mission_with(assignments) -> dict:
     mission = base_mission()
     mission["assignments"] = assignments
+    return mission
+
+
+def approved_mission() -> dict:
+    mission = base_mission()
+    mission["status"] = "approved"
+    mission["approval"] = {
+        "required": True,
+        "state": "approved",
+        "approved_by": "human-owner",
+    }
     return mission
 
 
@@ -106,6 +125,139 @@ class _MissionTestCase(unittest.TestCase):
             any(all(fragment in error for fragment in fragments) for error in errors),
             f"no error contained {fragments}: {errors}",
         )
+
+    def assert_error_under(self, mission: dict, root: Path, *fragments: str) -> None:
+        errors = validate_mission.validate(mission, root)
+        self.assertTrue(errors, "expected validation errors")
+        self.assertTrue(
+            any(all(fragment in error for fragment in fragments) for error in errors),
+            f"no error contained {fragments}: {errors}",
+        )
+
+
+class EnumGuardTest(_MissionTestCase):
+    def test_non_string_status_reports_an_error_instead_of_raising(self) -> None:
+        mission = base_mission()
+        mission["status"] = ["draft"]
+        self.assert_error(mission, "status", "must be a string")
+
+    def test_non_string_enum_fields_are_reported(self) -> None:
+        cases = {
+            "mission_type": {"type": "bugfix"},
+            "risk_level": 3,
+            "autonomy": ["A1"],
+        }
+        for field, value in cases.items():
+            with self.subTest(field=field):
+                mission = base_mission()
+                mission[field] = value
+                self.assert_error(mission, field, "must be a string")
+
+    def test_non_string_repository_provider_is_reported(self) -> None:
+        mission = base_mission()
+        mission["repository"]["provider"] = ["github"]
+        self.assert_error(mission, "repository.provider", "must be a string")
+
+    def test_non_string_approval_state_is_reported(self) -> None:
+        mission = base_mission()
+        mission["approval"]["state"] = {"state": "approved"}
+        self.assert_error(mission, "approval.state", "must be a string")
+
+    def test_non_string_hire_status_is_reported(self) -> None:
+        mission = mission_with_hiring(
+            policy=hiring_policy(), hires=[hire(status=["active"])]
+        )
+        self.assert_error(mission, "hires[0].status", "must be a string")
+
+    def test_boolean_and_float_schema_version_are_rejected(self) -> None:
+        for value in (True, 1.0, 0.0, "1"):
+            with self.subTest(value=value):
+                mission = base_mission()
+                mission["schema_version"] = value
+                self.assert_error(mission, "schema_version", "integer 1")
+
+    def test_boolean_and_float_recursion_depth_are_rejected(self) -> None:
+        for value in (True, 0.0, 0.5, "1"):
+            with self.subTest(value=value):
+                mission = base_mission()
+                mission["team_manifest"]["max_recursion_depth"] = value
+                self.assert_error(mission, "max_recursion_depth")
+
+
+class MissionIdTest(_MissionTestCase):
+    def mission_with_id(self, mission_id: str) -> dict:
+        mission = base_mission()
+        mission["mission_id"] = mission_id
+        mission["flow"]["dedup_check"] = (
+            f"missions/{mission_id}/flow/DEDUP-CHECK-001.md"
+        )
+        return mission
+
+    def test_accepts_safe_ids(self) -> None:
+        for value in ("ATO-2026-014", "abc", "A1_2", "x" * 64):
+            with self.subTest(value=value):
+                self.assertEqual(
+                    validate_mission.validate(self.mission_with_id(value)), []
+                )
+
+    def test_rejects_traversal_and_invalid_tokens(self) -> None:
+        for value in (
+            "../../tmp/pwn",
+            "a/b",
+            "A B",
+            "C:\\x",
+            "-bad",
+            "..",
+            "a",
+            "a" * 65,
+        ):
+            with self.subTest(value=value):
+                self.assert_error(self.mission_with_id(value), "mission_id")
+
+    def test_init_refuses_invalid_mission_id_without_writing(self) -> None:
+        init = Path(__file__).resolve().parent / "init_mission.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "mission"
+            command = [
+                sys.executable,
+                str(init),
+                "--out", str(out),
+                "--mission-id", "../../tmp/pwn",
+                "--title", "Smoke Mission",
+                "--objective", "Prove the initializer refuses unsafe ids.",
+                "--repository", "example/project",
+                "--platform", "github",
+                "--mission-type", "feature",
+                "--allowed-path", "src",
+                "--acceptance", "the initializer refuses to write",
+                "--user-locale", "zh-CN",
+                "--timezone", "Asia/Shanghai",
+            ]
+            result = subprocess.run(command, text=True, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("refusing to write an invalid Mission manifest", result.stderr)
+            self.assertFalse(out.exists(), "init must not create the output directory")
+            self.assertEqual(sorted(Path(tmp).iterdir()), [])
+
+    def test_cli_rejects_manifest_in_mismatched_directory(self) -> None:
+        validate = Path(__file__).resolve().parent / "validate_mission.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = root / "missions" / "OTHER-M-001" / "mission.json"
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text(
+                EXAMPLE_PATH.read_text(encoding="utf-8"), encoding="utf-8"
+            )
+            gate = root / "missions" / "DEMO-M-001" / "flow" / "DEDUP-CHECK-001.md"
+            gate.parent.mkdir(parents=True)
+            gate.write_text("Draft gate file.\n", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(validate), str(manifest), "--root", str(root)],
+                text=True,
+                capture_output=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("must match its directory name", result.stdout)
 
 
 class AssignmentValidationTest(_MissionTestCase):
@@ -544,6 +696,122 @@ class HiringValidationTest(_MissionTestCase):
         )
 
 
+class GateFileTest(_MissionTestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name)
+
+    def write(self, relative: str, text: str) -> Path:
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def approved_mission(self) -> dict:
+        mission = base_mission()
+        mission["status"] = "approved"
+        mission["approval"] = {
+            "required": True,
+            "state": "approved",
+            "approved_by": "human-owner",
+        }
+        return mission
+
+    def filled_gate(self, verdict: str = "new", checked_at: str = "2026-12-03T14:41:50+08:00") -> str:
+        return (
+            "[ROLE=STEWARD][TYPE=DEDUP-CHECK]\n"
+            "Mission: DEMO-M-001\n"
+            f"Verdict: {verdict}\n"
+            f"Checked at: {checked_at}\n"
+        )
+
+    def gate_path(self) -> str:
+        return "missions/DEMO-M-001/flow/DEDUP-CHECK-001.md"
+
+    def test_structural_validation_stays_gate_free_by_default(self) -> None:
+        self.assertEqual(validate_mission.validate(base_mission()), [])
+
+    def test_missing_dedup_file_is_reported(self) -> None:
+        self.assert_error_under(
+            base_mission(), self.root, "flow.dedup_check", "existing file"
+        )
+
+    def test_draft_mission_with_empty_template_is_allowed(self) -> None:
+        self.write(self.gate_path(), "# DEDUP-CHECK\n\n```text\nMission: DEMO-M-001\n```\n")
+        self.assertEqual(validate_mission.validate(base_mission(), self.root), [])
+
+    def test_approved_mission_with_empty_template_is_rejected(self) -> None:
+        self.write(self.gate_path(), "# DEDUP-CHECK\n")
+        self.assert_error_under(
+            self.approved_mission(), self.root, "flow.dedup_check", "Verdict"
+        )
+
+    def test_approved_mission_with_filled_verdict_passes(self) -> None:
+        self.write(self.gate_path(), self.filled_gate())
+        self.assertEqual(
+            validate_mission.validate(self.approved_mission(), self.root), []
+        )
+
+    def test_unknown_verdict_is_rejected(self) -> None:
+        self.write(self.gate_path(), self.filled_gate(verdict="maybe"))
+        self.assert_error_under(
+            self.approved_mission(), self.root, "flow.dedup_check", "unknown Verdict"
+        )
+
+    def test_missing_checked_at_is_rejected(self) -> None:
+        self.write(
+            self.gate_path(),
+            "[TYPE=DEDUP-CHECK]\nMission: DEMO-M-001\nVerdict: new\n",
+        )
+        self.assert_error_under(
+            self.approved_mission(), self.root, "flow.dedup_check", "Checked at"
+        )
+
+    def test_invalid_checked_at_is_rejected(self) -> None:
+        self.write(self.gate_path(), self.filled_gate(checked_at="last tuesday"))
+        self.assert_error_under(
+            self.approved_mission(), self.root, "flow.dedup_check", "invalid 'Checked at:'"
+        )
+
+    def test_gate_mission_line_must_match(self) -> None:
+        self.write(
+            self.gate_path(),
+            "Mission: OTHER-M-001\nVerdict: new\nChecked at: 2026-12-03\n",
+        )
+        self.assert_error_under(
+            self.approved_mission(), self.root, "flow.dedup_check", "records Mission"
+        )
+
+    def test_missing_hire_brief_is_reported(self) -> None:
+        mission = mission_with_hiring(policy=hiring_policy(), hires=[hire()])
+        self.assert_error_under(
+            mission, self.root, "hires[0].brief", "existing file"
+        )
+
+    def test_delivered_hire_evidence_must_exist(self) -> None:
+        self.write("missions/DEMO-M-001/hires/HIRE-001.md", "# HIRE-001\n")
+        mission = mission_with_hiring(
+            policy=hiring_policy(),
+            hires=[
+                hire(
+                    status="delivered",
+                    evidence="missions/DEMO-M-001/evidence/EVIDENCE-001.md",
+                )
+            ],
+        )
+        self.assert_error_under(
+            mission, self.root, "hires[0].evidence", "existing file"
+        )
+
+    def test_repo_path_refuses_escapes(self) -> None:
+        errors: list[str] = []
+        self.assertIsNone(
+            validate_mission.repo_path("../outside", "flow.dedup_check", self.root, errors)
+        )
+        self.assertIn("outside the repository root", errors[0])
+
+
 class FlowStewardValidationTest(_MissionTestCase):
     def test_accepts_manifest_with_steward_and_flow(self) -> None:
         self.assertEqual(validate_mission.validate(base_mission()), [])
@@ -634,6 +902,522 @@ class FlowStewardValidationTest(_MissionTestCase):
         )
         self.assertIn("steward", team_schema["properties"])
         self.assertNotIn("steward", team_schema["required"])
+
+
+class SchemaCheckerTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+        self.example = json.loads(EXAMPLE_PATH.read_text(encoding="utf-8"))
+
+    def errors_for(self, mutate) -> list[str]:
+        document = json.loads(json.dumps(self.example))
+        mutate(document)
+        return check_package.schema_errors(self.schema, document)
+
+    def assert_schema_error(self, mutate, *fragments: str) -> None:
+        errors = self.errors_for(mutate)
+        self.assertTrue(errors, "expected schema errors")
+        self.assertTrue(
+            any(all(fragment in error for fragment in fragments) for error in errors),
+            f"no error contained {fragments}: {errors}",
+        )
+
+    def test_example_matches_schema(self) -> None:
+        self.assertEqual(check_package.schema_errors(self.schema, self.example), [])
+
+    def test_boolean_schema_version_is_rejected(self) -> None:
+        self.assert_schema_error(
+            lambda mission: mission.update(schema_version=True), "schema_version"
+        )
+
+    def test_mission_id_pattern_and_length(self) -> None:
+        self.assert_schema_error(
+            lambda mission: mission.update(mission_id="a/b"), "mission_id"
+        )
+        self.assert_schema_error(
+            lambda mission: mission.update(mission_id="a" * 65), "mission_id"
+        )
+
+    def test_scope_paths_reject_drive_letters_and_absolute_paths(self) -> None:
+        self.assert_schema_error(
+            lambda mission: mission["scope"].update(
+                allowed_paths=["C:/Windows/x.dll"]
+            ),
+            "scope.allowed_paths[0]",
+        )
+        self.assert_schema_error(
+            lambda mission: mission["scope"].update(forbidden_paths=["/etc/passwd"]),
+            "scope.forbidden_paths[0]",
+        )
+
+    def test_duplicate_roles_are_rejected(self) -> None:
+        self.assert_schema_error(
+            lambda mission: mission.update(
+                hiring_policy=hiring_policy(roles_allowed=["ui", "ui"])
+            ),
+            "roles_allowed",
+            "duplicate",
+        )
+
+    def test_assignment_count_bound(self) -> None:
+        self.assert_schema_error(
+            lambda mission: mission.update(
+                assignments=[
+                    task([], task_id=f"TASK-{index:03d}", title="task")
+                    for index in range(21)
+                ]
+            ),
+            "assignments",
+            "maxItems",
+        )
+
+    def test_wip_upper_bound(self) -> None:
+        self.assert_schema_error(
+            lambda mission: mission["flow"]["wip"].update(ready=10),
+            "flow.wip.ready",
+            "maximum",
+        )
+
+    def test_date_time_format(self) -> None:
+        self.assert_schema_error(
+            lambda mission: mission.update(created_at="yesterday"), "created_at"
+        )
+
+    def test_unknown_schema_keyword_fails_closed(self) -> None:
+        schema = {"type": "object", "properties": {}, "$ref": "#/$defs/x"}
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            with self.assertRaises(SystemExit):
+                check_package.assert_supported_schema(schema)
+        self.assertIn("does not implement", output.getvalue())
+
+    def test_invalid_pattern_fails_closed(self) -> None:
+        schema = {"type": "string", "pattern": "("}
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            with self.assertRaises(SystemExit):
+                check_package.schema_errors(schema, "any value")
+        self.assertIn("not a valid regular expression", output.getvalue())
+
+
+class SchemaValidatorParityTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.properties = json.loads(
+            SCHEMA_PATH.read_text(encoding="utf-8")
+        )["properties"]
+
+    def test_enum_sets_match_validator_constants(self) -> None:
+        self.assertEqual(
+            set(self.properties["status"]["enum"]), validate_mission.STATUSES
+        )
+        self.assertEqual(
+            set(self.properties["mission_type"]["enum"]), validate_mission.TYPES
+        )
+        self.assertEqual(
+            set(self.properties["risk_level"]["enum"]), validate_mission.RISKS
+        )
+        self.assertEqual(
+            set(self.properties["autonomy"]["enum"]), validate_mission.AUTONOMIES
+        )
+        self.assertEqual(
+            set(self.properties["repository"]["properties"]["provider"]["enum"]),
+            validate_mission.PROVIDERS,
+        )
+        self.assertEqual(
+            set(
+                self.properties["hires"]["items"]["properties"]["status"]["enum"]
+            ),
+            validate_mission.HIRE_STATUSES,
+        )
+        self.assertEqual(
+            set(
+                self.properties["assignments"]["items"]["properties"]["skills"][
+                    "items"
+                ]["properties"]["mode"]["enum"]
+            ),
+            validate_mission.SKILL_MODES,
+        )
+        self.assertEqual(
+            set(
+                self.properties["hiring_policy"]["properties"]["roles_allowed"][
+                    "items"
+                ]["enum"]
+            ),
+            validate_mission.ROLE_VOCABULARY,
+        )
+        self.assertEqual(
+            set(self.properties["approval"]["properties"]["state"]["enum"]),
+            {"pending", "approved", "rejected"},
+        )
+
+    def test_mission_id_pattern_matches_validator(self) -> None:
+        mission_id = self.properties["mission_id"]
+        self.assertEqual(mission_id["pattern"], validate_mission.MISSION_ID_RE.pattern)
+        self.assertEqual(
+            mission_id["minLength"], validate_mission.MIN_MISSION_ID_LENGTH
+        )
+        self.assertEqual(
+            mission_id["maxLength"], validate_mission.MAX_MISSION_ID_LENGTH
+        )
+
+
+class RootResolutionTest(_MissionTestCase):
+    def test_layout_beats_a_stray_git_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            mission_dir = root / "missions" / "SYN-001"
+            (mission_dir / ".git").mkdir(parents=True)
+            manifest = mission_dir / "mission.json"
+            manifest.write_text("{}", encoding="utf-8")
+            self.assertEqual(
+                validate_mission.detect_root(manifest, None), root.resolve()
+            )
+
+    def test_stray_git_cannot_hide_an_empty_real_gate(self) -> None:
+        validate = Path(__file__).resolve().parent / "validate_mission.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            mission_dir = root / "missions" / "SYN-001"
+            (mission_dir / ".git").mkdir(parents=True)
+            mission = approved_mission()
+            mission["mission_id"] = "SYN-001"
+            mission["flow"] = {
+                "dedup_check": "missions/SYN-001/flow/DEDUP-CHECK-001.md",
+                "wip": {"ready": 3, "delivery": 2, "review": 2},
+            }
+            manifest = mission_dir / "mission.json"
+            manifest.write_text(json.dumps(mission), encoding="utf-8")
+            real_gate = mission_dir / "flow" / "DEDUP-CHECK-001.md"
+            real_gate.parent.mkdir(parents=True)
+            real_gate.write_text(
+                "# DEDUP-CHECK\n\n```text\nMission: SYN-001\n```\n", encoding="utf-8"
+            )
+            shadow = mission_dir / "missions" / "SYN-001" / "flow" / "DEDUP-CHECK-001.md"
+            shadow.parent.mkdir(parents=True)
+            shadow.write_text(
+                "Mission: SYN-001\nVerdict: new\nChecked at: 2026-12-03\n",
+                encoding="utf-8",
+            )
+
+            result = subprocess.run(
+                [sys.executable, str(validate), str(manifest)],
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(
+                result.returncode, 1, result.stdout + result.stderr
+            )
+            self.assertIn("Verdict", result.stdout)
+            self.assertNotIn("Traceback", result.stdout + result.stderr)
+            self.assert_error_under(mission, root, "flow.dedup_check", "Verdict")
+
+
+class RootOptionTest(_MissionTestCase):
+    def test_root_must_contain_the_manifest(self) -> None:
+        validate = Path(__file__).resolve().parent / "validate_mission.py"
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as other:
+            root = Path(tmp)
+            manifest = root / "fixtures" / "ROOT-M-001" / "mission.json"
+            manifest.parent.mkdir(parents=True)
+            mission = base_mission()
+            mission["mission_id"] = "ROOT-M-001"
+            mission.pop("flow")
+            mission["team_manifest"].pop("steward")
+            manifest.write_text(json.dumps(mission), encoding="utf-8")
+
+            result = subprocess.run(
+                [sys.executable, str(validate), str(manifest), "--root", other],
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("does not contain the manifest", result.stdout)
+
+            result = subprocess.run(
+                [sys.executable, str(validate), str(manifest), "--root", str(root)],
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+class StandardLayoutRootTest(_MissionTestCase):
+    def test_root_pointing_inside_the_layout_is_refused(self) -> None:
+        validate = Path(__file__).resolve().parent / "validate_mission.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            mission_dir = root / "missions" / "SYN-002"
+            mission = approved_mission()
+            mission["mission_id"] = "SYN-002"
+            mission["flow"] = {
+                "dedup_check": "missions/SYN-002/flow/DEDUP-CHECK-001.md",
+                "wip": {"ready": 3, "delivery": 2, "review": 2},
+            }
+            manifest = mission_dir / "mission.json"
+            mission_dir.mkdir(parents=True)
+            manifest.write_text(json.dumps(mission), encoding="utf-8")
+            real_gate = mission_dir / "flow" / "DEDUP-CHECK-001.md"
+            real_gate.parent.mkdir(parents=True)
+            real_gate.write_text(
+                "# DEDUP-CHECK\n\n```text\nMission: SYN-002\n```\n", encoding="utf-8"
+            )
+            shadow = mission_dir / "missions" / "SYN-002" / "flow" / "DEDUP-CHECK-001.md"
+            shadow.parent.mkdir(parents=True)
+            shadow.write_text(
+                "Mission: SYN-002\nVerdict: new\nChecked at: 2026-12-03\n",
+                encoding="utf-8",
+            )
+
+            result = subprocess.run(
+                [sys.executable, str(validate), str(manifest), "--root", str(mission_dir)],
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(
+                result.returncode, 2, result.stdout + result.stderr
+            )
+            self.assertIn(
+                "must be the repository root that contains missions/", result.stdout
+            )
+
+            for extra in (["--root", str(root)], []):
+                with self.subTest(args=extra):
+                    result = subprocess.run(
+                        [sys.executable, str(validate), str(manifest), *extra],
+                        text=True,
+                        capture_output=True,
+                    )
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                    self.assertIn("Verdict", result.stdout)
+
+    def test_root_equal_to_layout_root_matches_the_default(self) -> None:
+        validate = Path(__file__).resolve().parent / "validate_mission.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            mission = base_mission()
+            mission["mission_id"] = "ROOT-M-002"
+            mission["flow"]["dedup_check"] = "missions/ROOT-M-002/flow/DEDUP-CHECK-001.md"
+            manifest = root / "missions" / "ROOT-M-002" / "mission.json"
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text(json.dumps(mission), encoding="utf-8")
+            gate = root / "missions" / "ROOT-M-002" / "flow" / "DEDUP-CHECK-001.md"
+            gate.parent.mkdir(parents=True)
+            gate.write_text("# DEDUP-CHECK\n", encoding="utf-8")
+
+            for extra in (["--root", str(root)], []):
+                with self.subTest(args=extra):
+                    result = subprocess.run(
+                        [sys.executable, str(validate), str(manifest), *extra],
+                        text=True,
+                        capture_output=True,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    self.assertNotIn("gate checks skipped", result.stdout)
+
+
+class TrailingNewlineTest(_MissionTestCase):
+    def test_validator_rejects_trailing_newline_in_mission_id(self) -> None:
+        mission = base_mission()
+        mission["mission_id"] = "DEMO-M-001\n"
+        self.assert_error(mission, "mission_id")
+
+    def test_schema_rejects_trailing_newline_in_mission_id(self) -> None:
+        schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+        example = json.loads(EXAMPLE_PATH.read_text(encoding="utf-8"))
+        example["mission_id"] = example["mission_id"] + "\n"
+        errors = check_package.schema_errors(schema, example)
+        self.assertTrue(any("mission_id" in error for error in errors), errors)
+
+    def test_init_rejects_trailing_newline_in_mission_id(self) -> None:
+        init = Path(__file__).resolve().parent / "init_mission.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "mission"
+            command = [
+                sys.executable,
+                str(init),
+                "--out", str(out),
+                "--mission-id", "ATO-2026-014\n",
+                "--title", "Smoke",
+                "--objective", "O",
+                "--repository", "example/project",
+                "--platform", "github",
+                "--mission-type", "feature",
+                "--allowed-path", "src",
+                "--acceptance", "ok",
+                "--user-locale", "zh-CN",
+                "--timezone", "Asia/Shanghai",
+                "--no-steward",
+            ]
+            result = subprocess.run(command, text=True, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("refusing to write an invalid Mission manifest", result.stderr)
+            self.assertFalse(out.exists())
+
+    def test_path_and_hire_regexes_reject_trailing_newline(self) -> None:
+        mission = base_mission()
+        mission["flow"] = flow_block(
+            dedup_check="missions/DEMO-M-001/flow/DEDUP-CHECK-001.md\n"
+        )
+        self.assert_error(mission, "flow.dedup_check", "missions/DEMO-M-001/flow/")
+
+        mission = mission_with_hiring(
+            policy=hiring_policy(),
+            hires=[hire(brief="missions/DEMO-M-001/hires/HIRE-001.md\n")],
+        )
+        self.assert_error(mission, "hires[0].brief", "missions/DEMO-M-001/hires/")
+
+        mission = mission_with_hiring(
+            policy=hiring_policy(), hires=[hire(hire_id="UI-SPEC-01\n")]
+        )
+        self.assert_error(mission, "hires[0].id", "uppercase")
+
+
+class GateDecodingTest(_MissionTestCase):
+    def test_binary_gate_file_is_an_error_not_a_traceback(self) -> None:
+        validate = Path(__file__).resolve().parent / "validate_mission.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            mission = approved_mission()
+            manifest = root / "missions" / "DEMO-M-001" / "mission.json"
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text(json.dumps(mission), encoding="utf-8")
+            gate = root / "missions" / "DEMO-M-001" / "flow" / "DEDUP-CHECK-001.md"
+            gate.parent.mkdir(parents=True)
+            gate.write_bytes(b"\xff\xfe\x00binary")
+
+            errors = validate_mission.validate(mission, root)
+            self.assertTrue(
+                any("cannot be read as UTF-8" in error for error in errors), errors
+            )
+            result = subprocess.run(
+                [sys.executable, str(validate), str(manifest)],
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("cannot be read as UTF-8", result.stdout)
+            self.assertNotIn("Traceback", result.stdout + result.stderr)
+
+    def test_nul_in_evidence_path_is_an_error_not_a_traceback(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            mission = mission_with_hiring(
+                policy=hiring_policy(),
+                hires=[
+                    hire(
+                        status="delivered",
+                        evidence="missions/DEMO-M-001/evidence/EVIDENCE-001.md\u0000",
+                    )
+                ],
+            )
+            brief = root / "missions/DEMO-M-001/hires/HIRE-001.md"
+            brief.parent.mkdir(parents=True)
+            brief.write_text("# HIRE-001\n", encoding="utf-8")
+            errors = validate_mission.validate(mission, root)
+            self.assertTrue(
+                any(
+                    "hires[0].evidence" in error and "cannot be resolved" in error
+                    for error in errors
+                ),
+                errors,
+            )
+
+
+class ScopePathTest(_MissionTestCase):
+    def test_rejects_absolute_and_drive_letter_scope_paths(self) -> None:
+        for field, value in (
+            ("allowed_paths", ["/"]),
+            ("allowed_paths", ["C:/Windows/x"]),
+            ("forbidden_paths", ["/etc/passwd"]),
+        ):
+            with self.subTest(field=field, value=value):
+                mission = base_mission()
+                mission["scope"][field] = value
+                self.assert_error(mission, f"scope.{field}[0]")
+
+
+class IssueP03ReproTest(_MissionTestCase):
+    def test_issue_repro_missing_gate_is_red(self) -> None:
+        """逐字复刻 issue #2 的 P0-3 复现（init --out <tmp>/m，非标准布局）。"""
+        init = Path(__file__).resolve().parent / "init_mission.py"
+        validate = Path(__file__).resolve().parent / "validate_mission.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "m"
+            command = [
+                sys.executable,
+                str(init),
+                "--out", str(out),
+                "--mission-id", "GATE-TEST-001",
+                "--title", "T",
+                "--objective", "O",
+                "--repository", "a/b",
+                "--platform", "github",
+                "--mission-type", "feature",
+                "--allowed-path", "src",
+                "--acceptance", "ok",
+                "--user-locale", "zh-CN",
+                "--timezone", "Asia/Shanghai",
+            ]
+            result = subprocess.run(
+                command, text=True, capture_output=True, cwd=tmp
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            shutil.rmtree(out / "flow")
+            manifest = out / "mission.json"
+            mission = json.loads(manifest.read_text(encoding="utf-8"))
+            mission["flow"]["dedup_check"] = (
+                "missions/GATE-TEST-001/flow/DEDUP-CHECK-999.md"
+            )
+            manifest.write_text(json.dumps(mission), encoding="utf-8")
+
+            result = subprocess.run(
+                [sys.executable, str(validate), str(manifest)],
+                text=True,
+                capture_output=True,
+                cwd=tmp,
+            )
+            self.assertEqual(
+                result.returncode, 1, result.stdout + result.stderr
+            )
+            self.assertIn("existing file", result.stdout)
+            self.assertNotIn("Traceback", result.stdout + result.stderr)
+
+    def test_init_output_in_standard_layout_passes_immediately(self) -> None:
+        """防误伤：标准布局下 init 的产物带自有 gate，应立即通过。"""
+        init = Path(__file__).resolve().parent / "init_mission.py"
+        validate = Path(__file__).resolve().parent / "validate_mission.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "missions" / "INIT-M-001"
+            command = [
+                sys.executable,
+                str(init),
+                "--out", str(out),
+                "--mission-id", "INIT-M-001",
+                "--title", "T",
+                "--objective", "O",
+                "--repository", "a/b",
+                "--platform", "github",
+                "--mission-type", "feature",
+                "--allowed-path", "src",
+                "--acceptance", "ok",
+                "--user-locale", "zh-CN",
+                "--timezone", "Asia/Shanghai",
+            ]
+            result = subprocess.run(
+                command, text=True, capture_output=True, cwd=tmp
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertTrue((out / "flow" / "DEDUP-CHECK-001.md").is_file())
+
+            result = subprocess.run(
+                [sys.executable, str(validate), str(out / "mission.json")],
+                text=True,
+                capture_output=True,
+                cwd=tmp,
+            )
+            self.assertEqual(
+                result.returncode, 0, result.stdout + result.stderr
+            )
+            self.assertIn("OK:", result.stdout)
+            self.assertNotIn("gate checks skipped", result.stdout)
 
 
 if __name__ == "__main__":

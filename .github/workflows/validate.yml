@@ -27,5 +27,7 @@ jobs:
           node-version: "24"
       - name: Validate package and DSH bundle
         run: python3 scripts/check_package.py
+      - name: Run validator unit tests
+        run: python3 -m unittest discover -s skills/agent-mission-team/scripts -p 'test_*.py' -v
       - name: Verify npm package
         run: npm pack --dry-run

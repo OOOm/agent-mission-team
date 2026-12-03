@@ -9,6 +9,8 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
+from validate_mission import validate
+
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE_DIR = SKILL_ROOT / "assets" / "templates"
 
@@ -110,7 +112,6 @@ def main() -> int:
         parser.error(f"output path is a file: {out}")
     if out.exists() and any(out.iterdir()) and not args.force:
         parser.error(f"output directory is not empty: {out}; pass --force to overwrite templates")
-    out.mkdir(parents=True, exist_ok=True)
 
     artifact_locale = args.artifact_locale or args.user_locale
     subagents = [
@@ -190,6 +191,13 @@ def main() -> int:
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
 
+    errors = validate(mission)
+    if errors:
+        parser.error(
+            "refusing to write an invalid Mission manifest:\n  " + "\n  ".join(errors)
+        )
+
+    out.mkdir(parents=True, exist_ok=True)
     (out / "mission.json").write_text(
         json.dumps(mission, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",

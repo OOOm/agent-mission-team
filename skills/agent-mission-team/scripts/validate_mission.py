@@ -64,6 +64,9 @@ MAX_HIRE_ID_LENGTH = 32
 MIN_TIMEBOX_HOURS = 1
 MAX_TIMEBOX_HOURS = 40
 HIRE_ID_RE = re.compile(r"^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*$")
+MISSION_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
+MIN_MISSION_ID_LENGTH = 3
+MAX_MISSION_ID_LENGTH = 64
 BRIEF_PATH_RE = re.compile(r"^missions/([A-Za-z0-9][A-Za-z0-9_-]*)/hires/HIRE-[0-9]{3}\.md$")
 DEDUP_PATH_RE = re.compile(r"^missions/([A-Za-z0-9][A-Za-z0-9_-]*)/flow/DEDUP-CHECK-[0-9]{3}\.md$")
 FLOW_ALLOWED = {"dedup_check", "work_index", "wip"}
@@ -71,6 +74,10 @@ FLOW_REQUIRED = {"dedup_check", "wip"}
 WIP_ALLOWED = {"ready", "delivery", "review"}
 WIP_REQUIRED = ("ready", "delivery", "review")
 MAX_WIP = 9
+DEDUP_VERDICTS = {"new", "reuse", "extend", "merge", "drop"}
+VERDICT_LINE_RE = re.compile(r"^Verdict:[ \t]*(?P<value>[^\r\n]*)$", re.MULTILINE)
+CHECKED_AT_RE = re.compile(r"^Checked at:[ \t]*(?P<value>[^\r\n]*)$", re.MULTILINE)
+MISSION_LINE_RE = re.compile(r"^Mission:[ \t]*(?P<value>[^\r\n]*)$", re.MULTILINE)
 
 
 def is_int(value: Any) -> bool:
@@ -100,6 +107,24 @@ def check_string(value: Any, where: str, errors: list[str]) -> None:
         errors.append(f"{where} must be a non-empty string")
 
 
+def check_enum(value: Any, allowed: set[str], where: str, errors: list[str]) -> bool:
+    """Type-safe membership test for a closed vocabulary.
+
+    ``value in allowed`` raises ``TypeError`` on unhashable input (lists,
+    dicts), which is exactly the crash this guard replaces. Non-string
+    scalars (``True``, ``1``, ``1.0``) must also be rejected, so the check
+    is on ``isinstance(value, str)`` rather than on membership alone.
+    """
+    if not isinstance(value, str):
+        errors.append(f"{where} must be a string, got {type(value).__name__}")
+        return False
+    if value not in allowed:
+        options = ", ".join(repr(option) for option in sorted(allowed))
+        errors.append(f"{where} must be one of {options}: {value!r}")
+        return False
+    return True
+
+
 def check_timestamp(value: Any, where: str, errors: list[str]) -> None:
     """Generalize the existing created_at timestamp check."""
     if value is None:
@@ -124,12 +149,81 @@ def check_skill_path(value: Any, where: str, errors: list[str]) -> None:
     if not isinstance(value, str) or not value:
         errors.append(f"{where} must be a non-empty string")
         return
-    if value.startswith("/"):
+    if re.match(r"^[A-Za-z]:", value):
+        errors.append(f"{where} must not start with a Windows drive letter: {value!r}")
+    elif value.startswith("/"):
         errors.append(f"{where} must be a repository-relative path, not an absolute path: {value!r}")
     elif "\\" in value:
         errors.append(f"{where} must be a repository-relative path without backslashes: {value!r}")
     elif ".." in value.split("/"):
         errors.append(f"{where} must be a repository-relative path without '..' segments: {value!r}")
+
+
+def repo_path(value: str, where: str, root: Path, errors: list[str]) -> Path | None:
+    """Resolve a repository-relative path, refusing escapes from ``root``."""
+    try:
+        resolved = (root / value).resolve()
+        root_resolved = root.resolve()
+    except (OSError, ValueError) as exc:
+        errors.append(f"{where} cannot be resolved: {exc}")
+        return None
+    if resolved != root_resolved and root_resolved not in resolved.parents:
+        errors.append(f"{where} resolves outside the repository root: {value!r}")
+        return None
+    return resolved
+
+
+def check_gate_file(
+    value: str, where: str, root: Path, errors: list[str]
+) -> str | None:
+    """Require a gate file to exist and return its text, or ``None``."""
+    resolved = repo_path(value, where, root, errors)
+    if resolved is None:
+        return None
+    if not resolved.is_file():
+        errors.append(
+            f"{where} must point at an existing file: {value!r} "
+            "(gate paths are repository-relative; lay the Mission out as "
+            "<repo>/missions/<id>/ or pass --root)"
+        )
+        return None
+    try:
+        return resolved.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        errors.append(f"{where} cannot be read as UTF-8: {exc}")
+        return None
+
+
+def check_dedup_record(
+    text: str, where: str, mission_id: str, errors: list[str]
+) -> None:
+    """Require a filled verdict block once the Mission leaves draft."""
+    verdicts = [match.group("value").strip() for match in VERDICT_LINE_RE.finditer(text)]
+    if not verdicts:
+        errors.append(
+            f"{where} must record 'Verdict: new|reuse|extend|merge|drop' "
+            "before the Mission leaves draft"
+        )
+        return
+    if len(verdicts) > 1:
+        errors.append(f"{where} must record exactly one Verdict line (found {len(verdicts)})")
+    if verdicts[0] not in DEDUP_VERDICTS:
+        options = ", ".join(repr(option) for option in sorted(DEDUP_VERDICTS))
+        errors.append(
+            f"{where} has an unfilled or unknown Verdict {verdicts[0]!r} "
+            f"(expected one of {options})"
+        )
+    checked = [match.group("value").strip() for match in CHECKED_AT_RE.finditer(text)]
+    if not checked or not checked[0]:
+        errors.append(f"{where} must record a non-empty 'Checked at:' date")
+    else:
+        try:
+            datetime.fromisoformat(checked[0])
+        except ValueError:
+            errors.append(f"{where} has an invalid 'Checked at:' value: {checked[0]!r}")
+    missions = [match.group("value").strip() for match in MISSION_LINE_RE.finditer(text)]
+    if missions and mission_id and missions[0] != mission_id:
+        errors.append(f"{where} records Mission {missions[0]!r}, expected {mission_id!r}")
 
 
 def collect_assignment_ids(value: Any) -> set[str]:
@@ -268,6 +362,7 @@ def check_hires(
     assignment_ids: set[str],
     policy: dict,
     errors: list[str],
+    root: Path | None = None,
 ) -> set[str]:
     """Validate hires and return the set of valid hire IDs."""
     hire_ids: set[str] = set()
@@ -309,7 +404,7 @@ def check_hires(
         hire_id = item.get("id")
         check_string(hire_id, f"{where}.id", errors)
         if isinstance(hire_id, str) and hire_id:
-            if HIRE_ID_RE.match(hire_id) and MIN_HIRE_ID_LENGTH <= len(hire_id) <= MAX_HIRE_ID_LENGTH:
+            if HIRE_ID_RE.fullmatch(hire_id) and MIN_HIRE_ID_LENGTH <= len(hire_id) <= MAX_HIRE_ID_LENGTH:
                 hire_ids.add(hire_id)
             else:
                 errors.append(
@@ -333,12 +428,14 @@ def check_hires(
         brief = item.get("brief")
         check_skill_path(brief, f"{where}.brief", errors)
         if isinstance(brief, str) and brief:
-            match = BRIEF_PATH_RE.match(brief)
+            match = BRIEF_PATH_RE.fullmatch(brief)
             if match is None or match.group(1) != mission_id:
                 errors.append(
                     f"{where}.brief must live under missions/{mission_id}/hires/ "
                     f"as HIRE-00x.md (got {brief!r})"
                 )
+            elif root is not None:
+                check_gate_file(brief, f"{where}.brief", root, errors)
 
         check_string(item.get("acceptance"), f"{where}.acceptance", errors)
         if "assignment" in item:
@@ -381,9 +478,7 @@ def check_hires(
             )
 
         status = item.get("status")
-        if status not in HIRE_STATUSES:
-            options = ", ".join(repr(option) for option in sorted(HIRE_STATUSES))
-            errors.append(f"{where}.status must be one of {options}: {status!r}")
+        check_enum(status, HIRE_STATUSES, f"{where}.status", errors)
         if status == "active":
             active_count += 1
 
@@ -408,6 +503,8 @@ def check_hires(
                 )
             else:
                 check_skill_path(evidence, f"{where}.evidence", errors)
+                if root is not None and isinstance(evidence, str) and evidence:
+                    check_gate_file(evidence, f"{where}.evidence", root, errors)
         elif evidence is not None:
             errors.append(f"{where}.evidence must be null unless status is 'delivered'")
 
@@ -444,6 +541,7 @@ def check_hiring(
     team_ids: set[str],
     assignment_ids: set[str],
     errors: list[str],
+    root: Path | None = None,
 ) -> set[str]:
     """Dispatch the hiring rules; both blocks stay optional."""
     has_hires = "hires" in mission
@@ -467,10 +565,14 @@ def check_hiring(
             "hiring_policy.enabled is false but hires are declared; "
             "remove hires or enable the policy"
         )
-    return check_hires(mission, mission.get("hires"), team_ids, assignment_ids, policy, errors)
+    return check_hires(
+        mission, mission.get("hires"), team_ids, assignment_ids, policy, errors, root
+    )
 
 
-def check_flow(mission: dict, team: dict, errors: list[str]) -> None:
+def check_flow(
+    mission: dict, team: dict, errors: list[str], root: Path | None = None
+) -> None:
     """Validate the optional resident Steward and its flow record."""
     steward = team.get("steward")
     declared = isinstance(steward, str) and bool(steward)
@@ -502,12 +604,18 @@ def check_flow(mission: dict, team: dict, errors: list[str]) -> None:
         dedup = flow.get("dedup_check")
         check_skill_path(dedup, "flow.dedup_check", errors)
         if isinstance(dedup, str) and dedup:
-            match = DEDUP_PATH_RE.match(dedup)
+            match = DEDUP_PATH_RE.fullmatch(dedup)
             if match is None or match.group(1) != mission_id:
                 errors.append(
                     f"flow.dedup_check must live under missions/{mission_id}/flow/ "
                     f"as DEDUP-CHECK-00x.md (got {dedup!r})"
                 )
+            elif root is not None:
+                text = check_gate_file(dedup, "flow.dedup_check", root, errors)
+                if text is not None and mission.get("status") != "draft":
+                    check_dedup_record(
+                        text, "flow.dedup_check", mission_id, errors
+                    )
 
     if "work_index" in flow:
         work_index = flow.get("work_index")
@@ -583,7 +691,8 @@ def check_assignments(value: Any, approved_ids: set[str], errors: list[str]) -> 
             check_string(skill.get("reason"), f"{skill_where}.reason", errors)
 
 
-def validate(mission: dict) -> list[str]:
+def validate(mission: dict, root: Path | None = None) -> list[str]:
+    """Validate a manifest; ``root=None`` keeps the check purely structural."""
     errors: list[str] = []
     if not isinstance(mission, dict):
         return ["manifest must be a JSON object"]
@@ -593,21 +702,27 @@ def validate(mission: dict) -> list[str]:
         errors.append(f"missing top-level fields: {missing}")
     check_unknown(mission, TOP_ALLOWED, "manifest", errors)
 
-    if mission.get("schema_version") != 1:
-        errors.append("schema_version must be 1")
-    check_string(mission.get("mission_id"), "mission_id", errors)
-    if isinstance(mission.get("mission_id"), str) and len(mission["mission_id"]) < 3:
-        errors.append("mission_id must be at least 3 characters")
+    if not is_int(mission.get("schema_version")) or mission.get("schema_version") != 1:
+        errors.append("schema_version must be the integer 1")
+    mission_id = mission.get("mission_id")
+    check_string(mission_id, "mission_id", errors)
+    if isinstance(mission_id, str) and mission_id:
+        if not (MIN_MISSION_ID_LENGTH <= len(mission_id) <= MAX_MISSION_ID_LENGTH):
+            errors.append(
+                f"mission_id must be {MIN_MISSION_ID_LENGTH}-{MAX_MISSION_ID_LENGTH} "
+                f"characters (got {len(mission_id)})"
+            )
+        elif not MISSION_ID_RE.fullmatch(mission_id):
+            errors.append(
+                "mission_id must match ^[A-Za-z0-9][A-Za-z0-9_-]*$ "
+                f"(no '/', '\\\\', space, or '..'): {mission_id!r}"
+            )
     check_string(mission.get("title"), "title", errors)
     check_string(mission.get("objective"), "objective", errors)
-    if mission.get("status") not in STATUSES:
-        errors.append("invalid status")
-    if mission.get("mission_type") not in TYPES:
-        errors.append("invalid mission_type")
-    if mission.get("risk_level") not in RISKS:
-        errors.append("invalid risk_level")
-    if mission.get("autonomy") not in AUTONOMIES:
-        errors.append("autonomy must be one of A0, A1, A2, A3")
+    check_enum(mission.get("status"), STATUSES, "status", errors)
+    check_enum(mission.get("mission_type"), TYPES, "mission_type", errors)
+    check_enum(mission.get("risk_level"), RISKS, "risk_level", errors)
+    check_enum(mission.get("autonomy"), AUTONOMIES, "autonomy", errors)
     check_created_at(mission.get("created_at"), errors)
 
     locale = check_dict(mission.get("locale"), "locale", errors)
@@ -619,8 +734,7 @@ def validate(mission: dict) -> list[str]:
 
     repo = check_dict(mission.get("repository"), "repository", errors)
     check_unknown(repo, REPOSITORY_ALLOWED, "repository", errors)
-    if repo.get("provider") not in PROVIDERS:
-        errors.append("repository.provider is invalid")
+    check_enum(repo.get("provider"), PROVIDERS, "repository.provider", errors)
     for field in ("slug", "base_ref"):
         check_string(repo.get(field), f"repository.{field}", errors)
 
@@ -631,11 +745,21 @@ def validate(mission: dict) -> list[str]:
         errors.append("scope.allowed_paths must be a non-empty list")
     elif not is_str_list(allowed_paths):
         errors.append("scope.allowed_paths must contain only strings")
-    for field in ("forbidden_paths", "non_goals"):
-        if not isinstance(scope.get(field), list):
-            errors.append(f"scope.{field} must be a list")
-        elif not is_str_list(scope.get(field)):
-            errors.append(f"scope.{field} must contain only strings")
+    else:
+        for index, entry in enumerate(allowed_paths):
+            check_skill_path(entry, f"scope.allowed_paths[{index}]", errors)
+    forbidden_paths = scope.get("forbidden_paths")
+    if not isinstance(forbidden_paths, list):
+        errors.append("scope.forbidden_paths must be a list")
+    elif not is_str_list(forbidden_paths):
+        errors.append("scope.forbidden_paths must contain only strings")
+    else:
+        for index, entry in enumerate(forbidden_paths):
+            check_skill_path(entry, f"scope.forbidden_paths[{index}]", errors)
+    if not isinstance(scope.get("non_goals"), list):
+        errors.append("scope.non_goals must be a list")
+    elif not is_str_list(scope.get("non_goals")):
+        errors.append("scope.non_goals must contain only strings")
 
     team = check_dict(mission.get("team_manifest"), "team_manifest", errors)
     check_unknown(team, TEAM_ALLOWED, "team_manifest", errors)
@@ -670,7 +794,8 @@ def validate(mission: dict) -> list[str]:
     max_concurrent = team.get("max_concurrent_agents")
     if not is_int(max_concurrent) or max_concurrent < 1:
         errors.append("team_manifest.max_concurrent_agents must be a positive integer")
-    if team.get("max_recursion_depth") not in (0, 1):
+    max_recursion_depth = team.get("max_recursion_depth")
+    if not is_int(max_recursion_depth) or max_recursion_depth not in (0, 1):
         errors.append("max_recursion_depth must be 0 or 1")
     if team.get("communication_topology") != "owner-agent-hub":
         errors.append("communication_topology must be owner-agent-hub")
@@ -681,9 +806,9 @@ def validate(mission: dict) -> list[str]:
     check_string(team.get("branch_policy"), "team_manifest.branch_policy", errors)
 
     approved_ids = set(nonempty_ids)
-    check_flow(mission, team, errors)
+    check_flow(mission, team, errors, root)
     assignment_ids = collect_assignment_ids(mission.get("assignments"))
-    hire_ids = check_hiring(mission, approved_ids, assignment_ids, errors)
+    hire_ids = check_hiring(mission, approved_ids, assignment_ids, errors, root)
     if "assignments" in mission:
         check_assignments(mission["assignments"], approved_ids | hire_ids, errors)
 
@@ -691,8 +816,12 @@ def validate(mission: dict) -> list[str]:
     check_unknown(approval, APPROVAL_ALLOWED, "approval", errors)
     if approval.get("required") is not True:
         errors.append("approval.required must be true")
-    if approval.get("state") not in {"pending", "approved", "rejected"}:
-        errors.append("approval.state is invalid")
+    check_enum(
+        approval.get("state"),
+        {"pending", "approved", "rejected"},
+        "approval.state",
+        errors,
+    )
     approved_by = approval.get("approved_by")
     if approved_by is not None and (not isinstance(approved_by, str) or not approved_by):
         errors.append("approval.approved_by must be a non-empty string or null")
@@ -718,9 +847,33 @@ def validate(mission: dict) -> list[str]:
     return errors
 
 
+def detect_root(manifest_path: Path, explicit: str | None) -> Path:
+    """Resolve the repository root used for gate-file checks.
+
+    Layout wins over ``.git`` discovery: a manifest inside ``missions/<id>/``
+    is rooted at the directory that holds ``missions/``, so a stray
+    ``missions/<id>/.git`` cannot hijack the gate lookup.
+    """
+    if explicit:
+        return Path(explicit).expanduser().resolve()
+    resolved = manifest_path.resolve()
+    if resolved.name == "mission.json" and resolved.parent.parent.name == "missions":
+        return resolved.parent.parent.parent
+    for candidate in (resolved.parent, *resolved.parents):
+        if (candidate / ".git").exists():
+            return candidate
+    return Path.cwd().resolve()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", help="Path to mission.json")
+    parser.add_argument(
+        "--root",
+        help="Repository root for gate checks; for missions/<id>/ it must be the "
+        "layout root (the directory containing missions/). Default: from the "
+        "missions/<id> layout, else nearest .git ancestor, else cwd",
+    )
     args = parser.parse_args()
 
     path = Path(args.manifest)
@@ -730,7 +883,44 @@ def main() -> int:
         print(f"ERROR: {exc}")
         return 2
 
-    errors = validate(mission)
+    resolved = path.resolve()
+    standard_layout = (
+        resolved.name == "mission.json"
+        and resolved.parent.parent.name == "missions"
+    )
+    if standard_layout:
+        # The layout root always wins: a --root that points anywhere else could
+        # resolve gate files through a shadow tree, so it is refused instead.
+        root = resolved.parent.parent.parent
+        if args.root:
+            explicit_root = Path(args.root).expanduser().resolve()
+            if explicit_root != root:
+                print(
+                    "ERROR: --root must be the repository root that contains "
+                    f"missions/ ({root})"
+                )
+                return 2
+    elif args.root:
+        root = Path(args.root).expanduser().resolve()
+        if not resolved.is_relative_to(root):
+            print(
+                f"ERROR: --root {root} does not contain the manifest {resolved}; "
+                "pass the repository or workspace root that contains it"
+            )
+            return 2
+    else:
+        root = detect_root(path, None)
+
+    # Gate checks always run once a root is resolved (DECISION-003): skipping
+    # them for non-standard layouts would turn the issue #2 reproduction green.
+    errors = validate(mission, root)
+    if standard_layout:
+        expected_dir = resolved.parent.name
+        if isinstance(mission.get("mission_id"), str) and mission["mission_id"] != expected_dir:
+            errors.append(
+                f"mission_id {mission['mission_id']!r} must match "
+                f"its directory name {expected_dir!r}"
+            )
     if errors:
         for error in errors:
             print(f"ERROR: {error}")

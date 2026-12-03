@@ -11,8 +11,8 @@
  * - 更新：dsh plugin --profile <p> update --latest --save-exact <包名>
  *
  * pnpm 对 github: 依赖只在 `update` 时重新解析到默认分支的最新 commit，
- * 重复 `add` 会沿用锁文件里的旧 commit，所以已安装的包一律走 update，
- * 只有显式 --source 换渠道时才重新 add。
+ * 重复 `add` 会沿用锁文件里的旧 commit，所以已安装的远端渠道一律走 update；
+ * 只有显式 --source 换渠道、或本地安装加 --force 切回远端源时才重新 add。
  */
 import { readFile, readdir } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
@@ -227,12 +227,13 @@ async function update({ profile, source, force }) {
   if (!current) {
     throw new Error(`profile「${profile}」尚未安装 ${PACKAGE_NAME}，请先运行 install。`);
   }
-  if (current.spec && isLocalSpec(current.spec)) {
-    if (!force) throw localInstallError(profile, current.spec);
-    return install({ profile, source, force });
-  }
-  if (source && source !== current.spec) {
-    return install({ profile, source: resolveSource(source), force });
+  const local = Boolean(current.spec && isLocalSpec(current.spec));
+  if (local && !force) throw localInstallError(profile, current.spec);
+  if (local || (source && source !== current.spec)) {
+    // 本地 link/目录安装加 --force：install() 在 source=undefined 时会「保持原渠道」，
+    // 所以这里必须解析出显式目标源，才会真正执行 add 换渠道。
+    const target = source ?? resolveSource(process.env[SOURCE_ENV] ?? DEFAULT_SOURCE);
+    return install({ profile, source: target, force });
   }
   const before = await installedVersion(profile);
   runDsh(['plugin', '--profile', profile, 'update', '--latest', '--save-exact', PACKAGE_NAME]);

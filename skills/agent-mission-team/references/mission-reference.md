@@ -126,7 +126,7 @@ Specialists are never written into `team_manifest`, and `team_manifest` never li
 ### Rules
 
 - The Steward is one logical role per Mission. It never appears in `hires[]` or `developer_subagents`, never consumes the subagent recursion budget, and never becomes a fourth lane.
-- A Mission that declares a Steward may not leave `draft` without `flow.dedup_check`. The validator checks the path shape and the mission ID; it does not read the check's content.
+- A Mission that declares a Steward may not leave `draft` without `flow.dedup_check`. The validator checks the path shape and the mission ID, requires the referenced file to exist, and — once the Mission leaves `draft` — reads the recorded `Verdict:` (one of `new`, `reuse`, `extend`, `merge`, `drop`) plus a non-empty, parseable `Checked at:`.
 - `flow` never authorizes anything. Real permissions still come from `autonomy`, `scope.allowed_paths`, and the host sandbox; the Steward writes no code or user-facing docs.
 - `wip` values are limits the Steward enforces (default Ready <= 3, Delivery <= 2, Review <= 2), not reported totals. A0 and Fast Lane changes record a one-line verdict inside the Decision instead of a separate check.
 - `work_index` is repository state, not Mission state. The Owner-Agent records rows; the Steward proposes them at Intake and Close. A stale index is a FLOW-REVIEW defect.
@@ -270,7 +270,7 @@ Rules:
 - `read_only_roles` defaults to `["architect", "dba"]` when the key is omitted. A role listed there must have an empty `write`; read-only deliverables are recorded by the Owner-Agent.
 - Every `write` path must be covered by `write_allowlist`. Coverage is exact match or a literal `dir/**` prefix; see below.
 - Hire IDs are uppercase tokens, unique within the Mission, and are never reused. A hire ID must not collide with a team agent ID declared in `team_manifest`, so `assignments[].owner` stays unambiguous.
-- `brief` must be a repository-relative path under `missions/<mission_id>/hires/`, named `HIRE-00x.md`. The validator does not check that the file exists.
+- `brief` must be a repository-relative path under `missions/<mission_id>/hires/`, named `HIRE-00x.md`. The validator also requires that file to exist, and requires `evidence` to exist once the hire is `delivered`.
 - `dismissed` requires `dismissed_at`; `delivered` requires `evidence`; neither field may be set in any other state.
 - Production credentials are never represented in the manifest and cannot be granted by a policy. Specialists never hold or request them.
 - Specialists are flat. A `hires[]` entry cannot carry `hires`, `hiring_policy`, `subagents`, `developer_subagents`, `team_manifest`, or `assignments`; a specialist never hires or spawns agents.

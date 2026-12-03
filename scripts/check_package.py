@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
+from datetime import datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
@@ -55,12 +56,72 @@ def type_matches(expected: str, value: Any) -> bool:
     return True
 
 
+SCHEMA_KEYWORDS = frozenset({
+    "$schema", "$id", "title", "description",
+    "type", "required", "properties", "additionalProperties", "items",
+    "const", "enum", "minLength", "maxLength", "pattern",
+    "minItems", "maxItems", "uniqueItems", "minimum", "maximum", "format",
+})
+SUPPORTED_FORMATS = frozenset({"date-time"})
+
+
+def assert_supported_schema(schema: Any, path: str = "$") -> None:
+    """Fail closed when the schema uses a keyword the checker cannot enforce."""
+    if not isinstance(schema, dict):
+        fail(f"{path}: schema node must be an object")
+    unknown = sorted(set(schema) - SCHEMA_KEYWORDS)
+    if unknown:
+        fail(f"{path}: schema uses keywords this checker does not implement: {unknown}")
+    fmt = schema.get("format")
+    if fmt is not None and fmt not in SUPPORTED_FORMATS:
+        fail(f"{path}: schema uses an unsupported format: {fmt!r}")
+    if isinstance(schema.get("items"), list):
+        fail(f"{path}: tuple-form items is not supported")
+    for key, child in schema.get("properties", {}).items():
+        assert_supported_schema(child, f"{path}.properties.{key}")
+    if isinstance(schema.get("items"), dict):
+        assert_supported_schema(schema["items"], f"{path}.items")
+
+
+def json_same(left: Any, right: Any) -> bool:
+    """JSON value equality: true != 1, numbers compare by value."""
+    if isinstance(left, bool) or isinstance(right, bool):
+        return isinstance(left, bool) and isinstance(right, bool) and left is right
+    if isinstance(left, (int, float)) and isinstance(right, (int, float)):
+        return left == right
+    if isinstance(left, list) and isinstance(right, list):
+        return len(left) == len(right) and all(
+            json_same(left_item, right_item)
+            for left_item, right_item in zip(left, right)
+        )
+    if isinstance(left, dict) and isinstance(right, dict):
+        return set(left) == set(right) and all(
+            json_same(left[key], right[key]) for key in left
+        )
+    return type(left) is type(right) and left == right
+
+
+def check_datetime_format(value: str) -> bool:
+    try:
+        datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return True
+
+
 def schema_errors(schema: Any, document: Any, path: str = "") -> list[str]:
-    """Check required keys, unknown keys, types, enums, and bounds only."""
+    """Validate a JSON document against the schema keywords implemented here."""
     errors: list[str] = []
     if not isinstance(schema, dict):
         return errors
     where = path or "$"
+
+    expected = schema.get("type")
+    if expected is not None:
+        types = expected if isinstance(expected, list) else [expected]
+        if not any(type_matches(item, document) for item in types):
+            errors.append(f"{where}: expected {types}, got {type(document).__name__}")
+            return errors
 
     if isinstance(document, dict):
         for key in schema.get("required", []):
@@ -76,27 +137,63 @@ def schema_errors(schema: Any, document: Any, path: str = "") -> list[str]:
         return errors
 
     if isinstance(document, list):
-        if len(document) < schema.get("minItems", 0):
-            errors.append(f"{where}: fewer items than minItems")
+        min_items = schema.get("minItems")
+        if min_items is not None and len(document) < min_items:
+            errors.append(f"{where}: fewer items than minItems ({min_items})")
+        max_items = schema.get("maxItems")
+        if max_items is not None and len(document) > max_items:
+            errors.append(f"{where}: more items than maxItems ({max_items})")
+        if schema.get("uniqueItems") is True:
+            duplicates = [
+                index
+                for index, item in enumerate(document)
+                if any(json_same(item, earlier) for earlier in document[:index])
+            ]
+            if duplicates:
+                errors.append(f"{where}: duplicate items at indexes {duplicates}")
         items = schema.get("items")
         if isinstance(items, dict):
             for index, item in enumerate(document):
                 errors.extend(schema_errors(items, item, f"{path}[{index}]"))
         return errors
 
-    expected = schema.get("type")
-    if expected is not None:
-        types = expected if isinstance(expected, list) else [expected]
-        if not any(type_matches(item, document) for item in types):
-            errors.append(f"{where}: expected {types}, got {type(document).__name__}")
-    if "const" in schema and document != schema["const"]:
+    if "const" in schema and not json_same(document, schema["const"]):
         errors.append(f"{where}: must equal {schema['const']!r}")
-    if "enum" in schema and document not in schema["enum"]:
+    if "enum" in schema and not any(
+        json_same(document, option) for option in schema["enum"]
+    ):
         errors.append(f"{where}: must be one of {schema['enum']}")
-    if "minLength" in schema and isinstance(document, str) and len(document) < schema["minLength"]:
-        errors.append(f"{where}: string too short")
-    if "minimum" in schema and type_matches("integer", document) and document < schema["minimum"]:
-        errors.append(f"{where}: below minimum {schema['minimum']}")
+
+    if isinstance(document, str):
+        min_length = schema.get("minLength")
+        if min_length is not None and len(document) < min_length:
+            errors.append(f"{where}: string shorter than minLength ({min_length})")
+        max_length = schema.get("maxLength")
+        if max_length is not None and len(document) > max_length:
+            errors.append(f"{where}: string longer than maxLength ({max_length})")
+        pattern = schema.get("pattern")
+        if pattern is not None:
+            try:
+                regex = re.compile(pattern)
+            except re.error as exc:
+                fail(f"{where}: schema pattern is not a valid regular expression: {exc}")
+            if pattern.startswith("^") and pattern.endswith("$"):
+                # ``$`` also matches before a trailing newline; fullmatch does not.
+                matched = regex.fullmatch(document) is not None
+            else:
+                matched = regex.search(document) is not None
+            if not matched:
+                errors.append(f"{where}: does not match {pattern!r}")
+        if schema.get("format") == "date-time" and not check_datetime_format(document):
+            errors.append(f"{where}: is not an RFC 3339 date-time")
+
+    if isinstance(document, (int, float)) and not isinstance(document, bool):
+        minimum = schema.get("minimum")
+        if minimum is not None and document < minimum:
+            errors.append(f"{where}: below minimum {minimum}")
+        maximum = schema.get("maximum")
+        if maximum is not None and document > maximum:
+            errors.append(f"{where}: above maximum {maximum}")
     return errors
 
 
@@ -432,6 +529,92 @@ def check_codebuddy() -> None:
         if result.returncode != 0 or dry_target.exists():
             fail("CodeBuddy installer --dry-run wrote files or failed")
 
+    # installer 回归（P0-5）：破坏性场景只在 `git archive HEAD` 的临时副本里跑，绝不在工作区执行。
+    # 副本用工作区的新版安装器覆盖，确保验证的是当前实现而不是 HEAD 里的旧实现。
+    git = shutil.which("git")
+    if git is None:
+        fail("git is required to sandbox the CodeBuddy installer regressions")
+    installer = ROOT / "scripts" / "install_codebuddy.py"
+
+    def sandboxed_repository(workdir: Path) -> Path:
+        archive = workdir / "repo.tar"
+        result = run([git, "-C", str(ROOT), "archive", "--format=tar", "-o", str(archive), "HEAD"])
+        if result.returncode != 0:
+            fail(f"cannot archive HEAD for the installer sandbox: {result.stderr.strip()}")
+        repository = workdir / "repo"
+        repository.mkdir()
+        import tarfile
+
+        with tarfile.open(archive) as bundle:
+            try:
+                bundle.extractall(repository, filter="data")
+            except TypeError:  # Python < 3.11.4 has no tar extraction filters
+                bundle.extractall(repository)
+        shutil.copy2(installer, repository / "scripts" / "install_codebuddy.py")
+        return repository
+
+    def assert_source_intact(repository: Path, case: str, result: Any) -> None:
+        if result.returncode == 0:
+            fail(f"CodeBuddy installer must reject {case}: {result.stdout}{result.stderr}")
+        if not (repository / "skills" / "agent-mission-team" / "SKILL.md").is_file():
+            fail(f"CodeBuddy installer deleted the repository skill source for {case}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        repository = sandboxed_repository(Path(tmp))
+        result = run(
+            [sys.executable, str(repository / "scripts" / "install_codebuddy.py"), "--target", ".", "--force"],
+            cwd=repository,
+        )
+        assert_source_intact(repository, "--target . --force", result)
+        if (repository / "CODEBUDDY.md").exists():
+            fail("CodeBuddy installer wrote files into the repository root for --target .")
+        if "repository root" not in result.stdout:
+            fail(f"CodeBuddy installer must explain why --target . is refused: {result.stdout}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        repository = sandboxed_repository(Path(tmp))
+        target = repository / "build" / ".codebuddy"
+        outside = repository / "outside"
+        outside.mkdir(parents=True)
+        target.mkdir(parents=True)
+        try:
+            (target / "skills").symlink_to(outside, target_is_directory=True)
+        except OSError as exc:
+            fail(f"cannot create the symlink fixture for the installer regression: {exc}")
+        result = run(
+            [sys.executable, str(repository / "scripts" / "install_codebuddy.py"), "--target", str(target), "--force"],
+            cwd=repository,
+        )
+        assert_source_intact(repository, "a skills directory that is a symlink", result)
+        if (outside / "agent-mission-team").exists():
+            fail("CodeBuddy installer followed a symlink and wrote outside the target directory")
+        if "outside the target directory" not in result.stdout:
+            fail(f"CodeBuddy installer must explain the symlink refusal: {result.stdout}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        repository = sandboxed_repository(Path(tmp))
+        target = repository / "build" / ".codebuddy"
+        (target / "CODEBUDDY.md").mkdir(parents=True)
+        result = run(
+            [sys.executable, str(repository / "scripts" / "install_codebuddy.py"), "--target", str(target), "--force"],
+            cwd=repository,
+        )
+        assert_source_intact(repository, "CODEBUDDY.md being a directory", result)
+        if (target / "skills").exists():
+            fail("CodeBuddy installer wrote the skill before rejecting CODEBUDDY.md")
+        if "not a regular file" not in result.stdout:
+            fail(f"CodeBuddy installer must explain the CODEBUDDY.md type conflict: {result.stdout}")
+
+
+def tracked_files() -> set[str]:
+    git = shutil.which("git")
+    if git is None:
+        fail("git is required to compare the packed file list with git ls-files")
+    result = run([git, "ls-files", "-z"], cwd=ROOT)
+    if result.returncode != 0:
+        fail(f"git ls-files failed: {result.stderr.strip()}")
+    return {entry for entry in result.stdout.split("\0") if entry}
+
 
 def check_packed_files() -> None:
     npm = shutil.which("npm")
@@ -470,6 +653,10 @@ def check_packed_files() -> None:
         fail(f"packed tarball is missing: {missing}")
     if "bin/dsh-agent-mission-team.mjs" not in packed:
         fail("packed tarball is missing the npx entry bin/dsh-agent-mission-team.mjs")
+
+    untracked = sorted(packed - tracked_files())
+    if untracked:
+        fail(f"packed tarball contains files that are not tracked by git: {untracked}")
 
     forbidden = sorted(
         path
@@ -607,22 +794,80 @@ def check_cli() -> None:
         if "add" not in argv or "github:OOOm/agent-mission-team" not in argv:
             fail(f"npx entry must switch channels when --source is explicit, got {argv}")
 
+        # P0-4：本地 link 安装的 update --force 必须真正切源（add 默认源），不是 update --latest。
+        env.pop("AGENT_MISSION_TEAM_SOURCE", None)
+        local_manifest = {
+            "dependencies": {"dsh-agent-mission-team": "link:/tmp/agent-mission-team"},
+            "dsh": {"profile": {"bundles": ["dsh-agent-mission-team"]}},
+        }
+        (profile / "package.json").write_text(json.dumps(local_manifest), encoding="utf-8")
+        result = run([node, str(cli), "update", "--profile", "demo", "--force"], env=env, cwd=ROOT)
+        if result.returncode != 0:
+            fail(f"npx entry update --force failed: {result.stdout}{result.stderr}")
+        argv = json.loads(record.read_text(encoding="utf-8"))
+        if "add" not in argv or "github:OOOm/agent-mission-team" not in argv:
+            fail(f"npx entry update --force must add the default source, got {argv}")
+        if "update" in argv or "--latest" in argv:
+            fail(f"npx entry update --force must not refresh a local link install, got {argv}")
+
+        # install --force 是本地安装换渠道的许可：给了 --source 就必须 add。
+        result = run(
+            [node, str(cli), "install", "--profile", "demo", "--source", "github:OOOm/agent-mission-team", "--force"],
+            env=env,
+            cwd=ROOT,
+        )
+        if result.returncode != 0:
+            fail(f"npx entry install --force --source failed: {result.stdout}{result.stderr}")
+        argv = json.loads(record.read_text(encoding="utf-8"))
+        if "add" not in argv or "github:OOOm/agent-mission-team" not in argv:
+            fail(f"npx entry install --force must add the requested source, got {argv}")
+
+        # Packet 不变量：install() 未改，不带 --source 时仍「保持渠道」。
+        (profile / "package.json").write_text(json.dumps(local_manifest), encoding="utf-8")
+        result = run([node, str(cli), "install", "--profile", "demo", "--force"], env=env, cwd=ROOT)
+        if result.returncode != 0:
+            fail(f"npx entry install --force without --source failed: {result.stdout}{result.stderr}")
+        argv = json.loads(record.read_text(encoding="utf-8"))
+        if "add" in argv or "update" not in argv or "--latest" not in argv:
+            fail(f"npx entry install --force without --source must keep the current channel, got {argv}")
+
 
 def check_example() -> None:
     schema = load_json(SCHEMA_PATH)
+    assert_supported_schema(schema)
     example = load_json(EXAMPLE_PATH)
     errors = schema_errors(schema, example)
     if errors:
         fail(f"example Mission violates mission.schema.json: {errors}")
-    result = run([sys.executable, str(VALIDATE_SCRIPT), str(EXAMPLE_PATH)])
-    if result.returncode != 0:
-        fail(f"example Mission is invalid: {result.stdout}{result.stderr}")
+    # The example is a draft fixture but declares `flow`, so validating it in the
+    # standard `missions/<id>/` layout still needs its gate file to exist.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        mission_dir = root / "missions" / example["mission_id"]
+        mission_dir.mkdir(parents=True)
+        manifest = mission_dir / "mission.json"
+        manifest.write_text(EXAMPLE_PATH.read_text(encoding="utf-8"), encoding="utf-8")
+        gate = root / example["flow"]["dedup_check"]
+        gate.parent.mkdir(parents=True, exist_ok=True)
+        gate.write_text("# DEDUP-CHECK\n\nDraft gate file.\n", encoding="utf-8")
+        result = run(
+            [
+                sys.executable,
+                str(VALIDATE_SCRIPT),
+                str(manifest),
+                "--root",
+                str(root),
+            ]
+        )
+        if result.returncode != 0:
+            fail(f"example Mission is invalid: {result.stdout}{result.stderr}")
 
 
 def check_init() -> None:
     schema = load_json(SCHEMA_PATH)
+    assert_supported_schema(schema)
     with tempfile.TemporaryDirectory() as tmp:
-        out = Path(tmp) / "mission"
+        out = Path(tmp) / "missions" / "SMOKE-M-001"
         command = [
             sys.executable, str(INIT_SCRIPT),
             "--out", str(out),
@@ -688,6 +933,24 @@ def check_init() -> None:
             fail("init_mission.py accepted an invalid concurrency limit")
 
 
+def check_missions() -> None:
+    """Run the schema checker and the CLI validator over every local Mission."""
+    schema = load_json(SCHEMA_PATH)
+    assert_supported_schema(schema)
+    manifests = sorted((ROOT / "missions").glob("*/mission.json"))
+    if not manifests:
+        return
+    for manifest in manifests:
+        relative = manifest.relative_to(ROOT)
+        mission = load_json(manifest)
+        errors = schema_errors(schema, mission)
+        if errors:
+            fail(f"{relative} violates mission.schema.json: {errors}")
+        result = run([sys.executable, str(VALIDATE_SCRIPT), str(manifest)])
+        if result.returncode != 0:
+            fail(f"{relative} is invalid: {result.stdout}{result.stderr}")
+
+
 def check_python() -> None:
     files = [ROOT / "scripts" / "check_package.py", INIT_SCRIPT, VALIDATE_SCRIPT]
     for path in files:
@@ -708,6 +971,7 @@ def main() -> int:
     check_example()
     check_python()
     check_init()
+    check_missions()
     check_packed_files()
     print("OK: package, docs, DSH bundle, npx entry, CodeBuddy plugin/marketplace, skill, example Mission, initializer, and packed files are valid")
     return 0
