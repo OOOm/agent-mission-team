@@ -701,6 +701,23 @@ npm pack --dry-run</div>
       </table></div>
       <div class="callout"><strong>记分板：</strong>FLOW-REVIEW 记「CI 次数（MR/PR / main）」，目标是每阶段 1 次，不是 0 次。同样的文档量跑 5 次，是流程缺陷，不是工具缺陷。</div>
 
+
+      <h3>17.6 交付回路画像：6 个事实</h3>
+      <p>预检只问「有没有 CI」不够：同一次改动可能付 5 次流水线，也可能只付 2 次，差别在 6 个没人记录的事实上。</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>#</th><th>事实</th><th>为什么改变决策</th><th>从哪读</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>触发条件</td><td>分支 push 可能同时触发 <code>push</code> 与 <code>pull_request</code> 两次；路径过滤可能让 docs 免跑</td><td>每个 workflow 的 <code>on:</code>，逐字读</td></tr>
+          <tr><td>2</td><td>单次成本</td><td>决定「攒修复」值不值得等</td><td>最近的 run 时长与 job 拆解</td></tr>
+          <tr><td>3</td><td>必须绿的检查</td><td>哪个 run 是门禁、哪个只是噪音</td><td>分支保护 / rulesets；读不到标 <code>unverified</code></td></tr>
+          <tr><td>4</td><td>怎么进主干</td><td>是否强制 PR、squash 还是 rebase、谁合、能否直接 push</td><td>仓库设置、CONTRIBUTING、最近历史</td></tr>
+          <tr><td>5</td><td>怎么发布</td><td>合并后是否还会触发发布、回滚怎么做</td><td>发布 workflow、tag、部署配置</td></tr>
+          <tr><td>6</td><td>docs 与小改</td><td>docs-only 是否付全量成本</td><td>路径过滤、独立 docs job、包的 <code>files</code></td></tr>
+        </tbody>
+      </table></div>
+      <p>画像写在仓库根 <code>DELIVERY-PROFILE.md</code>，随代码版本化，<strong>不进 manifest</strong>：它是仓库状态，不是 Mission 状态。Steward 在 Intake 先读；缺了按模板补，读不到的标 <code>unverified</code>；触发条件、必需检查、发布方式或路径过滤一变，就在同一个改动里更新画像。</p>
+      <div class="callout"><strong>判据：</strong>FLOW-REVIEW 里的 <code>CI runs</code> 与画像预期对不上，是流程缺陷；画像过期，同样是缺陷。</div>
+
       <div class="callout"><strong>它不能做什么：</strong>批准 DECISION / VERIFY-PLAN / Packet / 合并；填 DOC-SYNC 行；写代码或用户文档；spawn 或 hire。需要这些动作时，它只能向 Owner-Agent 返回 BLOCKED。</div>
     </section>
 

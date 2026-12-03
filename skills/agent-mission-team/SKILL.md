@@ -15,7 +15,7 @@ Mission, Owner-Agent, Mission Team, and Team Manifest are terms defined by this 
 
 Before spawning agents, creating remote issues, editing files, or starting implementation:
 
-1. Inspect the repository, current branch, dirty files, available Git provider, CI, subagent support, and worktree isolation.
+1. Inspect the repository, current branch, dirty files, the delivery loop (triggers, run cost, required checks, merge and release path), available Git provider, subagent support, and worktree isolation. If no `DELIVERY-PROFILE.md` exists, the Steward records one before the dedup check.
 2. Infer but do not silently assume the user's language.
 3. Draft a Mission Manifest containing scope, team roles, subagent limits, communication topology, approvals, and locale.
 4. Show the complete team configuration and language policy to the user in their preferred language.
@@ -67,7 +67,7 @@ All agents inherit the approved Mission locale. Parent Developers pass the relev
 
 ## Workflow
 
-1. Have the Steward run the dedup check against `missions/WORK-INDEX.md`, past Missions, and decisions; then create a draft Mission Manifest from `references/mission-reference.md` or run `scripts/init_mission.py`.
+1. Have the Steward read the delivery profile (`DELIVERY-PROFILE.md`, created from the template if missing) and run the dedup check against `missions/WORK-INDEX.md`, past Missions, and decisions; then create a draft Mission Manifest from `references/mission-reference.md` or run `scripts/init_mission.py`.
 2. Present the proposed Mission, team, locale, autonomy, WIP, and approval gates.
 3. After approval, create or update Git artifacts only in the authorized repository.
 4. Have Review produce an Implementation Packet.
@@ -86,6 +86,7 @@ Read only the references needed for the current Mission:
 - [Agent prompts](references/agent-prompts.md) when creating Owner-Agent, Steward, Review, Developer, or Sub-Agent roles.
 - [Platform adapters](references/platform-adapters.md) before using Codex, DeepSeek Harness, or CodeBuddy-specific capabilities.
 - [Git workflow](references/git-workflow.md) for labels, branches, events, worktrees, and provider mapping.
+- [Delivery loop](references/delivery-loop.md) before approving a batching plan or opening the first change request.
 - [Mission reference](references/mission-reference.md) for the manifest, locale policy, approvals, and schema.
 - [Hiring templates](assets/roles/) for the UI, architect, and DBA role briefs.
 - `assets/templates/DEDUP_CHECK.md`, `FLOW_REVIEW.md`, and `WORK_INDEX.md` for the Steward records.

@@ -9,7 +9,7 @@ Rework rounds:
 Duplicates caught:
 Stalls:
 Handoffs:
-CI runs (MR/PR / main):
+CI runs (MR/PR / main): expected <profile> / actual
 Process change: none | DECISION-00x
 ```
 
@@ -41,4 +41,4 @@ Change:
 Effective from:
 ```
 
-Rules: CI runs are counted per stage; one change-request run plus one main run is the target. Do not re-run a pipeline just to "check again". Count only what is checkable (rounds, pointers, decisions); never write "saved N hours" or "N% faster" — there is no reliable time source. At most one process change per Mission; more than one is a sign the Mission should have been split. A duplicate that reached implementation is a defect and must name the Mission or commit that should have been reused.
+Rules: CI runs are compared with the repository's DELIVERY-PROFILE, counted per stage; one change-request run plus one main run is the target. Do not re-run a pipeline just to "check again". Count only what is checkable (rounds, pointers, decisions); never write "saved N hours" or "N% faster" — there is no reliable time source. At most one process change per Mission; more than one is a sign the Mission should have been split. A duplicate that reached implementation is a defect and must name the Mission or commit that should have been reused.

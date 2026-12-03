@@ -11,6 +11,7 @@
 - 新增 `DEDUP_CHECK.md`、`FLOW_REVIEW.md`、`WORK_INDEX.md` 三个模板；`init_mission.py` 默认声明 steward 并生成 `flow/DEDUP-CHECK-001.md` 与 `flow/FLOW-REVIEW-001.md`。
 - CodeBuddy 第 5 个角色 agent `agents/mission-steward.md`（只读，无 Write/Edit）。
 - README / README.en 新增「流程管家（常驻）」段；playbook 新增 §17（含 17.5 评审请求一次到位）；FAQ 新增 Q13；10 个 validator 单测覆盖新字段与闸门。
+- 新增 `references/delivery-loop.md` 与 `DELIVERY_PROFILE.md` 模板：交付回路画像 6 个事实（触发 / 成本 / 必需检查 / 进主干 / 发布 / 路径），Steward 在 Intake 先读，缺失即补、未知标 `unverified`；仓库根 `DELIVERY-PROFILE.md` 随代码版本化，不进 manifest。
 - `git-workflow.md` 新增「Batching and CI budget」：分支攒修复、MR/PR 只开一次、合并后不补小修、昂贵流水线按路径拆 job；`FLOW_REVIEW` 记 CI 次数（目标每阶段 1 次）。
 
 ### Changed

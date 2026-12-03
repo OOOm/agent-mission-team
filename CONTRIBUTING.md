@@ -10,10 +10,11 @@ Before opening a pull request:
 4. Confirm that locale is collected before team approval.
 5. When changing the DSH bundle, update these together: `package.json` (`engines.dsh`, `exports`, `files`), `cordis.patch.yml`, `locale/en.json`, `locale/zh.json`, and `icon.svg`.
 6. When adding or removing a role, update `agents/`, `scripts/check_package.py` (`expected_agents`), README/README.en's agent count, and the playbook role table together. A new agent file without the closed-set update fails CI.
-7. When changing the CodeBuddy package, update these together: `.codebuddy-plugin/plugin.json`, `.codebuddy-plugin/marketplace.json`, `agents/mission-*.md`, and `scripts/install_codebuddy.py`. Keep agent frontmatter within CodeBuddy's supported fields (`name`, `description`, `model`, `effort`, `maxTurns`, `tools`, `disallowedTools`, `skills`, `memory`, `background`, `isolation`).
-8. Run `python3 scripts/check_package.py`. It validates the DSH display metadata, `paths.cjs`, the CodeBuddy manifests and agents, the installer, the packed file list, the example Mission, and `init_mission.py`.
-9. Run `npm pack --dry-run` from the repository root.
-10. If DSH is installed, verify composition in a disposable profile without touching your regular profile:
+7. When you change CI triggers, required checks, release steps, or path filters, update `DELIVERY-PROFILE.md` in the same change. A stale profile is a FLOW-REVIEW defect.
+8. When changing the CodeBuddy package, update these together: `.codebuddy-plugin/plugin.json`, `.codebuddy-plugin/marketplace.json`, `agents/mission-*.md`, and `scripts/install_codebuddy.py`. Keep agent frontmatter within CodeBuddy's supported fields (`name`, `description`, `model`, `effort`, `maxTurns`, `tools`, `disallowedTools`, `skills`, `memory`, `background`, `isolation`).
+9. Run `python3 scripts/check_package.py`. It validates the DSH display metadata, `paths.cjs`, the CodeBuddy manifests and agents, the installer, the packed file list, the example Mission, and `init_mission.py`.
+10. Run `npm pack --dry-run` from the repository root.
+11. If DSH is installed, verify composition in a disposable profile without touching your regular profile:
 
    ```bash
    export DSH_HOME="$(mktemp -d)"
@@ -23,7 +24,7 @@ Before opening a pull request:
 
    The dump must contain the `agent-mission-team-skills` row, and `dsh plugin add` must update the profile's bundle list.
 
-11. If CodeBuddy is installed, validate and install the marketplace:
+12. If CodeBuddy is installed, validate and install the marketplace:
 
     ```bash
     codebuddy plugin validate .codebuddy-plugin/plugin.json
