@@ -62,7 +62,7 @@ Scan with `git ls-files` and `git grep`; this table is a starting point, not the
 | Usage docs | `docs/quickstart.md`, `docs/faq.md`, `docs/releasing.md` | steps, commands, failure and degradation paths, upgrade and version behavior |
 | Host adapters | `docs/playbook.html` §08, `agents/mission-*.md`, `.codebuddy-plugin/`, `scripts/install_codebuddy.py`, `locale/*.json` | host capability, install path, Agent role boundaries, plugin metadata |
 | Protocol and templates | `SKILL.md`, `references/*.md`, `references/mission.schema.json`, `assets/templates/*`, `CONTRIBUTING.md`, `SECURITY.md` | lifecycle, roles, events, gates, field rules, contribution and security boundaries |
-| Examples and Agents | `assets/examples/minimal-mission.json`, `assets/roles/*.md`, `agents/*.md` | field additions, role duties, prompt constraints; examples must still pass the validator |
+| Examples and Agents | `assets/examples/minimal-mission.json`, `assets/roles/*.md`, `agents/*.md` | field additions, role duties, prompt constraints; examples must pass `scripts/check_package.py` |
 | Packaging and version | `package.json`, `docs/releasing.md`, the README tarball name, `CHANGELOG` sections | version, packed file list, engines, release steps, size of the packed `docs/` |
 | Change log | `CHANGELOG.md` | any user-visible change: one line each, with commit, under the right version and heading |
 
@@ -113,12 +113,12 @@ Review runs these from the diff, never from the matrix:
 3. Take two random rows and reverse-check against `git diff --name-status main...HEAD`: every file in the diff has a row, and the matrix has no changed or added row without a diff hunk.
 4. Forbidden paths are untouched: `git status --porcelain locale package.json scripts/check_package.py skills/agent-mission-team/scripts skills/agent-mission-team/references/mission.schema.json .codebuddy-plugin .github` must be empty.
 5. The release condition reads the same in four places: `references/git-workflow.md` merge conditions, `references/operating-model.md` merge authority, `docs/playbook.html` hard gate, and `README.md` plus `README.en.md`.
-6. Structure intact: `python3 scripts/check_package.py` ends in `OK`, no broken playbook anchor, and `agents/*.md` is still four files.
+6. Structure intact: `python3 scripts/check_package.py` ends in `OK`, no broken playbook anchor, and `agents/*.md` is still five files.
 
 ## Boundaries and known gaps
 
 - No new manifest field, no new script, no new CI step. `mission.schema.json` and `validate_mission.py` reject unknown fields; this gate is protocol text, one template, and the existing checks.
 - Record fields are `EVIDENCE.md` (`Doc sync:`) and `VERIFY_PLAN.md` (`DOC-SYNC required:` / `Doc impact matrix (recorded at merge):`), plus this matrix.
-- Known gap: commit `0be8ce4` added the hire protocol without any reader-facing docs (no `README`, `docs/*`, or `CHANGELOG` hit). This reference does not fix that gap; the follow-up doc-completion Mission (suggested id ATO-2026-008) is not chartered yet, and the gap is recorded as one factual `CHANGELOG` line.
+- Known gap (closed): commit `0be8ce4` added the hire protocol without reader-facing docs; ATO-2026-008 closed that gap (README「临时专家」段、playbook §16、FAQ Q12). This line stays as the historical record.
 - Residual, out of scope by decision: `docs/quickstart.md`, `docs/index.html`, and `locale/*.json` are not updated by the DOC-SYNC change itself; they lie outside the approved allowed paths.
 - The gate is not a runtime. A missing matrix is caught by Review and the Owner-Agent, not by a machine check; the mechanical items (tarball name, anchors, packed list) stay with `scripts/check_package.py`.

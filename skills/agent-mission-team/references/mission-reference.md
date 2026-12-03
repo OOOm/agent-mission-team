@@ -2,6 +2,8 @@
 
 The machine-readable schema is `mission.schema.json`. A draft example is in `assets/examples/minimal-mission.json`.
 
+That example is a fixture: it declares `flow.dedup_check` but the repository has no matching gate file, so running the CLI against the file directly reports a missing gate. To verify the example, run `python3 scripts/check_package.py`, which builds the standard layout and supplies the gate in a temporary directory.
+
 ## Required fields
 
 - `schema_version`
@@ -175,7 +177,7 @@ Rules:
 - `owner` is optional. When set it must be an Agent ID declared in `team_manifest` (owner, discovery, review, parent developer, or a Developer Sub-Agent) or a hire ID declared in `hires`.
 - `skills` is required and may be empty. At most 10 Skills per task.
 - Each Skill object accepts only `path`, `mode`, and `reason`.
-- `path` is a repository-relative path: no absolute paths, no backslashes, no `..` segments.
+- `path` is a repository-relative path: no absolute paths, no backslashes, no `..` segments, no Windows drive letters (`C:` prefix).
 - `mode` is required and must be `read` or `write`. Consumers that meet historical data without `mode` must treat it as `read`, never as `write`.
 - `reason` is required and non-empty. State the purpose and the data the Skill may touch.
 - The same `path` must not appear twice in one task.

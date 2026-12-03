@@ -2,6 +2,24 @@
 
 本文件记录对外可见的变更。格式参考 Keep a Changelog 1.1.0 的组织方式，版本号遵循语义化版本；日期为 ISO-8601。
 
+## [Unreleased]
+
+### Fixed
+
+- 枚举类型崩溃：枚举字段收到非字符串（如数组）时，`validate_mission.py` 现在报可读的类型错误而不是崩溃。
+- `mission_id` 路径穿越：含 `..`、路径分隔符或盘符的 ID 可把文件写出 Mission 目录；现在限定 `^[A-Za-z0-9][A-Za-z0-9_-]*$`、3–64 字符，`init_mission.py` 落盘前先自检。
+- 闸门文件只校验路径：`flow.dedup_check`、`hires[].brief`、`delivered` 的 `evidence` 现在要求文件存在；Mission 离开 `draft` 后还会读取 `DEDUP-CHECK` 里的 `Verdict:` 与 `Checked at:`。
+- `update --force` 空操作：本地 `link:` 安装加 `--force` 时会真正改为 `add` 默认源（或 `--source` 指定的源）。
+- CodeBuddy 安装器自毁：`--target` 指向仓库根时直接拒绝，文件替换改用 staging 目录，不再先删后拷。
+- schema 关键字不生效：`check_package.py` 现在实现 schema 用到的全部关键字，对未实现的关键字 fail-closed，不再静默放过。
+
+### Changed
+
+- 闸门从「只校验路径形态」改为「要求文件存在」；非 `draft` 的 Mission 还要求 `Verdict:` 与 `Checked at:` 已填。
+- `package.json` 的 `files` 由 `docs/` 整目录收窄为 7 个已跟踪的 `docs/` 文件；新增 docs 文件不再自动入包，需手动加白名单。
+- `npm test` 现在同时跑 `check_package.py` 与 `unittest discover`；CI 增加单测步骤。
+- 以上修复取代 0.6.0 的 `### Known` 条目：闸门不再只校验路径形态，0.6.0 的发布状态也已更新。
+
 ## [0.6.0] - 2026-12-03
 
 ### Added
@@ -22,7 +40,7 @@
 
 ### Known
 
-- 未打 tag、未发布 npm；`docs/intro.html` 是未跟踪草稿，未纳入本轮。
+- 已打 tag `v0.6.0` 并发布 GitHub Release（含 tarball + SHA256SUMS）；npm 未发布。`docs/intro.html` 是未跟踪草稿，未纳入本轮。
 - `flow.dedup_check` 与 hire brief 一样只校验路径形态，不检查文件是否已落盘。
 - 不引入时间类指标：流程复盘只记可核对计数。
 

@@ -245,11 +245,11 @@ Required changes:
 Acceptance tests:
 May implementation start: yes | no</div>
       <h3>结构化事件</h3>
-      <div class="protocol">ASSIGN · ACK · PRODUCT-BRIEF
+      <div class="protocol">ASSIGN · ACK · PRODUCT-BRIEF · DEDUP-CHECK
 PACKET-READY · DECISION · VERIFY-PLAN
 BLOCKED · IMPLEMENTATION · RESULT
-EVIDENCE · REVIEW · OWNER-APPROVAL
-MERGE · DOC-SYNC · DONE</div>
+EVIDENCE · MISSION-EVIDENCE · REVIEW
+OWNER-APPROVAL · MERGE · DOC-SYNC · FLOW-REVIEW · DONE</div>
       <div class="callout"><strong>硬门禁：</strong>没有 Decision 和 Verify Plan，不开始实现；没有合并后主分支回归，不关闭 Mission；没有已记录并经 Review 反查的 DOC-SYNC 文档矩阵，不合并或直接 push 到 main。</div>
     </section>
 
@@ -303,7 +303,7 @@ Stop conditions:</div>
         </tbody>
       </table></div>
       <p>如果平台缺少 Epic、Sub-issue 或 Merge Queue，可用 Parent Issue、Link、Milestone 或手工批次替代，核心协议不变。</p>
-      <div class="callout"><strong>Skill 与 DSH Plugin、CodeBuddy Plugin 的关系：</strong>通用 Skill 是包含 <code>SKILL.md</code> 的指令与资源目录，可直接供 Codex、CodeBuddy 和 DeepSeek Harness 使用。DeepSeek Harness Plugin/Bundle 是 npm 包装层，通过 <code>package.json</code> 和 <code>cordis.patch.yml</code> 把 Skill 注册给 DSH。Bundle 还通过 <code>engines.dsh</code> 声明兼容版本，并用 <code>locale/*.json</code> 与 <code>icon.svg</code> 向 Plugin Manager 提供标题、描述和图标。CodeBuddy 同样是一等形态：根目录 <code>.codebuddy-plugin/marketplace.json</code> 与 <code>plugin.json</code> 支持 <code>codebuddy plugin marketplace add/install</code>，<code>agents/</code> 提供四个角色 Agent，<code>scripts/install_codebuddy.py</code> 可把 Skill/Agent 直接复制到项目或用户级 <code>.codebuddy/</code>。插件不是 Skill 本身，而是 Skill 的安装与组合机制。</div>
+      <div class="callout"><strong>Skill 与 DSH Plugin、CodeBuddy Plugin 的关系：</strong>通用 Skill 是包含 <code>SKILL.md</code> 的指令与资源目录，可直接供 Codex、CodeBuddy 和 DeepSeek Harness 使用。DeepSeek Harness Plugin/Bundle 是 npm 包装层，通过 <code>package.json</code> 和 <code>cordis.patch.yml</code> 把 Skill 注册给 DSH。Bundle 还通过 <code>engines.dsh</code> 声明兼容版本，并用 <code>locale/*.json</code> 与 <code>icon.svg</code> 向 Plugin Manager 提供标题、描述和图标。CodeBuddy 同样是一等形态：根目录 <code>.codebuddy-plugin/marketplace.json</code> 与 <code>plugin.json</code> 支持 <code>codebuddy plugin marketplace add/install</code>，<code>agents/</code> 提供五个角色 Agent，<code>scripts/install_codebuddy.py</code> 可把 Skill/Agent 直接复制到项目或用户级 <code>.codebuddy/</code>。插件不是 Skill 本身，而是 Skill 的安装与组合机制。</div>
     </section>
 
     <section id="agile">
@@ -460,25 +460,21 @@ Sub-Agent 直接合并或修改 Mission 范围</div>
       <h3>启动前确认完整团队配置</h3>
       <p>Human Owner 与 Owner-Agent 开始 Mission 时，先确认 Team Manifest。批准的是团队结构和上限，不是每个子任务。</p>
       <div class="protocol">team_manifest:
-  mission:
-  owner_agent:
-  discovery_lane:
-  review_lane:
-  delivery_lane:
-  parent_developers:
+  owner_agent: ORCH-01
+  steward: FLOW-01
+  discovery: DISC-01
+  review: REV-01
+  parent_developer: DEV-01
   developer_subagents:
-    implementer:
-    test_specialist:
-    docs_specialist:
-  max_concurrent_agents:
+    - id: DEV-01-A
+      role: implementer
+  max_concurrent_agents: 3
   max_recursion_depth: 1
-  branch_policy: isolated-worktrees
-  allowed_paths:
-  forbidden_paths:
-  merge_authority: review + owner-agent
-  escalation_target: parent-developer
-  timebox:
-  cost_or_token_budget:</div>
+  communication_topology: owner-agent-hub
+  git_bus_required: true
+  subagents_report_to: parent-developer
+  branch_policy: isolated-worktrees</div>
+      <p><code>allowed_paths</code> / <code>forbidden_paths</code> / <code>non_goals</code> 属于 <code>scope</code>，不在 <code>team_manifest</code> 里。</p>
       <div class="callout"><strong>关键规则：</strong>未经用户确认的团队数量、递归深度和权限不得在 Mission 执行中静默扩大。Developer 需要增加 Sub-Agent 时，必须先向 Owner-Agent 提交配置变更。</div>
 
       <h3>语言与 i18n 预检</h3>
@@ -580,7 +576,9 @@ Deadline:</div>
       <div class="protocol">git diff --name-status main...HEAD
 git grep -n '&lt;变更的 token&gt;' -- README* docs skills agents
 python3 scripts/check_package.py
+python3 -m unittest discover -s skills/agent-mission-team/scripts -p 'test_*.py'
 npm pack --dry-run</div>
+      <p>前两条可用 <code>npm test</code> 一并执行。</p>
       <div class="callout"><strong>分档：</strong>A0/Fast Lane 记一行；≤2 文件且无对外行为可退化为 2–3 行；Shaped/Governed 走全量矩阵。</div>
     </section>
 
@@ -634,7 +632,7 @@ npm pack --dry-run</div>
     <section id="steward">
       <h2>17　常驻流程管家：去重与流程优化</h2>
       <div class="definition">流程管家（Flow Steward，<code>FLOW-01</code>）是每个 Mission 都有的常驻角色：它不管内容，只管这件事该不该做、有没有人在重复做、卡在哪里。它不是第 4 条工作线，不是 hire，也不是 Sub-Agent——它只读，只向 Owner-Agent 汇报。</div>
-      <p>它在 Team Manifest 里用 <code>steward</code> 声明，产物写在 <code>flow</code> 块：<code>dedup_check</code>、<code>work_index</code>、<code>wip</code>。声明了 steward 的 Mission，离开 <code>draft</code> 前必须有 <code>DEDUP-CHECK</code>；收尾前必须有 <code>FLOW-REVIEW</code>。</p>
+      <p>它在 Team Manifest 里用 <code>steward</code> 声明，产物写在 <code>flow</code> 块：<code>dedup_check</code>、<code>work_index</code>、<code>wip</code>。声明了 steward 的 Mission，离开 <code>draft</code> 前必须有已落盘、已填 <code>Verdict:</code> 与 <code>Checked at:</code> 的 <code>DEDUP-CHECK</code>（这一条由 <code>validator</code> 机检）；收尾前必须记录 <code>FLOW-REVIEW</code>（协议义务，由 Review 反查，不由 <code>validator</code> 机检）。</p>
 
       <h3>17.1 四个动作</h3>
       <div class="table-wrap"><table>
@@ -660,12 +658,12 @@ npm pack --dry-run</div>
         <thead><tr><th>字段</th><th>必填</th><th>约束</th><th>作用</th></tr></thead>
         <tbody>
           <tr><td><code>team_manifest.steward</code></td><td>否</td><td>非空、与其他 team ID 唯一</td><td>声明常驻管家；不写进 <code>hires[]</code> 或 <code>developer_subagents</code></td></tr>
-          <tr><td><code>flow.dedup_check</code></td><td>有 flow 时必填</td><td><code>missions/&lt;mission_id&gt;/flow/DEDUP-CHECK-00x.md</code></td><td>离开 draft 的闸门；validator 只校验路径形态，不读内容</td></tr>
+          <tr><td><code>flow.dedup_check</code></td><td>有 flow 时必填</td><td><code>missions/&lt;mission_id&gt;/flow/DEDUP-CHECK-00x.md</code></td><td>离开 draft 的闸门；validator 要求该文件存在，Mission 离开 draft 后还会读其中的 <code>Verdict:</code> 与 <code>Checked at:</code></td></tr>
           <tr><td><code>flow.work_index</code></td><td>否</td><td>仓库相对路径，结尾 <code>WORK-INDEX.md</code></td><td>仓库级索引，Intake 必读</td></tr>
           <tr><td><code>flow.wip</code></td><td>有 flow 时必填</td><td>三个整数 1..9</td><td>上限，不是统计值；默认 3/2/2</td></tr>
         </tbody>
       </table></div>
-      <p>旧 Manifest 不带 <code>steward</code> 仍然有效；一旦声明，离开 <code>draft</code> 却没有 <code>flow.dedup_check</code> 会被 <code>validate_mission.py</code> 拒绝。</p>
+      <p>旧 Manifest 不带 <code>steward</code> 仍然有效；一旦声明，离开 <code>draft</code> 却没有 <code>flow.dedup_check</code> 会被 <code>validate_mission.py</code> 拒绝；文件不存在，或文件仍是未填 <code>Verdict:</code> 的空模板，同样会被拒绝（后者只在离开 draft 后检查）。</p>
 
       <h3>17.3 与 hire / Sub-Agent 的区别</h3>
       <div class="table-wrap"><table>
@@ -722,7 +720,7 @@ npm pack --dry-run</div>
     </section>
 
     <footer class="footer">
-      <span>Git-Native AI Team Playbook · 通用规范 · 2026-12-02</span>
+      <span>Git-Native AI Team Playbook · 通用规范 · 2026-12-03</span>
       <span>协议层与宿主无关 · 三种适配：DSH / CodeBuddy / Codex</span>
     </footer>
   </main>

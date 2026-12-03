@@ -86,7 +86,7 @@
     <div class="cards">
       <div class="card">
         <h3>批准后才动手</h3>
-        <p>未确认团队清单（Team Manifest）与语言，不拉起子 Agent（spawn）、不改文件；<code>validate_mission.py</code> 会拒绝未批准的 manifest。</p>
+        <p>未确认团队清单（Team Manifest）与语言，不拉起子 Agent（spawn）、不改文件；<code>validate_mission.py</code> 会拒绝「非 draft 且未批准」的 manifest。</p>
       </div>
       <div class="card">
         <h3>评审在前</h3>
@@ -140,7 +140,7 @@ dsh --profile ato-demo --dump-config | grep agent-mission-team-skills</code></pr
             <td>团队统一用 CodeBuddy Code，需要团队共享</td>
             <td>CodeBuddy 插件 / Marketplace</td>
             <td><code>codebuddy plugin marketplace add OOOm/agent-mission-team</code><br><code>codebuddy plugin install agent-mission-team@agent-mission-team --scope project</code></td>
-            <td><code>codebuddy plugin list</code> 显示已启用；<code>/agents</code> 出现 4 个 <code>mission-*</code></td>
+            <td><code>codebuddy plugin list</code> 显示已启用；<code>/agents</code> 出现 5 个 <code>mission-*</code></td>
           </tr>
           <tr>
             <td>用 Codex，或要把规范随仓库版本化、不装宿主插件</td>
@@ -165,7 +165,7 @@ dsh --profile ato-demo --dump-config | grep agent-mission-team-skills</code></pr
 
   <footer>
     <p>Agent Mission Team v0.6.0 · MIT · <a href="https://github.com/OOOm/agent-mission-team">文档源文件在 GitHub</a></p>
-    <p>仓库内 HTML 规范：<a href="playbook.html">playbook.html</a>；文档更新日期 2026-12-02。</p>
+    <p>仓库内 HTML 规范：<a href="playbook.html">playbook.html</a>；文档更新日期 2026-12-03。</p>
   </footer>
 
 </div>

@@ -67,7 +67,7 @@ Pipeline triggers, branch protection, release steps, or path filters change → 
 | Fact | Value | Status |
 |---|---|---|
 | Triggers | `push` (all branches) + `pull_request`; nightly `schedule` | verified from `.github/workflows/validate.yml` |
-| Cost per run | one `package` job (checkout, Python, Node, `check_package.py`, `npm pack`); about 2 s locally plus setup | verified locally; CI wall time not measured |
+| Cost per run | one `package` job (checkout, Python, Node, `check_package.py`, `unittest discover`, `npm pack`); about 4–5 s locally plus setup | verified locally; CI wall time not measured |
 | Required checks | `validate` | unverified (branch protection not read) |
 | How a change lands | direct commits to `main` for Missions; PRs optional | verified from history |
 | How it ships | annotated tag plus GitHub Release | verified from `docs/releasing.md` |

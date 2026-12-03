@@ -87,7 +87,7 @@ Every implementation should link:
 ## Merge conditions
 
 - scope matches the Mission;
-- dedup check recorded when the Mission declares a Steward (`flow.dedup_check`);
+- dedup check recorded when the Mission declares a Steward (`flow.dedup_check`); the gate itself fires when the Mission leaves `draft` — the single definition is in `operating-model.md`;
 - Review approved;
 - required checks passed;
 - no unresolved blocking comment;

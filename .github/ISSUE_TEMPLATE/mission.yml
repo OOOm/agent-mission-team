@@ -53,15 +53,16 @@ body:
     id: team
     attributes:
       label: 团队
-      description: Owner-Agent / Discovery / Review / Parent Developer；Sub-Agent 数量与递归深度（默认 0）；WIP 上限。
+      description: Owner-Agent / Steward / Discovery / Review / Parent Developer；Sub-Agent 数量与递归深度（默认 1）；WIP 上限。
       placeholder: |
         Owner-Agent: ORCH-01
+        Steward: FLOW-01
         Discovery: DISC-03
         Review: REV-07
         Parent Developer: DEV-05
         Sub-Agents: 0
-        递归深度: 0
-        WIP 上限: 2
+        递归深度: 1
+        WIP 上限（Ready / Delivery / Review）: 3 / 2 / 2
     validations:
       required: true
 

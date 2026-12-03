@@ -6,7 +6,7 @@
 
 `v0.6.0` · MIT · 零运行时 · DSH / CodeBuddy / Codex
 
-- **批准后才动手**：未确认团队清单（Team Manifest）与语言，不拉起子 Agent（spawn）、不改文件；`validate_mission.py` 会拒绝未批准的 manifest。
+- **批准后才动手**：未确认团队清单（Team Manifest）与语言，不拉起子 Agent（spawn）、不改文件；`validate_mission.py` 会拒绝「非 `draft` 且未批准」的 manifest（`draft` + `pending` 只打 NOTE）。
 - **评审在前**：先有 Implementation Packet（实现包）和验收命令，Delivery 只在批准的文件边界内实现。
 - **零运行时**：没有服务、数据库或调度器；只有 Skill、模板和几个本地校验脚本，决策与证据留在 Git。
 
@@ -53,7 +53,7 @@ CodeBuddy 这一形态已在 CodeBuddy Code 2.188.1 上验证（证据：提交 
 
 - **DSH**：`^0.2.3-alpha.2`。低于下界不保证可用；没有逐版本矩阵，不要假定兼容所有 0.2.x。
 - **Git 平台**：需要 Issue、MR/PR、CI 与权限模型。playbook 第 08 节给出 GitLab / GitHub 映射；映射成立不等于平台行为得到验证。
-- **没有 subagent 的宿主**：按顺序扮演 Owner-Agent（编排角色）、Review、Delivery、Developer Sub-Agent 四个角色（`skills/agent-mission-team/SKILL.md`）。这是降级路径，不得声称已 spawn。
+- **没有 subagent 的宿主**：按顺序扮演 Owner-Agent（编排角色）、Steward、Review、Delivery、Developer Sub-Agent 五个角色（`skills/agent-mission-team/SKILL.md`）。这是降级路径，不得声称已 spawn。
 
 ## 工作方式
 
@@ -66,7 +66,7 @@ CodeBuddy 这一形态已在 CodeBuddy Code 2.188.1 上验证（证据：提交 
 
 ![团队与证据流：Human Owner 批准后，Owner-Agent 编排三条工作线，Sub-Agent 只有一层，决策与证据写回 Git](docs/assets/architecture.svg)
 
-三条工作线是更粗的分工视角：Discovery（发现）定用户价值、MVP 与非目标；Review（评审）产出 Implementation Packet、测试矩阵和验收命令；Delivery（交付）只在批准的文件边界内实现并回报证据。硬约束有四条：没有已记录的 DECISION 与 VERIFY-PLAN 批准，不进入实现；声明了流程管家的 Mission，没有已记录的 DEDUP-CHECK，不进入实现；没有合并后目标分支的回归结果，不关闭 Mission；没有已记录并通过反查的 DOC-SYNC 文档矩阵，不合并或直接推送到 main。
+三条工作线是更粗的分工视角：Discovery（发现）定用户价值、MVP 与非目标；Review（评审）产出 Implementation Packet、测试矩阵和验收命令；Delivery（交付）只在批准的文件边界内实现并回报证据。硬约束有四条：没有已记录的 DECISION 与 VERIFY-PLAN 批准，不进入实现；声明了流程管家的 Mission，没有已落盘且已填 `Verdict:` / `Checked at:` 的 DEDUP-CHECK，不能离开 `draft`（这也是它不能进入实现的原因）；没有合并后目标分支的回归结果，不关闭 Mission；没有已记录并通过反查的 DOC-SYNC 文档矩阵，不合并或直接推送到 main。
 
 合并前还有一道 DOC-SYNC：产品经理（Discovery）与开发者对照同一份 diff，逐份确认 README、FAQ、模板和 Agent 角色是否需要改；每行要么给出更新链接，要么给出不改的理由。没有这份记录，Owner-Agent 不放行合并。
 
@@ -115,7 +115,7 @@ Mission 缺一项跨学科的窄能力（UI 复核、架构 ADR、DB 迁移方�
 npx -y github:OOOm/agent-mission-team update --profile ato-demo
 ```
 
-`install` 在已安装时会自动走更新并保持现有来源；`update` 用 `dsh plugin … update --latest` 重新解析来源，详情见[发版与维护](docs/releasing.md)。
+`install` 在已安装时会自动走更新并保持现有来源；远端渠道用 `dsh plugin … update --latest` 重新解析来源；本地 `link:` 安装加 `--force` 时会改为 `add` 默认源（或 `--source` 指定的源）。详情见[发版与维护](docs/releasing.md)。
 
 ### 固定到 Release
 

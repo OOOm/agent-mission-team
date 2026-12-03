@@ -96,7 +96,7 @@ Templates are under `assets/templates/`.
 ## Scripts
 
 - `scripts/init_mission.py` creates a local Mission workspace and draft manifest. It never creates remote issues or agents.
-- `scripts/validate_mission.py` validates a manifest, including approval, autonomy, team topology, locale, Sub-Agent limits, optional `assignments`, optional `hiring_policy`/`hires`, and the optional `steward`/`flow` dedup gate.
+- `scripts/validate_mission.py` validates a manifest, including approval, autonomy, team topology, locale, Sub-Agent limits, optional `assignments`, optional `hiring_policy`/`hires`, and the optional `steward`/`flow` dedup gate. It also requires existing gate files to be on disk (`flow.dedup_check`, `hires[].brief`, and the `evidence` of a `delivered` hire), and reads the `Verdict`/`Checked at` content of a non-`draft` Mission's dedup record.
 
 ## Autonomy
 

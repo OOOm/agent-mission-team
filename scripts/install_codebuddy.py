@@ -19,7 +19,7 @@ MEMORY_BLOCK = f"""{MARKER_START}
 Use the `agent-mission-team` skill for requirements that need a multi-agent Mission. Confirm the Team Manifest, locale, and approval boundaries with the user before spawning agents or starting implementation.
 
 - Skill: `agent-mission-team`
-- Role agents: `mission-owner`, `mission-reviewer`, `mission-developer`, `mission-subagent`
+- Role agents: `mission-owner`, `mission-steward`, `mission-reviewer`, `mission-developer`, `mission-subagent`
 {MARKER_END}"""
 
 

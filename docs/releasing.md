@@ -15,11 +15,11 @@
 ## 发布前校验
 
 ```bash
-python3 scripts/check_package.py
+npm test          # = check_package.py + unittest discover
 npm pack --dry-run
 ```
 
-期望：前者末行 `OK`、退出码 0；后者退出码 0，并打印 `dsh-agent-mission-team-0.6.0.tgz`。`package.json` 的 `files` 含 `docs/`，所以整套文档随包分发，新增文档不用改打包白名单。
+期望：前者末行 `OK`、退出码 0（`npm test` 先跑 `check_package.py`，再跑单测）；后者退出码 0，并打印 `dsh-agent-mission-team-0.6.0.tgz`。`package.json` 的 `files` 逐个列出 7 个已跟踪的 `docs/` 文件；**新增 `docs/` 文件不会自动入包，必须手动加进 `files`**，而 `check_package.py` 只断言 `packed ⊆ tracked`，不会提醒你漏了。
 
 ## tag 与 Release
 
@@ -79,7 +79,7 @@ npx -y github:OOOm/agent-mission-team#nightly install --profile ato-demo \
   --force --source github:OOOm/agent-mission-team#nightly
 ```
 
-- 版本形如 `0.6.0-nightly.20261203.abc1234`：patch 号 +1，日期取 `date -u +%Y%m%d`，是 **UTC 日期**，再接短 commit hash。UTC 的 12-02 对应 01:30 CST 的 12-03，读版本号时按 UTC 算，不要按本地日期算。
+- 版本形如 `0.6.1-nightly.20261203.abc1234`：patch 号 +1（当前 stable 是 0.6.0，所以下一轮 nightly 是 0.6.1），日期取 `date -u +%Y%m%d`，是 **UTC 日期**，再接短 commit hash。UTC 的 12-02 对应 01:30 CST 的 12-03，读版本号时按 UTC 算，不要按本地日期算。
 - 发布为覆盖式 prerelease tag `nightly`：CI 先在机器人提交上写入版本号并提交，再强制移动 `nightly` tag，最后发布 prerelease（含 tarball 与 `SHA256SUMS.txt`）。nightly 提交不在 `main` 上，不要合并。
 - `nightly` 是移动 tag：pnpm 会把依赖钉到具体 commit，`update --latest` 会重新解析。
 
@@ -91,6 +91,6 @@ npx -y github:OOOm/agent-mission-team#nightly install --profile ato-demo \
 
 - `install` 在已安装时自动走更新，并保持现有来源（npm 安装不会被悄悄换成 GitHub 源）。
 - `--profile` 省略时先读 `DSH_PROFILE`；没有设置时，若本机只存在一个 profile 就用它，否则依次尝试 `desktop`（存在时）与 `web`。
-- 更新执行 `dsh plugin … update --latest`：pnpm 只在 `update` 时把 `github:` 依赖重新解析到默认分支的最新 commit，重复 `add` 会沿用锁文件里的旧 commit。pnpm 的解析细节以 pnpm 文档为准，本仓库不对其内部行为作断言。
-- 由 `dsh plugin add ./…` 产生的 `link:` 本地安装不会被 npx 覆盖；确认要切换到远端源时加 `--force`。
+- 更新 `dsh plugin … update --latest` 只用于远端渠道：pnpm 只在 `update` 时把 `github:` 依赖重新解析到默认分支的最新 commit，重复 `add` 会沿用锁文件里的旧 commit。pnpm 的解析细节以 pnpm 文档为准，本仓库不对其内部行为作断言。
+- 由 `dsh plugin add ./…` 产生的 `link:` 本地安装不会被 npx 覆盖；确认要切换到远端源时加 `--force`，此时会改为 `add` 默认源（或 `--source` 指定的源）。
 - 安装或更新后重启对应 Harness，再用 `dsh --profile <name> --dump-config` 确认 `agent-mission-team-skills` 行。

@@ -68,7 +68,7 @@ One Mission maps to one Mission Team (the execution team inside a Mission), adva
 
 ![Team and evidence flow: after Human Owner approval, the Owner-Agent orchestrates three lanes, Sub-Agents stay one level deep, and decisions and evidence flow back to Git](docs/assets/architecture.svg)
 
-The three lanes are a coarser division of labour: Discovery defines user value, MVP, and non-goals; Review produces the Implementation Packet, the test matrix, and the acceptance commands; Delivery implements only inside the approved file boundary and reports evidence. Four hard constraints: no implementation before a recorded DECISION and VERIFY-PLAN approval; with a declared steward, no implementation before a recorded DEDUP-CHECK; no Mission closure before the merged target branch has a regression result; and no merge or direct push into main before a recorded DOC-SYNC matrix has been counter-checked by Review.
+The three lanes are a coarser division of labour: Discovery defines user value, MVP, and non-goals; Review produces the Implementation Packet, the test matrix, and the acceptance commands; Delivery implements only inside the approved file boundary and reports evidence. Four hard constraints: no implementation before a recorded DECISION and VERIFY-PLAN approval; with a declared steward, no leaving `draft` without a recorded DEDUP-CHECK; no Mission closure before the merged target branch has a regression result; and no merge or direct push into main before a recorded DOC-SYNC matrix has been counter-checked by Review.
 
 Before merging, a DOC-SYNC pass has the Discovery lane (product manager) and the Parent Developer check the same diff against every reader-facing doc; each row either links to the update or records why no change is needed. Without that record, the Owner-Agent does not merge.
 
@@ -78,7 +78,7 @@ The full specification is the [online playbook](https://ooom.github.io/agent-mis
 
 Every new Mission carries a resident flow steward by default (`FLOW-01`, the `steward` field of the Team Manifest); a manifest without `steward` keeps its previous meaning. It is not a fourth lane, not a hire, and not a Developer Sub-Agent: it is read-only and reports only to the Owner-Agent.
 
-- **Dedup before work starts.** It reads `missions/WORK-INDEX.md`, past Missions, and decisions, then returns one verdict: `new`, `reuse` (an existing artifact already serves the requirement, so no Mission opens), `extend` (fold the work into an existing Mission), or `merge` / `drop` (Owner decides). The verdict lands in `flow/DEDUP-CHECK-001.md`; a declared steward without that record keeps the Mission out of implementation.
+- **Dedup before work starts.** It reads `missions/WORK-INDEX.md`, past Missions, and decisions, then returns one verdict: `new`, `reuse` (an existing artifact already serves the requirement, so no Mission opens), `extend` (fold the work into an existing Mission), or `merge` / `drop` (Owner decides). The verdict lands in `flow/DEDUP-CHECK-001.md`; a declared steward without that record keeps the Mission in `draft`.
 - **Flow guard while it runs.** One primary writer per file, WIP limits (Ready <= 3, Delivery <= 2, Review <= 2) instead of good intentions, and a concrete choice when a lane stalls: continue with a named unblock, split, cut scope, or merge. It never just asks for speed.
 - **Profile first.** Six facts — triggers, cost per run, required checks, how a change lands, how it ships, and whether docs pay the full cost — live in `DELIVERY-PROFILE.md` at the repository root. Missing? Fill it in and mark unknown facts `unverified`.
 - **One review request.** Batch fixes on the branch and open the MR/PR once; do not push follow-up fixes after the merge. A push to an open MR/PR re-runs its pipeline, and `concurrency` cancels stale runs rather than preventing new ones. Five runs for one docs change is a process defect; record `CI runs (MR/PR / main)` in the FLOW-REVIEW.
@@ -117,7 +117,7 @@ A hire ends in exactly one of two ways: `delivered` with evidence, or `dismissed
 npx -y github:OOOm/agent-mission-team update --profile ato-demo
 ```
 
-`install` switches to an update when the package is already installed, keeping the existing source; `update` re-resolves the source with `dsh plugin … update --latest`. See [Releasing and maintenance](docs/releasing.md).
+`install` switches to an update when the package is already installed, keeping the existing source; remote channels use `dsh plugin … update --latest` to re-resolve the source; a local `link:` install with `--force` switches to `add` the default source (or the one named by `--source`). See [Releasing and maintenance](docs/releasing.md).
 
 ### Pin to a Release
 

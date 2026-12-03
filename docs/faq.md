@@ -14,11 +14,11 @@
 
 ## 4. 能不能跳过批准，直接让它写代码？
 
-协议不允许。未批准的 Team Manifest 会被 `validate_mission.py` 的审批状态校验拒绝，未确认 locale 也不进入实现。只想先看效果，就装到一次性 profile，用完删掉。
+协议不允许。非 `draft` 且审批状态不是 `approved` 的 Team Manifest 会被 `validate_mission.py` 拒绝；`draft` + `pending` 是合法组合，只打 NOTE。未确认 locale 也不进入实现。只想先看效果，就装到一次性 profile，用完删掉。
 
 ## 5. 宿主没有 subagent 怎么办？
 
-按顺序扮演四个角色：Owner-Agent、Review、Delivery、Developer Sub-Agent（`skills/agent-mission-team/SKILL.md`）。这是降级路径，不是假装拉起了一个团队——`SKILL.md` 明确要求不得声称已 spawn。
+按顺序扮演五个角色：Owner-Agent、Steward、Review、Delivery、Developer Sub-Agent（`skills/agent-mission-team/SKILL.md`）。这是降级路径，不是假装拉起了一个团队——`SKILL.md` 明确要求不得声称已 spawn。
 
 ## 6. GitLab 上怎么用？
 
@@ -36,10 +36,11 @@
 
 ```bash
 python3 scripts/check_package.py
+python3 -m unittest discover -s skills/agent-mission-team/scripts -p 'test_*.py'
 npm pack --dry-run
 ```
 
-第一条覆盖包结构、DSH 与 CodeBuddy 元数据、playbook 锚点和打包清单；第二条确认 tarball 名字与内容。两条都通过，才适合提 PR。
+第一条覆盖包结构、DSH 与 CodeBuddy 元数据、playbook 锚点和打包清单；第二条跑 104 个单测；第三条确认 tarball 名字与内容。前两条可用 `npm test` 一并执行；三条都通过才适合提 PR。
 
 ## 10. 版本兼容与升级怎么处理？
 
@@ -55,4 +56,4 @@ Mission 缺一项跨学科窄能力（UI 复核、架构 ADR、DB 迁移方案�
 
 ## 13. 流程管家会不会又多一个 Agent、把流程拖慢？
 
-不会。它是常驻角色，不是额外的并行 worker：只读、只向 Owner-Agent 汇报，不批准、不写代码、不填 DOC-SYNC。只有四个动作：开工前查重（`DEDUP-CHECK`，结论 `new`/`reuse`/`extend`/`merge`/`drop`）、执行期守 WIP 与单一写者、卡点给「继续 / 拆 / 砍 / 合并」的选项、收尾复盘（`FLOW-REVIEW`）。A0 或 Fast Lane 只写一行结论。声明了 steward 的 Mission，没有 `flow.dedup_check` 不能离开 `draft`；不声明 steward 的旧 Manifest 一切照旧。字段与闸门见[规范第 17 节](playbook.html#steward)。
+不会。它是常驻角色，不是额外的并行 worker：只读、只向 Owner-Agent 汇报，不批准、不写代码、不填 DOC-SYNC。只有四个动作：开工前查重（`DEDUP-CHECK`，结论 `new`/`reuse`/`extend`/`merge`/`drop`）、执行期守 WIP 与单一写者、卡点给「继续 / 拆 / 砍 / 合并」的选项、收尾复盘（`FLOW-REVIEW`）。A0 或 Fast Lane 只写一行结论。声明了 steward 的 Mission，没有 `flow.dedup_check` 不能离开 `draft`；文件不存在，或仍是未填 `Verdict:` / `Checked at:` 的空模板，同样会被拒（后者只在离开 `draft` 后检查）。不声明 steward 的旧 Manifest 一切照旧。字段与闸门见[规范第 17 节](playbook.html#steward)。
