@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "mission_id": "ATO-2026-009",
+  "title": "Git 平台团队编排与审计强化 Phase 0/1",
+  "objective": "落实 Issue #1：对象映射、状态机、label/milestone 规范、Issue/Decision/Hire 模板、PR 审计清单与 Decision Brief；不改产品代码。",
+  "status": "closed",
+  "locale": {
+    "user": "zh-CN",
+    "artifacts": "zh-CN",
+    "code_comments": "match-file",
+    "protocol_tokens": "en",
+    "timezone": "Asia/Shanghai",
+    "date_format": "ISO-8601"
+  },
+  "repository": {
+    "provider": "github",
+    "slug": "OOOm/agent-mission-team",
+    "base_ref": "main"
+  },
+  "mission_type": "feature",
+  "risk_level": "low",
+  "autonomy": "A0",
+  "scope": {
+    "allowed_paths": [
+      "skills/agent-mission-team/references/git-workflow.md",
+      ".github/ISSUE_TEMPLATE/mission.yml",
+      ".github/ISSUE_TEMPLATE/task.yml",
+      ".github/ISSUE_TEMPLATE/decision.yml",
+      ".github/ISSUE_TEMPLATE/hire.yml",
+      ".github/PULL_REQUEST_TEMPLATE.md",
+      ".github/labels.yml",
+      "missions/ATO-2026-009/"
+    ],
+    "forbidden_paths": [
+      "skills/agent-mission-team/scripts/",
+      "skills/agent-mission-team/references/mission.schema.json",
+      "bin/",
+      "package.json",
+      "README.md",
+      "docs/"
+    ],
+    "non_goals": [
+      "不实现 API 自动化、digest 或 audit 脚本（Phase 2）",
+      "不创建 Project/Milestone（Phase 0 只定规范）",
+      "不改产品代码或 schema/validator"
+    ]
+  },
+  "team_manifest": {
+    "owner_agent": "ORCH-01",
+    "discovery": "DISC-03",
+    "review": "REV-07",
+    "parent_developer": "DEV-05",
+    "developer_subagents": [],
+    "max_concurrent_agents": 2,
+    "max_recursion_depth": 0,
+    "communication_topology": "owner-agent-hub",
+    "git_bus_required": true,
+    "subagents_report_to": "parent-developer",
+    "branch_policy": "isolated-worktrees"
+  },
+  "approval": {
+    "required": true,
+    "state": "approved",
+    "approved_by": "human-owner"
+  },
+  "quality_gates": {
+    "review_required": true,
+    "ci_required": false,
+    "post_merge_required": true,
+    "commands": [
+      "npm_config_cache=/tmp/ato-npm-cache python3 scripts/check_package.py"
+    ]
+  },
+  "acceptance": [
+    "git-workflow.md 覆盖对象映射、状态机、DoR/DoD、label、milestone、Decision Brief、事件与审计",
+    "mission/task/decision/hire 四个 Issue 模板落地且 YAML 合法",
+    "labels.yml 定义 5 轴标签；PR 模板包含审计清单",
+    "check_package.py 通过，改动不超出允许路径",
+    "Issue #1 收到 Mission 评论并在合并后更新证据/关闭"
+  ],
+  "created_at": "2026-12-02T08:15:46.710240+00:00"
+}

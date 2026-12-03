@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "mission_id": "ATO-2026-014",
+  "title": "v0.6.0 审计 P0 必修：验证器护栏、闸门可机检、安装器与发布工具修复",
+  "objective": "修复 issue #2 的 6 个 P0 必修缺陷（枚举类型崩溃、mission_id 路径穿越、闸门文件不存在也通过、update --force 空操作、CodeBuddy 安装器自毁、schema 与验证器漂移），并让 55 个单测进 CI、npm pack 不再夹带未跟踪文件。",
+  "status": "closed",
+  "locale": {
+    "user": "zh-CN",
+    "artifacts": "zh-CN",
+    "code_comments": "match-file",
+    "protocol_tokens": "en",
+    "timezone": "Asia/Shanghai",
+    "date_format": "ISO-8601"
+  },
+  "repository": {
+    "provider": "github",
+    "slug": "OOOm/agent-mission-team",
+    "base_ref": "main"
+  },
+  "mission_type": "bugfix",
+  "risk_level": "medium",
+  "autonomy": "A1",
+  "scope": {
+    "allowed_paths": [
+      "skills/agent-mission-team/scripts/",
+      "skills/agent-mission-team/references/mission.schema.json",
+      "bin/dsh-agent-mission-team.mjs",
+      "scripts/install_codebuddy.py",
+      "scripts/check_package.py",
+      ".github/workflows/validate.yml",
+      ".npmignore",
+      "package.json",
+      "missions/ATO-2026-014/",
+      "skills/agent-mission-team/references/mission-reference.md",
+      "DELIVERY-PROFILE.md"
+    ],
+    "forbidden_paths": [
+      "docs/",
+      "research/",
+      ".codebuddy-plugin/",
+      "locale/",
+      "icon.svg",
+      "cordis.patch.yml"
+    ],
+    "non_goals": [
+      "不改 missions/ 的 gitignore 策略（可见性=Owner 决策，A3）",
+      "不做 nightly / Release / npm 占名（A3，后续 Mission）",
+      "不做 P2 文档 sweep 内容改写（A0，后续 Mission）"
+    ]
+  },
+  "team_manifest": {
+    "owner_agent": "ORCH-01",
+    "steward": "FLOW-01",
+    "discovery": "DISC-01",
+    "review": "REV-01",
+    "parent_developer": "DEV-01",
+    "developer_subagents": [
+      {
+        "id": "DEV-01-A",
+        "role": "implementer"
+      },
+      {
+        "id": "DEV-01-B",
+        "role": "implementer"
+      }
+    ],
+    "max_concurrent_agents": 3,
+    "max_recursion_depth": 1,
+    "communication_topology": "owner-agent-hub",
+    "git_bus_required": true,
+    "subagents_report_to": "parent-developer",
+    "branch_policy": "single-writer-main-workspace"
+  },
+  "flow": {
+    "dedup_check": "missions/ATO-2026-014/flow/DEDUP-CHECK-001.md",
+    "work_index": "missions/WORK-INDEX.md",
+    "wip": {
+      "ready": 3,
+      "delivery": 2,
+      "review": 2
+    }
+  },
+  "approval": {
+    "required": true,
+    "state": "approved",
+    "approved_by": "human-owner"
+  },
+  "quality_gates": {
+    "review_required": true,
+    "ci_required": true,
+    "post_merge_required": true,
+    "commands": []
+  },
+  "acceptance": [
+    "6 个 P0 的复现命令全部不再复现（P0-1/2/3/4/5/6）",
+    "python3 -m unittest discover -s skills/agent-mission-team/scripts -p 'test_*.py' 在 CI 中执行且全绿（≥71）",
+    "npm pack --dry-run 的文件集是 git ls-files 的子集，且必需文件齐全",
+    "既有 14 个 missions/*/mission.json 在新验证器下仍全部通过"
+  ],
+  "created_at": "2026-12-03T06:41:25.544127+00:00",
+  "assignments": [
+    {
+      "id": "TASK-001",
+      "title": "P0-1 枚举类型守卫：check_enum 替换 7 处裸 not in",
+      "owner": "DEV-01",
+      "skills": []
+    },
+    {
+      "id": "TASK-002",
+      "title": "P0-2 mission_id 字符集/长度 + schema pattern + init 落盘前自检",
+      "owner": "DEV-01",
+      "skills": []
+    },
+    {
+      "id": "TASK-003",
+      "title": "P0-3 闸门文件存在性 + 非 draft 的 DEDUP verdict 校验",
+      "owner": "DEV-01",
+      "skills": []
+    },
+    {
+      "id": "TASK-004",
+      "title": "P0-6 schema_errors 全关键字实现 + 未实现关键字 fail-closed + schema 三处",
+      "owner": "DEV-01",
+      "skills": []
+    },
+    {
+      "id": "TASK-005",
+      "title": "P0-4 bin/dsh-agent-mission-team.mjs 的 update --force 真正切源",
+      "owner": "DEV-01-A",
+      "skills": []
+    },
+    {
+      "id": "TASK-006",
+      "title": "P0-5 install_codebuddy.py 目标预检 + 暂存原子写 + 拒符号链接",
+      "owner": "DEV-01-A",
+      "skills": []
+    },
+    {
+      "id": "TASK-007",
+      "title": "P1-7 单测进 CI 与 npm test",
+      "owner": "DEV-01",
+      "skills": []
+    },
+    {
+      "id": "TASK-008",
+      "title": "P1-8 package.json files 白名单收窄 + check_packed_files 对比 git ls-files",
+      "owner": "DEV-01",
+      "skills": []
+    },
+    {
+      "id": "TASK-009",
+      "title": "DOC-SYNC O1/O2：mission-reference.md 与 DELIVERY-PROFILE.md 的 5 行事实修正",
+      "owner": "DISC-01",
+      "skills": []
+    }
+  ]
+}

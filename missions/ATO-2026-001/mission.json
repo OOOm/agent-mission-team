@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "mission_id": "ATO-2026-001",
+  "title": "Agent Team OS 企划借鉴评估与 MVP 验证方案",
+  "objective": "判断企划书哪些点可落进本仓库：给出「已有 / 可借鉴 / 需新增 / 不建议」映射、MVP 验证方案与风险清单，不改产品代码。",
+  "status": "review",
+  "locale": {
+    "user": "zh-CN",
+    "artifacts": "zh-CN",
+    "code_comments": "match-file",
+    "protocol_tokens": "en",
+    "timezone": "Asia/Shanghai",
+    "date_format": "ISO-8601"
+  },
+  "repository": {
+    "provider": "github",
+    "slug": "OOOm/agent-mission-team",
+    "base_ref": "main"
+  },
+  "mission_type": "research",
+  "risk_level": "low",
+  "autonomy": "A0",
+  "scope": {
+    "allowed_paths": [
+      "docs/",
+      "missions/ATO-2026-001/"
+    ],
+    "forbidden_paths": [
+      "skills/",
+      "agents/",
+      "scripts/",
+      "package.json",
+      ".github/"
+    ],
+    "non_goals": [
+      "不实现并发调度器或 Demo 代码",
+      "不跑基准测试、不承诺具体加速倍数",
+      "不上架、不定价、不改分发形态",
+      "不创建远端 Issue / PR，不引入子 Agent 实现"
+    ]
+  },
+  "team_manifest": {
+    "owner_agent": "ORCH-01",
+    "discovery": "DISC-01",
+    "review": "REV-01",
+    "parent_developer": "DEV-01",
+    "developer_subagents": [],
+    "max_concurrent_agents": 3,
+    "max_recursion_depth": 0,
+    "communication_topology": "owner-agent-hub",
+    "git_bus_required": true,
+    "subagents_report_to": "parent-developer",
+    "branch_policy": "isolated-worktrees"
+  },
+  "approval": {
+    "required": true,
+    "state": "approved",
+    "approved_by": "human-owner"
+  },
+  "quality_gates": {
+    "review_required": true,
+    "ci_required": false,
+    "post_merge_required": false,
+    "commands": [
+      "python3 skills/agent-mission-team/scripts/validate_mission.py missions/ATO-2026-001/mission.json"
+    ]
+  },
+  "acceptance": [
+    "企划要点逐条映射到仓库现状（已有/部分/缺失），附证据路径",
+    "识别不可直接照搬的承诺，并给出验证方法",
+    "给出可执行的 MVP 验证方案（任务选择、对照组、指标口径、worktree 方案）",
+    "文档落盘 docs/ 并通过 validate_mission.py 校验，产品代码零改动"
+  ],
+  "created_at": "2026-12-02T05:37:47.634740+00:00"
+}

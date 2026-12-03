@@ -19,6 +19,7 @@
 - `package.json` 的 `files` 由 `docs/` 整目录收窄为 7 个已跟踪的 `docs/` 文件；新增 docs 文件不再自动入包，需手动加白名单。
 - `npm test` 现在同时跑 `check_package.py` 与 `unittest discover`；CI 增加单测步骤。
 - 以上修复取代 0.6.0 的 `### Known` 条目：闸门不再只校验路径形态，0.6.0 的发布状态也已更新。
+- `missions/` 从 `.gitignore` 移除并纳入版本控制（入库前已脱敏本机绝对路径）；Mission、Decision、Evidence 现在可在干净 clone 中核对，`check_package.py` 的 `check_missions()` 也因此成为 CI 级回归。`missions/` 仍不进 npm 包。
 
 ## [0.6.0] - 2026-12-03
 

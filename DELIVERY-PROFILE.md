@@ -13,8 +13,9 @@
 | 2 | 单次成本 | 一个 `package` job：checkout、Python 3.12、Node 24、`check_package.py`（含 schema 校验、示例/init 冒烟、本地 Missions、打包对差）、`unittest discover`（104 个）、`npm pack --dry-run`；本地约 4–5 秒，CI 墙钟未测 | verified（本地）/ unverified（CI 墙钟） | 本地计时；CI run 时长未记录 |
 | 3 | 必需检查 | `validate`；是否设为 required check 未读分支保护 | unverified | 未读分支保护设置 |
 | 4 | 怎么进主干 | Mission 直接提交本地 `main`（010、011 均如此），push 到远端需 Owner 确认；PR 非强制 | verified | `git log`、`missions/ATO-2026-010/MISSION.md` |
-| 5 | 怎么发布 | annotated tag + GitHub Release；tag `v0.6.0` 与 Release 均已存在（2026-12-03T06:17Z，含 tarball + SHA256SUMS）；profile 实际依赖 `github:OOOm/agent-mission-team#v0.6.0`；npm 未发布；v0.5.1 有 tag 无 Release | verified | `docs/releasing.md`；`gh release list`；`git ls-remote --tags origin`；`/Users/yangzhen/.dsh/profiles/desktop/package.json` |
+| 5 | 怎么发布 | annotated tag + GitHub Release；tag `v0.6.0` 与 Release 均已存在（2026-12-03T06:17Z，含 tarball + SHA256SUMS）；profile 实际依赖 `github:OOOm/agent-mission-team#v0.6.0`；npm 未发布；v0.5.1 有 tag 无 Release | verified | `docs/releasing.md`；`gh release list`；`git ls-remote --tags origin`；`~/.dsh/profiles/desktop/package.json` |
 | 6 | docs 与小改 | `docs/` 不再整目录入包：`package.json` 的 `files` 列 7 个已跟踪的 docs 文件，**新增 docs 文件默认不入包**（需手动加白名单，`check_package.py` 不会报错）；无 `paths` 过滤，docs-only 也跑全量 | verified | `package.json` 的 `files`；`git ls-files docs`；`validate.yml` |
+| 7 | Mission 记录 | `missions/` 已纳入版本控制（入库前脱敏本机路径），`git ls-files missions` 非空；`check_missions()` 因此在 CI 里真正执行 | verified | `.gitignore`、`git ls-files missions`、`scripts/check_package.py` 的 `check_missions()` |
 
 ## 由画像推出的批量计划
 

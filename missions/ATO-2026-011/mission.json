@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "mission_id": "ATO-2026-011",
+  "title": "评审请求一次到位：CI 次数纳入流程守卫",
+  "objective": "把「PR 开得太早、每修一个 finding 就 push、CI 跑 5 次」的流程缺陷写进协议：分支攒修复、MR/PR 只开一次、合并后不补小修、昂贵流水线按路径拆 job，CI 次数进入 FLOW-REVIEW。",
+  "status": "closed",
+  "locale": {
+    "user": "zh-CN",
+    "artifacts": "zh-CN",
+    "code_comments": "match-file",
+    "protocol_tokens": "en",
+    "timezone": "Asia/Shanghai",
+    "date_format": "ISO-8601"
+  },
+  "repository": {
+    "provider": "github",
+    "slug": "OOOm/agent-mission-team",
+    "base_ref": "main"
+  },
+  "mission_type": "refactor",
+  "risk_level": "low",
+  "autonomy": "A0",
+  "scope": {
+    "allowed_paths": [
+      "skills/agent-mission-team/SKILL.md",
+      "skills/agent-mission-team/references/git-workflow.md",
+      "skills/agent-mission-team/references/operating-model.md",
+      "skills/agent-mission-team/references/agent-prompts.md",
+      "skills/agent-mission-team/assets/templates/FLOW_REVIEW.md",
+      "agents/mission-steward.md",
+      "README.md",
+      "README.en.md",
+      "docs/playbook.html",
+      "CHANGELOG.md",
+      "missions/ATO-2026-011/"
+    ],
+    "forbidden_paths": [
+      "bin/",
+      "cordis.patch.yml",
+      "paths.cjs",
+      "icon.svg",
+      ".github/",
+      "research/",
+      "docs/intro.html",
+      "package.json",
+      "locale/",
+      ".codebuddy-plugin/",
+      "skills/agent-mission-team/scripts/",
+      "skills/agent-mission-team/references/mission.schema.json"
+    ],
+    "non_goals": [
+      "不改 CI workflow（本仓库 check_package 约 2 秒，路径感知收益接近 0；规则写成通用条款）",
+      "不改 schema/validator、不加字段、不加新模板",
+      "不重跑历史 Mission 的 FLOW-REVIEW 去补 CI 次数（旧记录不回填）",
+      "不发布、不 push（等 Owner 单独确认）"
+    ]
+  },
+  "team_manifest": {
+    "owner_agent": "ORCH-01",
+    "steward": "FLOW-01",
+    "discovery": "DISC-01",
+    "review": "REV-01",
+    "parent_developer": "DEV-01",
+    "developer_subagents": [],
+    "max_concurrent_agents": 2,
+    "max_recursion_depth": 0,
+    "communication_topology": "owner-agent-hub",
+    "git_bus_required": true,
+    "subagents_report_to": "parent-developer",
+    "branch_policy": "single-writer-main-workspace"
+  },
+  "flow": {
+    "dedup_check": "missions/ATO-2026-011/flow/DEDUP-CHECK-001.md",
+    "work_index": "missions/WORK-INDEX.md",
+    "wip": {
+      "ready": 1,
+      "delivery": 1,
+      "review": 1
+    }
+  },
+  "approval": {
+    "required": true,
+    "state": "approved",
+    "approved_by": "human-owner"
+  },
+  "quality_gates": {
+    "review_required": true,
+    "ci_required": true,
+    "post_merge_required": false,
+    "commands": [
+      "npm_config_cache=/tmp/ato-npm-cache python3 scripts/check_package.py",
+      "python3 skills/agent-mission-team/scripts/test_validate_mission.py"
+    ]
+  },
+  "acceptance": [
+    "git-workflow 新增 Batching and CI budget，含 concurrency 只取消不阻止、分支攒修复、PR 只开一次、合并后不补小修、按路径拆 job",
+    "Steward 提示词、agent 文件、operating-model、SKILL、README(.en) 与 playbook §17.5 表述一致",
+    "FLOW_REVIEW 模板新增 CI runs (MR/PR / main)，规则写明目标每阶段 1 次",
+    "check_package 与单测通过；未改 CI workflow、schema、validator"
+  ],
+  "created_at": "2026-12-03T06:35:00+00:00"
+}

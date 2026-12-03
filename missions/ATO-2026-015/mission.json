@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "mission_id": "ATO-2026-015",
+  "title": "文档/协议一致性 sweep：让已发布陈述追上 0.6.0 后的代码",
+  "objective": "修掉文档中与代码不符的陈述：ATO-2026-014 造成的 15 处失真，加 issue #2 的 12 条 P2 文档/协议矛盾；不改任何运行时行为。",
+  "status": "closed",
+  "locale": {
+    "user": "zh-CN",
+    "artifacts": "zh-CN",
+    "code_comments": "match-file",
+    "protocol_tokens": "en",
+    "timezone": "Asia/Shanghai",
+    "date_format": "ISO-8601"
+  },
+  "repository": {
+    "provider": "github",
+    "slug": "OOOm/agent-mission-team",
+    "base_ref": "main"
+  },
+  "mission_type": "refactor",
+  "risk_level": "low",
+  "autonomy": "A0",
+  "scope": {
+    "allowed_paths": [
+      "README.md",
+      "README.en.md",
+      "CHANGELOG.md",
+      "CONTRIBUTING.md",
+      "DELIVERY-PROFILE.md",
+      "docs/",
+      "agents/",
+      "skills/agent-mission-team/SKILL.md",
+      "skills/agent-mission-team/references/",
+      ".github/",
+      "scripts/install_codebuddy.py",
+      "missions/ATO-2026-015/"
+    ],
+    "forbidden_paths": [
+      "skills/agent-mission-team/scripts/",
+      "bin/",
+      "package.json",
+      "scripts/check_package.py",
+      "cordis.patch.yml",
+      "locale/",
+      "icon.svg"
+    ],
+    "non_goals": [
+      "不改任何运行时行为：validator、check_package、CLI、安装器的逻辑零改动",
+      "不处理 issue #2 的 P1-9/P1-10..13（可见性、nightly、Release、供应链）",
+      "不改 version、不发版"
+    ]
+  },
+  "team_manifest": {
+    "owner_agent": "ORCH-01",
+    "steward": "FLOW-01",
+    "discovery": "DISC-01",
+    "review": "REV-01",
+    "parent_developer": "DEV-01",
+    "developer_subagents": [
+      {
+        "id": "DEV-01-A",
+        "role": "implementer"
+      }
+    ],
+    "max_concurrent_agents": 2,
+    "max_recursion_depth": 0,
+    "communication_topology": "owner-agent-hub",
+    "git_bus_required": true,
+    "subagents_report_to": "parent-developer",
+    "branch_policy": "single-writer-main-workspace"
+  },
+  "flow": {
+    "dedup_check": "missions/ATO-2026-015/flow/DEDUP-CHECK-001.md",
+    "work_index": "missions/WORK-INDEX.md",
+    "wip": {
+      "ready": 3,
+      "delivery": 2,
+      "review": 2
+    }
+  },
+  "approval": {
+    "required": true,
+    "state": "approved",
+    "approved_by": "human-owner"
+  },
+  "quality_gates": {
+    "review_required": true,
+    "ci_required": true,
+    "post_merge_required": true,
+    "commands": []
+  },
+  "acceptance": [
+    "ATO-2026-014 的 15 处失真全部修正，或明确记录为「有意保留 + 理由」",
+    "issue #2 的 12 条 P2 逐条标注 已修 / 不修+理由",
+    "npm test 全绿（check_package 的 docs 锚点、README tarball 名、5 个 agent 断言不被打破）",
+    "全仓 grep 不再出现与本 issue 相关的反事实陈述"
+  ],
+  "created_at": "2026-12-03T07:40:07.154312+00:00",
+  "assignments": [
+    {
+      "id": "TASK-001",
+      "title": "A 组：playbook.html 与 references/SKILL.md 的协议陈述修正（A1-A16）",
+      "owner": "DEV-01",
+      "skills": []
+    },
+    {
+      "id": "TASK-002",
+      "title": "B 组：README/CHANGELOG/CONTRIBUTING/docs md/模板/安装器文案（B1-B22）",
+      "owner": "DEV-01-A",
+      "skills": []
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "mission_id": "ATO-2026-012",
+  "title": "交付回路画像：动手前先读清触发、成本与门禁",
+  "objective": "把「预检只问有没有 CI」补成「先读交付回路画像」：6 个事实（触发 / 单次成本 / 必需检查 / 怎么进主干 / 怎么发布 / docs 是否走全量）记录在仓库根 DELIVERY-PROFILE.md，Steward 在 Intake 先读、缺失即补、未知标 unverified。",
+  "status": "closed",
+  "locale": {
+    "user": "zh-CN",
+    "artifacts": "zh-CN",
+    "code_comments": "match-file",
+    "protocol_tokens": "en",
+    "timezone": "Asia/Shanghai",
+    "date_format": "ISO-8601"
+  },
+  "repository": {
+    "provider": "github",
+    "slug": "OOOm/agent-mission-team",
+    "base_ref": "main"
+  },
+  "mission_type": "refactor",
+  "risk_level": "low",
+  "autonomy": "A0",
+  "scope": {
+    "allowed_paths": [
+      "skills/agent-mission-team/SKILL.md",
+      "skills/agent-mission-team/references/delivery-loop.md",
+      "skills/agent-mission-team/references/operating-model.md",
+      "skills/agent-mission-team/references/agent-prompts.md",
+      "skills/agent-mission-team/assets/templates/DELIVERY_PROFILE.md",
+      "skills/agent-mission-team/assets/templates/FLOW_REVIEW.md",
+      "agents/mission-steward.md",
+      "README.md",
+      "README.en.md",
+      "CONTRIBUTING.md",
+      "docs/playbook.html",
+      "CHANGELOG.md",
+      "DELIVERY-PROFILE.md",
+      "missions/ATO-2026-012/"
+    ],
+    "forbidden_paths": [
+      "bin/",
+      "cordis.patch.yml",
+      "paths.cjs",
+      "icon.svg",
+      ".github/",
+      "research/",
+      "docs/intro.html",
+      "package.json",
+      "locale/",
+      ".codebuddy-plugin/",
+      "skills/agent-mission-team/scripts/",
+      "skills/agent-mission-team/references/mission.schema.json"
+    ],
+    "non_goals": [
+      "不把画像写进 manifest（它是仓库状态，不是 Mission 状态）",
+      "不改 schema/validator/init，不加 machine 校验（触发条件静态可读，但解析 YAML 不划算）",
+      "不改本仓库 CI 触发条件（单独一项，等 Owner 决定）",
+      "不补历史 Mission 的画像或 CI 次数"
+    ]
+  },
+  "team_manifest": {
+    "owner_agent": "ORCH-01",
+    "steward": "FLOW-01",
+    "discovery": "DISC-01",
+    "review": "REV-01",
+    "parent_developer": "DEV-01",
+    "developer_subagents": [],
+    "max_concurrent_agents": 2,
+    "max_recursion_depth": 0,
+    "communication_topology": "owner-agent-hub",
+    "git_bus_required": true,
+    "subagents_report_to": "parent-developer",
+    "branch_policy": "single-writer-main-workspace"
+  },
+  "flow": {
+    "dedup_check": "missions/ATO-2026-012/flow/DEDUP-CHECK-001.md",
+    "work_index": "missions/WORK-INDEX.md",
+    "wip": {
+      "ready": 1,
+      "delivery": 1,
+      "review": 1
+    }
+  },
+  "approval": {
+    "required": true,
+    "state": "approved",
+    "approved_by": "human-owner"
+  },
+  "quality_gates": {
+    "review_required": true,
+    "ci_required": true,
+    "post_merge_required": false,
+    "commands": [
+      "npm_config_cache=/tmp/ato-npm-cache python3 scripts/check_package.py",
+      "python3 skills/agent-mission-team/scripts/test_validate_mission.py"
+    ]
+  },
+  "acceptance": [
+    "新增 references/delivery-loop.md：6 个事实、读法、写入位置、失效条件、失败模式",
+    "新增 DELIVERY_PROFILE.md 模板，含 status（verified/unverified）与证据列",
+    "SKILL 预检第 1 条、workflow 第 1 步、operating-model、Steward 提示词、agent 文件、FLOW_REVIEW（expected/actual）接线",
+    "playbook §17.6、README(.en)、CONTRIBUTING、CHANGELOG 同步；仓库根 DELIVERY-PROFILE.md 作为 dogfood",
+    "check_package 与单测通过；未改 schema/validator/CI workflow"
+  ],
+  "created_at": "2026-12-03T06:45:00+00:00"
+}

@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "mission_id": "ATO-2026-003",
+  "title": "3 任务串行 vs 并行基准",
+  "objective": "在一次性仓库中执行 3 个独立任务的串行与并行对照实验，产出 5 轮有效数据、中位加速比与方法说明；不改产品代码。",
+  "status": "closed",
+  "locale": {
+    "user": "zh-CN",
+    "artifacts": "zh-CN",
+    "code_comments": "match-file",
+    "protocol_tokens": "en",
+    "timezone": "Asia/Shanghai",
+    "date_format": "ISO-8601"
+  },
+  "repository": {
+    "provider": "github",
+    "slug": "OOOm/agent-mission-team",
+    "base_ref": "main"
+  },
+  "mission_type": "research",
+  "risk_level": "low",
+  "autonomy": "A0",
+  "scope": {
+    "allowed_paths": [
+      ".bench/",
+      "missions/ATO-2026-003/"
+    ],
+    "forbidden_paths": [
+      "skills/",
+      "docs/",
+      "bin/",
+      "package.json",
+      "README.md",
+      ".github/"
+    ],
+    "non_goals": [
+      "不改本仓库产品代码或文档",
+      "不对外承诺 45s 或固定加速倍数",
+      "不测试主强+子快的模型分层（本环境只有 deepseek-flash）",
+      "不 push 基准产物到远端"
+    ]
+  },
+  "team_manifest": {
+    "owner_agent": "ORCH-01",
+    "discovery": "DISC-01",
+    "review": "REV-04",
+    "parent_developer": "DEV-03",
+    "developer_subagents": [],
+    "max_concurrent_agents": 4,
+    "max_recursion_depth": 0,
+    "communication_topology": "owner-agent-hub",
+    "git_bus_required": true,
+    "subagents_report_to": "parent-developer",
+    "branch_policy": "isolated-worktrees"
+  },
+  "approval": {
+    "required": true,
+    "state": "approved",
+    "approved_by": "human-owner"
+  },
+  "quality_gates": {
+    "review_required": true,
+    "ci_required": false,
+    "post_merge_required": false,
+    "commands": [
+      "python3 -m unittest discover -s .bench/ato-bench/tests"
+    ]
+  },
+  "acceptance": [
+    "5 轮正式数据（另有 1 轮预热丢弃），每轮 A/B 交替",
+    "每轮 3 个任务全部正确，测试通过；错误轮次不计入中位数",
+    "产出原始 CSV 与报告，注明模型、effort、环境与局限",
+    "本仓库 git diff 为空（.bench/ 不入库）"
+  ],
+  "created_at": "2026-12-02T06:07:48.444026+00:00"
+}

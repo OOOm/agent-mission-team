@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "mission_id": "ATO-2026-010",
+  "title": "常驻流程管家（Flow Steward）：去重与流程优化角色",
+  "objective": "给 Mission Team 增加常驻角色 Flow Steward（FLOW-01）：Intake 做去重普查，执行中守 WIP 与单一写者，卡点给继续/拆/砍/并的选项，收尾做流程复盘并沉淀复用清单，减少重复劳动与返工；角色不写代码、不批准设计、不合并。",
+  "status": "closed",
+  "locale": {
+    "user": "zh-CN",
+    "artifacts": "zh-CN",
+    "code_comments": "match-file",
+    "protocol_tokens": "en",
+    "timezone": "Asia/Shanghai",
+    "date_format": "ISO-8601"
+  },
+  "repository": {
+    "provider": "github",
+    "slug": "OOOm/agent-mission-team",
+    "base_ref": "main"
+  },
+  "mission_type": "feature",
+  "risk_level": "low",
+  "autonomy": "A1",
+  "scope": {
+    "allowed_paths": [
+      "skills/agent-mission-team/SKILL.md",
+      "skills/agent-mission-team/references/agent-prompts.md",
+      "skills/agent-mission-team/references/operating-model.md",
+      "skills/agent-mission-team/references/mission-reference.md",
+      "skills/agent-mission-team/references/mission.schema.json",
+      "skills/agent-mission-team/references/git-workflow.md",
+      "skills/agent-mission-team/scripts/init_mission.py",
+      "skills/agent-mission-team/scripts/validate_mission.py",
+      "skills/agent-mission-team/scripts/test_validate_mission.py",
+      "skills/agent-mission-team/assets/templates/",
+      "skills/agent-mission-team/assets/examples/minimal-mission.json",
+      "agents/",
+      "scripts/check_package.py",
+      "README.md",
+      "README.en.md",
+      "CONTRIBUTING.md",
+      "CHANGELOG.md",
+      "package.json",
+      ".codebuddy-plugin/",
+      "docs/playbook.html",
+      "docs/faq.md",
+      "docs/quickstart.md",
+      "docs/index.html",
+      "docs/releasing.md",
+      "locale/",
+      "missions/ATO-2026-010/"
+    ],
+    "forbidden_paths": [
+      "bin/",
+      "cordis.patch.yml",
+      "paths.cjs",
+      "icon.svg",
+      ".github/",
+      "research/",
+      "docs/intro.html",
+      "missions/ATO-2026-001/",
+      "missions/ATO-2026-002/",
+      "missions/ATO-2026-003/",
+      "missions/ATO-2026-004/",
+      "missions/ATO-2026-005/",
+      "missions/ATO-2026-006/",
+      "missions/ATO-2026-007/",
+      "missions/ATO-2026-008/",
+      "missions/ATO-2026-009/"
+    ],
+    "non_goals": [
+      "不加运行时调度器、不自动建 worktree、不自动合并",
+      "不让流程管家成为第 4 条工作线、审批人或签署人",
+      "不做跨仓库去重；只在本仓库 Mission 工件、Decision 与 Git 历史内查重",
+      "不引入工时统计或虚假时间指标",
+      "不给 A0/Fast Lane 增加第二道填表",
+      "不改 ATO-2026-001..009 历史记录，不回填老 manifest",
+      "不 push、不打 tag、不发布 npm（等 Owner 单独确认）"
+    ]
+  },
+  "team_manifest": {
+    "owner_agent": "ORCH-01",
+    "steward": "FLOW-01",
+    "discovery": "DISC-01",
+    "review": "REV-01",
+    "parent_developer": "DEV-01",
+    "developer_subagents": [],
+    "max_concurrent_agents": 3,
+    "max_recursion_depth": 0,
+    "communication_topology": "owner-agent-hub",
+    "git_bus_required": true,
+    "subagents_report_to": "parent-developer",
+    "branch_policy": "single-writer-main-workspace"
+  },
+  "flow": {
+    "dedup_check": "missions/ATO-2026-010/flow/DEDUP-CHECK-001.md",
+    "work_index": "missions/WORK-INDEX.md",
+    "wip": {
+      "ready": 3,
+      "delivery": 2,
+      "review": 2
+    }
+  },
+  "assignments": [
+    {
+      "id": "TASK-001",
+      "title": "落地 Flow Steward：schema/validator/单测/init/模板/协议/agent/文档/版本",
+      "owner": "DEV-01",
+      "skills": [
+        {
+          "path": "skills/agent-mission-team",
+          "mode": "read",
+          "reason": "只读现有协议、模板与脚本，按 Packet 增量修改；不读取仓库外内容"
+        }
+      ]
+    }
+  ],
+  "approval": {
+    "required": true,
+    "state": "approved",
+    "approved_by": "human-owner"
+  },
+  "quality_gates": {
+    "review_required": true,
+    "ci_required": true,
+    "post_merge_required": true,
+    "commands": [
+      "npm_config_cache=/tmp/ato-npm-cache python3 scripts/check_package.py",
+      "python3 skills/agent-mission-team/scripts/test_validate_mission.py",
+      "python3 skills/agent-mission-team/scripts/validate_mission.py missions/ATO-2026-010/mission.json"
+    ]
+  },
+  "acceptance": [
+    "SKILL/operating-model/agent-prompts/mission-reference 定义了 Flow Steward 的定位、权限边界与汇报线，并与 hire、Sub-Agent 明确区分",
+    "manifest 支持 team_manifest.steward 与 flow（dedup_check/work_index/wip）；schema 与 validator 一致，新增单测通过",
+    "闸门有效：声明 steward 且已批准但没有 flow.dedup_check 的 Mission 校验失败；旧 manifest 仍有效",
+    "init_mission.py 默认生成 steward/flow 与 flow/DEDUP-CHECK-001.md、flow/FLOW-REVIEW-001.md",
+    "CodeBuddy 出现第 5 个 agent mission-steward.md，check_package 关闭集合与全部「4 个」表述同步为 5",
+    "playbook §17、README 四条硬约束、FAQ Q13、locale、CHANGELOG 同步；锚点无死链",
+    "本 Mission 自证：DEDUP-CHECK-001、FLOW-REVIEW-001、DOC-SYNC-001 各一份",
+    "check_package、单测、npm pack 通过；forbidden 路径零改动"
+  ],
+  "created_at": "2026-12-03T04:20:00+00:00"
+}

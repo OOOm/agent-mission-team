@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "mission_id": "ATO-2026-004",
+  "title": "文档产品化：让首屏讲清价值",
+  "objective": "把仓库文档从安装说明书升级为产品落地页：首屏讲清定位与价值、5 分钟可验证上手、三种分发形态可选、内部分析文档归位，并按批准范围启用 GitHub Pages 产品首页；所有对外主张必须能指回仓库证据。",
+  "status": "closed",
+  "locale": {
+    "user": "zh-CN",
+    "artifacts": "zh-CN",
+    "code_comments": "match-file",
+    "protocol_tokens": "en",
+    "timezone": "Asia/Shanghai",
+    "date_format": "ISO-8601"
+  },
+  "repository": {
+    "provider": "github",
+    "slug": "OOOm/agent-mission-team",
+    "base_ref": "main"
+  },
+  "mission_type": "feature",
+  "risk_level": "low",
+  "autonomy": "A0",
+  "scope": {
+    "allowed_paths": [
+      "README.md",
+      "README.en.md",
+      "docs/",
+      "locale/",
+      "CONTRIBUTING.md",
+      "SECURITY.md",
+      "CHANGELOG.md",
+      "research/",
+      "missions/ATO-2026-004/evidence/"
+    ],
+    "forbidden_paths": [
+      "skills/",
+      "agents/",
+      "bin/",
+      "scripts/",
+      "package.json",
+      "cordis.patch.yml",
+      "paths.cjs",
+      ".codebuddy-plugin/",
+      ".github/",
+      "missions/ATO-2026-001/",
+      "missions/ATO-2026-002/",
+      "missions/ATO-2026-003/",
+      "missions/ATO-2026-004/mission.json",
+      "missions/ATO-2026-004/MISSION.md",
+      "missions/ATO-2026-004/TEAM_CHARTER.md",
+      "missions/ATO-2026-004/DOCS-BRIEF.md",
+      "missions/ATO-2026-004/decisions/",
+      "missions/ATO-2026-004/reviews/"
+    ],
+    "non_goals": [
+      "不改 SKILL.md 协议语义、validator、init 脚本与 bin/ 入口",
+      "不新增运行时、CLI 或调度器",
+      "不做定价、商业化或竞品品牌叙事",
+      "不伪造截图、用例数据或未验证的速度倍数",
+      "不创建远程 Issue；不改版本号"
+    ]
+  },
+  "team_manifest": {
+    "owner_agent": "ORCH-01",
+    "discovery": "DISC-01",
+    "review": "REV-01",
+    "parent_developer": "DEV-01",
+    "developer_subagents": [
+      {
+        "id": "DEV-01-SUB-1",
+        "role": "DEV-01-A"
+      }
+    ],
+    "max_concurrent_agents": 3,
+    "max_recursion_depth": 1,
+    "communication_topology": "owner-agent-hub",
+    "git_bus_required": true,
+    "subagents_report_to": "parent-developer",
+    "branch_policy": "mission-branch-single-writer"
+  },
+  "approval": {
+    "required": true,
+    "state": "approved",
+    "approved_by": "human-owner"
+  },
+  "quality_gates": {
+    "review_required": true,
+    "ci_required": false,
+    "post_merge_required": true,
+    "commands": [
+      "python3 scripts/check_package.py",
+      "npm pack --dry-run"
+    ]
+  },
+  "acceptance": [
+    "python3 scripts/check_package.py 通过，npm pack --dry-run 文件清单符合白名单（research/ 与 missions/ 不入包）",
+    "README 首屏不滚动即可看到一句话定位、三条价值、安装命令与可视化入口",
+    "每条对外主张在 Review 证据表中能指回仓库文件或命令输出",
+    "术语一致：Mission / Owner-Agent / Team Manifest 保持英文；中英文安装命令与 0.4.0 版本号一致",
+    "push 后由人类 Owner 批准启用 GitHub Pages（main:/docs），并验证 docs/index.html 与 docs/playbook.html 在线可访问"
+  ],
+  "created_at": "2026-12-02T06:13:23.113154+00:00",
+  "assignments": [
+    {
+      "id": "TASK-001",
+      "title": "中文文档 + 英文 README：README、docs 站点、playbook 修正、locale、CONTRIBUTING/SECURITY、CHANGELOG、research 归位、README.en.md",
+      "owner": "DEV-01",
+      "skills": [
+        {
+          "path": "skills/agent-mission-team",
+          "mode": "read",
+          "reason": "只读协议口径、模板与校验规则，确保文案与 SKILL/operating-model 一致；不改该目录"
+        }
+      ]
+    },
+    {
+      "id": "TASK-002",
+      "title": "架构图 SVG 资产（docs/assets/architecture.svg）",
+      "owner": "DEV-01-SUB-1",
+      "skills": [
+        {
+          "path": "skills/agent-mission-team",
+          "mode": "read",
+          "reason": "只读协议术语与角色定义，用于英文翻译与架构图标注；不改该目录"
+        }
+      ]
+    }
+  ]
+}

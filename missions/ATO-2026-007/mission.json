@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "mission_id": "ATO-2026-007",
+  "title": "DOC-SYNC：合并前文档同步闸门",
+  "objective": "在 Integrate 阶段、合并到 main 之前加入 DOC-SYNC 闸门：产品经理（Discovery 工作线）与开发者（Parent Developer）基于代码 diff 共同产出文档影响矩阵、更新所有相关文档并留证据，Review 独立反查漏项，Owner-Agent 未记录 DOC-SYNC 不放行合并。",
+  "status": "approved",
+  "locale": {
+    "user": "zh-CN",
+    "artifacts": "zh-CN",
+    "code_comments": "match-file",
+    "protocol_tokens": "en",
+    "timezone": "Asia/Shanghai",
+    "date_format": "ISO-8601"
+  },
+  "repository": {
+    "provider": "github",
+    "slug": "OOOm/agent-mission-team",
+    "base_ref": "main"
+  },
+  "mission_type": "feature",
+  "risk_level": "low",
+  "autonomy": "A1",
+  "scope": {
+    "allowed_paths": [
+      "skills/agent-mission-team/SKILL.md",
+      "skills/agent-mission-team/references/doc-sync.md",
+      "skills/agent-mission-team/references/agent-prompts.md",
+      "skills/agent-mission-team/references/git-workflow.md",
+      "skills/agent-mission-team/references/operating-model.md",
+      "skills/agent-mission-team/references/mission-reference.md",
+      "skills/agent-mission-team/assets/templates/DOC_SYNC.md",
+      "skills/agent-mission-team/assets/templates/VERIFY_PLAN.md",
+      "skills/agent-mission-team/assets/templates/EVIDENCE.md",
+      "skills/agent-mission-team/assets/templates/TEAM_CHARTER.md",
+      "agents/",
+      "docs/playbook.html",
+      "docs/faq.md",
+      "README.md",
+      "README.en.md",
+      "CONTRIBUTING.md",
+      "CHANGELOG.md",
+      "missions/ATO-2026-007/"
+    ],
+    "forbidden_paths": [
+      "bin/",
+      "package.json",
+      "cordis.patch.yml",
+      "paths.cjs",
+      ".codebuddy-plugin/",
+      ".github/",
+      "locale/",
+      "icon.svg",
+      "scripts/check_package.py",
+      "skills/agent-mission-team/scripts/",
+      "skills/agent-mission-team/references/mission.schema.json",
+      "missions/ATO-2026-001/",
+      "missions/ATO-2026-002/",
+      "missions/ATO-2026-003/",
+      "missions/ATO-2026-004/",
+      "missions/ATO-2026-005/",
+      "missions/ATO-2026-006/"
+    ],
+    "non_goals": [
+      "不新增运行时、脚本或 CI 检查；闸门靠协议与 Review 复核",
+      "不改 manifest schema、validator、测试（ATO-2026-005 刚改过）",
+      "不新增 Team Manifest 角色字段；产品经理由 Discovery 工作线承担",
+      "不为文档同步设置固定时长或虚假效率指标",
+      "不改版本号、不创建远程 Issue"
+    ]
+  },
+  "team_manifest": {
+    "owner_agent": "ORCH-01",
+    "discovery": "DISC-01",
+    "review": "REV-01",
+    "parent_developer": "DEV-01",
+    "developer_subagents": [],
+    "max_concurrent_agents": 3,
+    "max_recursion_depth": 0,
+    "communication_topology": "owner-agent-hub",
+    "git_bus_required": true,
+    "subagents_report_to": "parent-developer",
+    "branch_policy": "mission-branch-single-writer"
+  },
+  "approval": {
+    "required": true,
+    "state": "approved",
+    "approved_by": "human-owner"
+  },
+  "quality_gates": {
+    "review_required": true,
+    "ci_required": false,
+    "post_merge_required": true,
+    "commands": [
+      "npm_config_cache=/tmp/ato-npm-cache python3 scripts/check_package.py"
+    ]
+  },
+  "acceptance": [
+    "DOC-SYNC 在 SKILL.md workflow/边界、operating-model、git-workflow、agent-prompts、agents/*.md、playbook 第 15 节、README(.en)、CONTRIBUTING、CHANGELOG 中一致出现",
+    "新增 references/doc-sync.md 与 assets/templates/DOC_SYNC.md，矩阵覆盖 README/README.en/docs/locale/CHANGELOG/CONTRIBUTING/SECURITY/playbook/SKILL/references/templates/agents/examples/打包与版本",
+    "本 Mission 自己用 DOC-SYNC 记录一次（dogfood），矩阵中每行有更新链接或「不改理由」",
+    "check_package.py 通过、npm pack 正常、playbook 锚点无死链、README 中英一致",
+    "与 0be8ce4（hiring 协议）兼容：新增内容不覆盖 hiring 段落，SKILL/workflow 顺序自洽"
+  ],
+  "created_at": "2026-12-02T06:56:48.993892+00:00",
+  "assignments": [
+    {
+      "id": "TASK-001",
+      "title": "DOC-SYNC 协议落点：SKILL/operating-model/git-workflow/agent-prompts/agents/templates/playbook/README/CONTRIBUTING/CHANGELOG/FAQ",
+      "owner": "DEV-01",
+      "skills": [
+        {
+          "path": "skills/agent-mission-team",
+          "mode": "read",
+          "reason": "只读协议现状与模板风格，确保新增闸门与 0be8ce4 的 hiring 协议兼容"
+        }
+      ]
+    }
+  ]
+}

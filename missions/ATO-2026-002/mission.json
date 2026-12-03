@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "mission_id": "ATO-2026-002",
+  "title": "Mission Manifest 的 Skill 清单协议",
+  "objective": "为 Mission Manifest 增加可选 assignments 字段，记录子任务的 Skill、读写模式与理由；实现 validator 校验、示例、文档与单元测试。",
+  "status": "closed",
+  "locale": {
+    "user": "zh-CN",
+    "artifacts": "zh-CN",
+    "code_comments": "match-file",
+    "protocol_tokens": "en",
+    "timezone": "Asia/Shanghai",
+    "date_format": "ISO-8601"
+  },
+  "repository": {
+    "provider": "github",
+    "slug": "OOOm/agent-mission-team",
+    "base_ref": "main"
+  },
+  "mission_type": "feature",
+  "risk_level": "low",
+  "autonomy": "A1",
+  "scope": {
+    "allowed_paths": [
+      "skills/agent-mission-team/references/mission.schema.json",
+      "skills/agent-mission-team/scripts/validate_mission.py",
+      "skills/agent-mission-team/assets/examples/minimal-mission.json",
+      "skills/agent-mission-team/references/mission-reference.md",
+      "skills/agent-mission-team/SKILL.md",
+      "skills/agent-mission-team/assets/templates/ASSIGNMENT.md",
+      "skills/agent-mission-team/scripts/test_validate_mission.py",
+      "missions/ATO-2026-002/"
+    ],
+    "forbidden_paths": [
+      "bin/",
+      "package.json",
+      "README.md",
+      "scripts/check_package.py",
+      ".github/",
+      "docs/"
+    ],
+    "non_goals": [
+      "不实现调度器、worktree 自动化或终端 UI",
+      "不检查 Skill 文件是否真实存在",
+      "不改 bin/、package.json、README.md、check_package.py"
+    ]
+  },
+  "team_manifest": {
+    "owner_agent": "ORCH-01",
+    "discovery": "DISC-01",
+    "review": "REV-02",
+    "parent_developer": "DEV-02",
+    "developer_subagents": [],
+    "max_concurrent_agents": 2,
+    "max_recursion_depth": 0,
+    "communication_topology": "owner-agent-hub",
+    "git_bus_required": true,
+    "subagents_report_to": "parent-developer",
+    "branch_policy": "isolated-worktrees"
+  },
+  "approval": {
+    "required": true,
+    "state": "approved",
+    "approved_by": "human-owner"
+  },
+  "quality_gates": {
+    "review_required": true,
+    "ci_required": false,
+    "post_merge_required": true,
+    "commands": [
+      "python3 -m unittest discover -s skills/agent-mission-team/scripts -p 'test_*.py'",
+      "python3 skills/agent-mission-team/scripts/validate_mission.py skills/agent-mission-team/assets/examples/minimal-mission.json",
+      "npm_config_cache=/tmp/ato-npm-cache python3 scripts/check_package.py"
+    ]
+  },
+  "acceptance": [
+    "assignments 为可选字段，不带该字段的旧 Manifest 仍然通过",
+    "9 条校验规则生效，8 个负向用例全部返回 ERROR 且含字段路径",
+    "minimal-mission.json 含 2 个任务示例并通过校验",
+    "SKILL.md、mission-reference.md、ASSIGNMENT.md 三处描述一致",
+    "unittest 与 check_package.py 全绿，改动不超出允许的 7 个文件"
+  ],
+  "created_at": "2026-12-02T05:49:01.243163+00:00"
+}

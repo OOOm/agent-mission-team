@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "mission_id": "ATO-2026-013",
+  "title": "收窄 validate 触发：push 仅 main",
+  "objective": "把 validate.yml 的 push 触发收窄到 main，避免 PR 分支 push 同时触发 push 与 pull_request 两次 run；同步更新 DELIVERY-PROFILE 的触发事实与批量计划。",
+  "status": "closed",
+  "locale": {
+    "user": "zh-CN",
+    "artifacts": "zh-CN",
+    "code_comments": "match-file",
+    "protocol_tokens": "en",
+    "timezone": "Asia/Shanghai",
+    "date_format": "ISO-8601"
+  },
+  "repository": {
+    "provider": "github",
+    "slug": "OOOm/agent-mission-team",
+    "base_ref": "main"
+  },
+  "mission_type": "bugfix",
+  "risk_level": "low",
+  "autonomy": "A1",
+  "scope": {
+    "allowed_paths": [
+      ".github/workflows/validate.yml",
+      "DELIVERY-PROFILE.md",
+      "missions/ATO-2026-013/"
+    ],
+    "forbidden_paths": [
+      "bin/",
+      "cordis.patch.yml",
+      "paths.cjs",
+      "icon.svg",
+      "research/",
+      "docs/",
+      "package.json",
+      "locale/",
+      ".codebuddy-plugin/",
+      "skills/",
+      "agents/"
+    ],
+    "non_goals": [
+      "不改 job 内容、不加路径过滤、不改 nightly",
+      "不引入 required checks 配置"
+    ]
+  },
+  "team_manifest": {
+    "owner_agent": "ORCH-01",
+    "steward": "FLOW-01",
+    "discovery": "DISC-01",
+    "review": "REV-01",
+    "parent_developer": "DEV-01",
+    "developer_subagents": [],
+    "max_concurrent_agents": 2,
+    "max_recursion_depth": 0,
+    "communication_topology": "owner-agent-hub",
+    "git_bus_required": true,
+    "subagents_report_to": "parent-developer",
+    "branch_policy": "single-writer-main-workspace"
+  },
+  "flow": {
+    "dedup_check": "missions/ATO-2026-013/flow/DEDUP-CHECK-001.md",
+    "work_index": "missions/WORK-INDEX.md",
+    "wip": {
+      "ready": 1,
+      "delivery": 1,
+      "review": 1
+    }
+  },
+  "approval": {
+    "required": true,
+    "state": "approved",
+    "approved_by": "human-owner"
+  },
+  "quality_gates": {
+    "review_required": true,
+    "ci_required": true,
+    "post_merge_required": true,
+    "commands": [
+      "npm_config_cache=/tmp/ato-npm-cache python3 scripts/check_package.py"
+    ]
+  },
+  "acceptance": [
+    "validate.yml 的 push 只监听 main，pull_request 保持全量",
+    "DELIVERY-PROFILE 的触发事实与批量计划同步更新",
+    "check_package 通过；push 后 CI 只跑一次（push main）"
+  ],
+  "created_at": "2026-12-03T06:55:00+00:00"
+}

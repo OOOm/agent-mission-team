@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "mission_id": "ATO-2026-006",
+  "title": "UI Specialist dry run",
+  "objective": "用新落地的 hiring_policy/hires 协议真实跑一次 UI 岗位：写 HIRE 简报、拉起临时专家、交付玩具设置页改版、记录证据并按 delivered 结束。",
+  "status": "closed",
+  "locale": {
+    "user": "zh-CN",
+    "artifacts": "zh-CN",
+    "code_comments": "match-file",
+    "protocol_tokens": "en",
+    "timezone": "Asia/Shanghai",
+    "date_format": "ISO-8601"
+  },
+  "repository": {
+    "provider": "github",
+    "slug": "OOOm/agent-mission-team",
+    "base_ref": "main"
+  },
+  "mission_type": "research",
+  "risk_level": "low",
+  "autonomy": "A0",
+  "scope": {
+    "allowed_paths": [
+      ".bench/dryrun/",
+      "missions/ATO-2026-006/"
+    ],
+    "forbidden_paths": [
+      "skills/",
+      "docs/",
+      "bin/",
+      "package.json",
+      "README.md",
+      ".github/"
+    ],
+    "non_goals": [
+      "不改本仓库产品代码",
+      "不做真实 UI 设计系统升级",
+      "不 push / 不合并远程"
+    ]
+  },
+  "team_manifest": {
+    "owner_agent": "ORCH-01",
+    "discovery": "DISC-01",
+    "review": "REV-07",
+    "parent_developer": "DEV-05",
+    "developer_subagents": [],
+    "max_concurrent_agents": 2,
+    "max_recursion_depth": 0,
+    "communication_topology": "owner-agent-hub",
+    "git_bus_required": true,
+    "subagents_report_to": "parent-developer",
+    "branch_policy": "isolated-worktrees"
+  },
+  "approval": {
+    "required": true,
+    "state": "approved",
+    "approved_by": "human-owner"
+  },
+  "quality_gates": {
+    "review_required": true,
+    "ci_required": true,
+    "post_merge_required": true,
+    "commands": []
+  },
+  "acceptance": [
+    "HIRE-001 简报与 hiring_policy/hires 字段通过 validator",
+    "UI 专家只改 index.html 与 styles.css，check.py 通过",
+    "产出证据并按 status=delivered 结束，Mission 关闭"
+  ],
+  "created_at": "2026-12-02T06:52:29.694342+00:00",
+  "hiring_policy": {
+    "enabled": true,
+    "report_to": "owner-agent",
+    "max_active": 2,
+    "max_per_mission": 5,
+    "roles_allowed": [
+      "ui"
+    ],
+    "write_allowlist": [
+      ".bench/dryrun/**"
+    ],
+    "default_timebox_hours": 1,
+    "require_owner_for_exceptions": true
+  },
+  "hires": [
+    {
+      "id": "UI-SPEC-01",
+      "role": "ui",
+      "brief": "missions/ATO-2026-006/hires/HIRE-001.md",
+      "acceptance": "python3 check.py",
+      "read": [
+        ".bench/dryrun/**"
+      ],
+      "write": [
+        ".bench/dryrun/index.html",
+        ".bench/dryrun/styles.css"
+      ],
+      "timebox_hours": 1,
+      "status": "delivered",
+      "evidence": "missions/ATO-2026-006/evidence/EVIDENCE-001.md",
+      "dismissed_at": null
+    }
+  ]
+}

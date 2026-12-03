@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "mission_id": "ATO-2026-005",
+  "title": "临时专家雇佣协议（Specialist Hiring）",
+  "objective": "定义并实现 Owner-Agent 按需雇佣临时专家（UI/架构/DBA）的协议：岗位简报、预授权额度、权限边界、审计与解散；先出 PM Brief 供 Owner 审核。",
+  "status": "closed",
+  "locale": {
+    "user": "zh-CN",
+    "artifacts": "zh-CN",
+    "code_comments": "match-file",
+    "protocol_tokens": "en",
+    "timezone": "Asia/Shanghai",
+    "date_format": "ISO-8601"
+  },
+  "repository": {
+    "provider": "github",
+    "slug": "OOOm/agent-mission-team",
+    "base_ref": "main"
+  },
+  "mission_type": "feature",
+  "risk_level": "medium",
+  "autonomy": "A1",
+  "scope": {
+    "allowed_paths": [
+      "skills/agent-mission-team/references/mission.schema.json",
+      "skills/agent-mission-team/scripts/validate_mission.py",
+      "skills/agent-mission-team/scripts/test_validate_mission.py",
+      "skills/agent-mission-team/references/mission-reference.md",
+      "skills/agent-mission-team/references/operating-model.md",
+      "skills/agent-mission-team/SKILL.md",
+      "skills/agent-mission-team/assets/templates/HIRE.md",
+      "skills/agent-mission-team/assets/roles/",
+      "skills/agent-mission-team/assets/examples/minimal-mission.json",
+      "missions/ATO-2026-005/"
+    ],
+    "forbidden_paths": [
+      "bin/",
+      "package.json",
+      "README.md",
+      "scripts/check_package.py",
+      ".github/",
+      "docs/",
+      "locale/",
+      "agents/"
+    ],
+    "non_goals": [
+      "不实现自动识别需求并无限拉人",
+      "不允许嵌套雇佣或递归 Sub-Agent",
+      "不给 DBA 生产写权限或凭据",
+      "不实现 token 计费或运行时调度器"
+    ]
+  },
+  "team_manifest": {
+    "owner_agent": "ORCH-01",
+    "discovery": "DISC-02",
+    "review": "REV-05",
+    "parent_developer": "DEV-04",
+    "developer_subagents": [],
+    "max_concurrent_agents": 2,
+    "max_recursion_depth": 0,
+    "communication_topology": "owner-agent-hub",
+    "git_bus_required": true,
+    "subagents_report_to": "parent-developer",
+    "branch_policy": "isolated-worktrees"
+  },
+  "approval": {
+    "required": true,
+    "state": "approved",
+    "approved_by": "human-owner"
+  },
+  "quality_gates": {
+    "review_required": true,
+    "ci_required": false,
+    "post_merge_required": true,
+    "commands": [
+      "python3 -m unittest discover -s skills/agent-mission-team/scripts -p 'test_*.py'",
+      "npm_config_cache=/tmp/ato-npm-cache python3 scripts/check_package.py"
+    ]
+  },
+  "acceptance": [
+    "PM Brief 经 Owner 审核通过",
+    "hiring_policy 与 hires 可选字段通过 schema 与 validator 校验",
+    "UI/架构/DBA 三个岗位模板与 HIRE 模板落地",
+    "现有 9 个 assignment 测试仍通过，新增 hiring 测试全绿"
+  ],
+  "created_at": "2026-12-02T06:30:47.891685+00:00"
+}
