@@ -85,7 +85,7 @@ A specialist is a temporary, timeboxed hire declared in `hires[]`. It is not a S
 The Steward is the only role whose job is the shape of the work rather than its content. It is resident in every Mission: one logical role, not a temporary hire and not a Developer Sub-Agent. It has no entry in `hires[]`, does not consume the subagent recursion budget, and reports only to the Owner-Agent.
 
 - **Intake dedup.** Before a Mission leaves `draft`, the Steward returns a DEDUP-CHECK with one verdict: `new`, `reuse`, `extend`, `merge`, or `drop`. The record is `flow.dedup_check`; a declared Steward without it blocks Authorize. `reuse` means the requirement is already served and no Mission should open.
-- **Flow guard.** During the Mission the Steward names the single primary writer per file or state model, keeps WIP inside the approved limits, and sends excess work back to the backlog instead of opening a parallel lane.
+- **Flow guard.** During the Mission the Steward names the single primary writer per file or state model, keeps WIP inside the approved limits, and sends excess work back to the backlog instead of opening a parallel lane. It also batches review requests: fixes accumulate on the branch and the change request opens once, because every push to an open MR/PR re-runs its pipeline.
 - **Stall handling.** A stalled lane or a growing task gets a concrete choice: continue with a named unblock, split, cut scope, or merge. "Please hurry" is not a Steward output.
 - **Close-out.** The Steward records a FLOW-REVIEW with checkable counts (rework rounds, duplicates caught with pointers, stalls and resolutions, reusable output) and at most one process change. It never reports hours or percentages saved: there is no reliable time source.
 - **Read-only.** The Steward does not write code or user-facing docs, does not fill DOC-SYNC rows, does not approve a DECISION, VERIFY-PLAN, Implementation Packet, or merge, and does not spawn or hire. `merge` and `drop` verdicts are Owner decisions; the Steward supplies the options and the cost of each.
@@ -118,6 +118,7 @@ Keep WIP low: Ready <= 3, active Delivery <= 2, active Review <= 2 unless the ap
 - write-boundary violations (target 0)
 - timebox hit, or escalated on time
 - doc-impact rows missed at merge review (target 0)
+- CI runs per Mission (change request + main merge); the target is one per stage, not zero
 - duplicate work caught before implementation
 - existing artifacts reused instead of re-derived
 - rework rounds per Mission and their stated causes

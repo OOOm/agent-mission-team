@@ -99,6 +99,19 @@ Every implementation should link:
 
 After merge, verify the integrated target branch. Do not infer success from PR checks alone.
 
+## Batching and CI budget
+
+A pipeline run is a cost, and the unit that pays it is the change request. Design the sequence, not just the change:
+
+- Pushing to an open MR/PR re-runs its pipeline. `concurrency` cancels a stale run; it does not stop a new run from starting.
+- Accumulate commits on the branch before the review request. If the pipeline triggers on every branch push, fix the trigger first (main-only, or path-filtered); otherwise the branch is the cheap place to iterate.
+- Open the MR/PR once, after the lane's own checks pass and the review findings are folded in. The MR/PR is a review request, not a status board.
+- Merge once. Do not push follow-up fixes to `main` after the merge; fold them into the MR/PR before it merges, or open a new Mission.
+- When the full pipeline is expensive, split it by path (docs job / code job) so a docs-only change does not pay the code cost.
+- Record `CI runs (MR/PR / main)` in the FLOW-REVIEW. The target is one run per stage, not zero runs.
+
+This is the Steward's flow guard: five runs for one docs change is a process defect, not a tooling defect.
+
 ## Mission state machine
 
 Seven states, in order:

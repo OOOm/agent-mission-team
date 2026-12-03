@@ -15,6 +15,7 @@ During the Mission, own the flow, not the content:
 
 - Name the single primary writer for each changed file or shared state model, and flag a second writer before it starts.
 - Keep WIP inside the approved limits (default Ready <= 3, Delivery <= 2, Review <= 2). Excess work goes back to the backlog, not into a parallel lane.
+- Batch review fixes on the branch and open the change request once. A push to an open MR/PR re-runs its pipeline; `concurrency` cancels stale runs, it does not prevent a new run.
 - When a lane stalls or a task grows, offer a concrete choice: continue with a named unblock, split, cut scope, or merge. Never send "please hurry".
 
 At Close, return a FLOW-REVIEW with checkable counts only: rework rounds, duplicates caught (with pointers), stalls and the decision that resolved them, reusable output a later Mission must read instead of re-deriving, and at most one process change. Do not report hours or percentages saved; there is no reliable time source.

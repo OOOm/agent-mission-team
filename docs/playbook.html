@@ -687,6 +687,20 @@ npm pack --dry-run</div>
         <li>单 Agent 宿主按顺序扮演该角色，结论单独落盘；不能用 Owner 的批准代替去重结论。</li>
       </ul>
 
+
+      <h3>17.5 评审请求一次到位（CI 次数是流程成本）</h3>
+      <p>一次 push 到已经开着的 MR/PR，就会再跑一遍流水线。<code>concurrency</code> 取消的是旧 run，不是「不启动新 run」。所以顺序本身就是流程设计：</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>阶段</th><th>动作</th><th>CI 次数</th></tr></thead>
+        <tbody>
+          <tr><td>分支攒提交</td><td>自测与 Review 意见全部折进去再开 PR；PR 没开时，只监听 <code>main</code> 的流水线不会跑（若它监听所有分支，先把触发条件改成 main-only 或按路径过滤）</td><td>0</td></tr>
+          <tr><td>开一次 MR/PR</td><td>PR 是评审请求，不是进度看板；一个 PR 对应一个可评审的变更</td><td>1</td></tr>
+          <tr><td>合并 <code>main</code></td><td>合并后再验证一次；全量流水线贵时按路径拆 job（docs / code），docs-only 不付全量成本</td><td>1</td></tr>
+          <tr><td>合并之后</td><td>不再往 <code>main</code> 推小修；要改就回 PR 内一次改完，或另开 Mission</td><td>0</td></tr>
+        </tbody>
+      </table></div>
+      <div class="callout"><strong>记分板：</strong>FLOW-REVIEW 记「CI 次数（MR/PR / main）」，目标是每阶段 1 次，不是 0 次。同样的文档量跑 5 次，是流程缺陷，不是工具缺陷。</div>
+
       <div class="callout"><strong>它不能做什么：</strong>批准 DECISION / VERIFY-PLAN / Packet / 合并；填 DOC-SYNC 行；写代码或用户文档；spawn 或 hire。需要这些动作时，它只能向 Owner-Agent 返回 BLOCKED。</div>
     </section>
 

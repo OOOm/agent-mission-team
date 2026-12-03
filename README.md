@@ -78,6 +78,7 @@ CodeBuddy 这一形态已在 CodeBuddy Code 2.188.1 上验证（证据：提交 
 
 - **开工前查重**：先翻 `missions/WORK-INDEX.md`、历史 Mission 与 Decision，给一个结论：`new` 新做、`reuse` 已有制品够用（不开 Mission）、`extend` 并入现有 Mission、`merge`/`drop` 由 Owner 拍板。结论写进 `flow/DEDUP-CHECK-001.md`；声明了 steward 却没有这份记录，Mission 不能离开 `draft`。
 - **执行中守节奏**：一个文件一个主写者，WIP 上限（Ready ≤3、Delivery ≤2、Review ≤2）不靠自觉；卡住时给「继续（指明解卡条件）/ 拆 / 砍 / 合并」的选项，不催进度。
+- **评审请求一次到位**：修复在分支上攒完再开一次 MR/PR，合并后不再补小修——push 到已开的 PR 会重跑流水线，`concurrency` 只取消旧 run、不阻止新 run；同样的文档量跑 5 次 CI 是流程缺陷，次数记进 `FLOW-REVIEW`。
 - **收尾复盘**：`FLOW-REVIEW` 只记可核对的数：返工轮次、拦下的重复（给指针）、卡点与处置、下次该复用的制品；一次最多一条流程变更。不写「省了多少小时」——没有可靠时间源。
 - **边界**：不批准 DECISION / VERIFY-PLAN、不填 DOC-SYNC、不碰代码与用户文档、不 spawn、不合并。`merge`/`drop` 是 Owner 的决定。
 - **不拖慢**：A0 / Fast Lane 只写一行结论，不做第二道填表；单 Agent 宿主按顺序扮演该角色，结论单独记录，不能拿 Owner 的批准代替去重结论。

@@ -27,7 +27,7 @@ If no subagent facility exists, run the approved roles sequentially. Do not clai
 
 - **Human Owner** approves product scope, public/irreversible actions, credentials, history changes, and release boundaries.
 - **Owner-Agent** orchestrates the Mission, routes context, enforces scope, and maintains status. It does not implement code or approve its own technical design.
-- **Flow Steward** is resident in every Mission by default; a manifest without `steward` keeps its previous meaning. At Intake it checks whether the work already exists, during the Mission it guards WIP and single-writer boundaries, and at Close it records rework, duplicates caught, and reusable output. It reports only to the Owner-Agent, never approves, and never writes code or docs.
+- **Flow Steward** is resident in every Mission by default; a manifest without `steward` keeps its previous meaning. At Intake it checks whether the work already exists; during the Mission it guards WIP, single-writer boundaries, and batched review requests; at Close it records rework, duplicates caught, reusable output, and CI runs. It reports only to the Owner-Agent, never approves, and never writes code or docs.
 - **Discovery lane** defines user value, MVP, non-goals, and no-build alternatives.
 - **Review lane** produces the Implementation Packet, threat model, interface contract, and tests.
 - **Delivery lane** implements inside the approved packet and reports evidence.

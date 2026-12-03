@@ -10,7 +10,8 @@
 - Mission Manifest 新增可选 `team_manifest.steward` 与 `flow`（`dedup_check` / `work_index` / `wip`）；声明 steward 的 Mission 离开 `draft` 前必须有 `flow.dedup_check`，由 `validate_mission.py` 结构校验（路径形态，不读内容）。
 - 新增 `DEDUP_CHECK.md`、`FLOW_REVIEW.md`、`WORK_INDEX.md` 三个模板；`init_mission.py` 默认声明 steward 并生成 `flow/DEDUP-CHECK-001.md` 与 `flow/FLOW-REVIEW-001.md`。
 - CodeBuddy 第 5 个角色 agent `agents/mission-steward.md`（只读，无 Write/Edit）。
-- README / README.en 新增「流程管家（常驻）」段；playbook 新增 §17；FAQ 新增 Q13；10 个 validator 单测覆盖新字段与闸门。
+- README / README.en 新增「流程管家（常驻）」段；playbook 新增 §17（含 17.5 评审请求一次到位）；FAQ 新增 Q13；10 个 validator 单测覆盖新字段与闸门。
+- `git-workflow.md` 新增「Batching and CI budget」：分支攒修复、MR/PR 只开一次、合并后不补小修、昂贵流水线按路径拆 job；`FLOW_REVIEW` 记 CI 次数（目标每阶段 1 次）。
 
 ### Changed
 
