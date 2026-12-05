@@ -1,6 +1,6 @@
 {
   "name": "agent-mission-team",
-  "version": "0.6.0",
+  "version": "0.6.1-nightly.20261205.93b4269",
   "description": "Git-native Mission Team workflow for CodeBuddy: one requirement, one Mission, owner/review/delivery lanes, and explicit human approval before agents are spawned.",
   "author": {
     "name": "OOOm"
