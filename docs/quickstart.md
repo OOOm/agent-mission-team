@@ -2,7 +2,7 @@
 
 目标：在一个一次性 profile（本文用 `ato-demo`）里装好 Agent Mission Team，并看到它在写文件之前先给出 Mission 草案、Team Manifest 和语言确认。
 
-前提：已安装 DeepSeek Harness，且版本满足 `^0.2.3-alpha.2`。
+前提：已安装 DeepSeek Harness，且版本满足 `^0.2.3-alpha.2 || ^0.3.0-rc.2`。
 
 > 时间说明：「5 分钟」是步骤预算。首次 `npx` 需要下载，网络慢时会更久；下列步骤不含下载等待，时间未实测。
 
@@ -12,7 +12,7 @@
 dsh --version
 ```
 
-期望：输出满足 `^0.2.3-alpha.2`。不满足就先停下，改走文末的 CodeBuddy 或 Codex 路径。
+期望：输出满足 `^0.2.3-alpha.2 || ^0.3.0-rc.2`。不满足就先停下，改走文末的 CodeBuddy 或 Codex 路径。
 
 ## 1. 装到一次性 profile
 
@@ -20,7 +20,7 @@ dsh --version
 npx -y github:OOOm/agent-mission-team install --profile ato-demo
 ```
 
-期望：退出码 0，打印当前版本 `0.6.0`；来源在下一步 status 核对。
+期望：退出码 0，打印当前版本 `0.7.0`；来源在下一步 status 核对。
 
 ## 2. 核对安装
 
@@ -50,7 +50,7 @@ dsh --profile ato-demo
 Use agent-mission-team for this requirement: <一句需求>
 ```
 
-期望：它先给 Mission 草案、Team Manifest 和语言确认，并明确等你批准；这一步不应改任何文件。
+期望：它先给 Mission 草案、Team Manifest 和语言确认，并明确等你批准。它可以生成本地 Mission 草案或补齐缺失的交付画像，但不应修改其他项目文件、创建远程工件或拉起 agent。
 
 ## 5. 验收第一份工件
 

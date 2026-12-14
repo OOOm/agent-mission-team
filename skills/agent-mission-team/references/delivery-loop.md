@@ -19,15 +19,15 @@ With these six, the batching plan (how many change-request runs, whether to merg
 
 ## Where it lives
 
-- Repository root: `DELIVERY-PROFILE.md`, versioned with the code. It is repository state, so it belongs in the repository, not in `.gitignore`d Mission workspaces.
+- Repository root: `DELIVERY-PROFILE.md`, versioned with the code. It is repository state, so it belongs in the repository, not inside a Mission's working directory.
 - Not in the Mission Manifest. It is not per-Mission, it is not an approval, and it grants nothing. Putting it in `flow` would copy the same table into every Mission.
-- Single writer: the Owner-Agent records it; the Steward proposes and refreshes it at Intake.
+- Single writer: the Owner-Agent records it; the Steward reports missing or stale facts at Intake.
 
 ## Who reads it, and when
 
 | Actor | When | What they do with it |
 |---|---|---|
-| Steward | Intake, before the DEDUP-CHECK | Read it. If missing, create it from `assets/templates/DELIVERY_PROFILE.md` and mark unknown facts `unverified`. |
+| Steward | Intake, before the DEDUP-CHECK | Read it. If missing, report it so the Owner-Agent records it from `assets/templates/DELIVERY_PROFILE.md`; mark unknown facts `unverified`. |
 | Owner-Agent | Before approving the sequence | Derive the batching plan: expected change-request runs, main runs, merge count. |
 | Review | At merge | Compare `CI runs (MR/PR / main)` in the FLOW-REVIEW with the profile's expectation. |
 | Everyone | Whenever reality differs | Reality wins. Update the profile in the same change. |
@@ -66,9 +66,9 @@ Pipeline triggers, branch protection, release steps, or path filters change → 
 
 | Fact | Value | Status |
 |---|---|---|
-| Triggers | `push` (all branches) + `pull_request`; nightly `schedule` | verified from `.github/workflows/validate.yml` |
+| Triggers | `pull_request`; `push` only `main`; nightly `schedule` | verified from `.github/workflows/validate.yml` |
 | Cost per run | one `package` job (checkout, Python, Node, `check_package.py`, `unittest discover`, `npm pack`); about 4–5 s locally plus setup | verified locally; CI wall time not measured |
 | Required checks | `validate` | unverified (branch protection not read) |
 | How a change lands | direct commits to `main` for Missions; PRs optional | verified from history |
 | How it ships | annotated tag plus GitHub Release | verified from `docs/releasing.md` |
-| Docs and small changes | `docs/` ships in the package; no path filter, so docs-only runs the full job | verified from `package.json` and the workflow |
+| Docs and small changes | selected `docs/` files ship in the package; no path filter, so docs-only runs the full job | verified from `package.json` and the workflow |

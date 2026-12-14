@@ -47,7 +47,7 @@ One row is enough (no doc change, but write the reason):
 - tests, comments, or internal variable names only;
 - CI internals that do not change user commands or artifacts;
 - dependency upgrades with no user-visible impact;
-- changes under `missions/` or `research/` (the former is gitignored, the latter is not shipped);
+- changes under `missions/` or `research/` (neither ships in the npm package; a host may version `missions/`);
 - docs-only changes (still run the link and packaging checks).
 
 When in doubt, treat it as must-run. "Probably no impact" is not a one-line reason.
@@ -92,7 +92,7 @@ Template: `assets/templates/DOC_SYNC.md`. Eight columns, none dropped:
 - Evidence for `changed` is the file line after the change or the commit; for `unchanged` it is the diff hunk or `git grep` output; for a command change it is the command plus the expected output.
 - Sign-off: PM and DEV each state how many rows they checked and how many were unchanged; Review states APPROVE or REVISE plus the sampled row IDs.
 
-Where it lives: the full matrix goes to `missions/<id>/evidence/DOC-SYNC-00x.md`. The MR/PR description carries a 5–10 line summary plus a link. `missions/` is gitignored, so the matrix cannot live only there; if the MR/PR description is the only durable place, paste the summary rows and the link into it.
+Where it lives: the full matrix goes to `missions/<id>/evidence/DOC-SYNC-00x.md`. The MR/PR description carries a 5–10 line summary plus a link. If a host does not version `missions/`, paste the summary rows and the link into the MR/PR as well; otherwise the versioned record plus the link is enough.
 
 ## Tiers
 

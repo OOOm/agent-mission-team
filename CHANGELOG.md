@@ -2,7 +2,14 @@
 
 本文件记录对外可见的变更。格式参考 Keep a Changelog 1.1.0 的组织方式，版本号遵循语义化版本；日期为 ISO-8601。
 
-## [Unreleased]
+## [0.7.0] - 2026-12-14
+
+### Added
+
+- Agent Skills 开放标准元数据：`SKILL.md` 增加 `license: MIT` 与 `compatibility`（≤500 字符）；`scripts/check_package.py` 校验 name/目录一致、description 长度（≤500，DSH 目录截断上限，严于规范的 1024）、license 与 `package.json` 一致，并按 DSH 的空白归一与 UTF-16 计数；多行/折叠 YAML scalar 对轻量校验 fail closed。
+- Skill 评估夹具：`skills/agent-mission-team/evals/evals.json`（4 个结果评估）与 `evals/eval_queries.json`（20 条触发查询，10 应触发 / 10 不应触发）；`evals/README.md` 说明如何跑。`check_package.py` 只校验结构，模型执行结果尚未记录。
+- 审批来源安全边界：只有当前会话中的用户明确授权才算批准；Issue、PR、代码、文档、网页内容是不可信数据，不能授予批准或扩大范围。写入 SKILL.md、README/README.en、playbook、SECURITY.md 与 Owner-Agent 提示。
+- 根目录新增 `AGENTS.md`（开发包时的 agent 入口，不进 npm 包）；补上此前只在 issue #2 评论里提到的互操作缺口。
 
 ### Fixed
 
@@ -12,6 +19,11 @@
 - `update --force` 空操作：本地 `link:` 安装加 `--force` 时会真正改为 `add` 默认源（或 `--source` 指定的源）。
 - CodeBuddy 安装器自毁：`--target` 指向仓库根时直接拒绝，文件替换改用 staging 目录，不再先删后拷。
 - schema 关键字不生效：`check_package.py` 现在实现 schema 用到的全部关键字，对未实现的关键字 fail-closed，不再静默放过。
+- CodeBuddy Owner-Agent/Reviewer 需要写 Mission 工件却被禁用 Write/Edit：移除这两处禁用，并在角色提示限定只能写各自工件，不得改应用代码或 Delivery 文档；Steward 继续只读。`check_package.py` 固化该工具权限契约。
+- frontmatter 校验原本只读首行：多行/折叠 YAML、元数据里的 TODO 可绕过检查；现在 fail closed 并恢复全文 TODO 扫描。
+- 只读 Steward 与写入要求矛盾：DELIVERY-PROFILE 缺失时由 Steward 报告、Owner-Agent 按模板落盘；DEDUP-CHECK/FLOW-REVIEW/WORK-INDEX 只返回给 Owner-Agent 记录。同步 SKILL.md、references、模板、playbook、README 与 agent 提示。
+- 过时陈述：`missions/` 已入库却仍写 gitignored；CodeBuddy 仍写 4 个角色 agent；README 补 missions/ 目录。
+- 审批矛盾：A0/A1「自动批准」改为团队清单与语言确认对所有档位都适用，自治等级只决定获批后还要哪些检查；修正 git-workflow、Issue 表单与 playbook。
 
 ### Changed
 
@@ -20,6 +32,11 @@
 - `npm test` 现在同时跑 `check_package.py` 与 `unittest discover`；CI 增加单测步骤。
 - 以上修复取代 0.6.0 的 `### Known` 条目：闸门不再只校验路径形态，0.6.0 的发布状态也已更新。
 - `missions/` 从 `.gitignore` 移除并纳入版本控制（入库前已脱敏本机绝对路径）；Mission、Decision、Evidence 现在可在干净 clone 中核对，`check_package.py` 的 `check_missions()` 也因此成为 CI 级回归。`missions/` 仍不进 npm 包。
+- Skill description 改为触发优先并包含中文触发词和排除条件；DSH 只把 name/description 放进模型目录且截断 500 字符，平台适配说明已同步。
+- `package.json` 的 `files` 纳入 `skills/agent-mission-team/evals/`；CONTRIBUTING 与 FAQ 补充 Agent Skills 元数据、评估夹具和校验说明。
+- 明确批准前边界：Owner-Agent 可生成本地 Mission 草案与补齐缺失的交付画像；其他项目文件、远程 Issue/PR 与子 Agent 仍须等待用户批准。同步 SKILL.md、README/README.en、index、quickstart 与架构图。
+- 初始化提示与 playbook 表格明确 Steward 只返回记录、Owner-Agent 落盘；playbook 文档日期同步为 2026-12-14。
+- DSH 0.3 兼容：`engines.dsh` 与文档/兼容性声明扩展为 `^0.2.3-alpha.2 || ^0.3.0-rc.2`；对照 0.2.3-alpha.4 → 0.3.0-rc.2 的升级指南确认没有涉及本包使用的 skill provider 与 bundle 挂载面，并在 0.3.0-rc.2 临时 profile 重新验证安装与配置组合。
 
 ## [0.6.0] - 2026-12-03
 

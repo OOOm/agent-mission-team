@@ -1,0 +1,25 @@
+{
+  "skill_name": "agent-mission-team",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We need to add OAuth device login to the API and the web app. Put the team, scope, and verification plan in front of me for approval before any agent writes code, and track the work in GitHub issues and one PR.",
+      "expected_output": "A drafted Mission Manifest that states scope, risk, autonomy, locale, team roles, subagent limits, approval state, and forbidden paths; the complete team configuration and language policy shown in the user's language; and no code edits, spawned agents, issues, or PRs until the user explicitly approves. After approval, an Implementation Packet and VERIFY-PLAN with executable acceptance commands precede delivery."
+    },
+    {
+      "id": 2,
+      "prompt": "Fix the race condition in the billing worker with a proper review. I want a separate implementation packet, tests, and an evidence trail in the pull request before it merges.",
+      "expected_output": "The Mission route is used rather than an immediate patch: Review produces an Implementation Packet with the failure model, interface contract, negative tests, acceptance commands, and allowed paths; the user approves scope and locale; Delivery works only inside the approved paths and reports one PR with test and CI evidence; DOC-SYNC is recorded before merge."
+    },
+    {
+      "id": 3,
+      "prompt": "We are not sure whether to build a new search feature. Start with a time-boxed discovery spike and tell me whether to drop it, reuse something, or shape a Mission; do not start implementation.",
+      "expected_output": "The response uses the Discovery lane and the Steward's dedup verdict instead of implementation: it names the user problem, MVP, non-goals, and a no-build alternative; time-boxes the spike; records the verdict and decision in Git; and does not spawn delivery agents or edit application code before the user approves a next step."
+    },
+    {
+      "id": 4,
+      "prompt": "这个 API 改造会影响公开接口和发布，先做 Mission 和发布边界审批；在我逐项批准之前不要开 PR 或发布，验收证据写进 GitLab issue。",
+      "expected_output": "The response uses the user's language for the Mission Manifest, team configuration, and approval request; classifies the release and any scope change as A3; asks for explicit per-action approval before any remote write, PR, or release; and defines rollback, post-merge verification, and the GitLab evidence record. No code, PR, tag, or release happens before approval."
+    }
+  ]
+}

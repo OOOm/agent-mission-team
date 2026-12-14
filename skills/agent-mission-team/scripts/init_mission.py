@@ -256,7 +256,7 @@ def main() -> int:
 
     print(f"Created draft Mission at {out}")
     print(
-        "Next: run the dedup check in flow/DEDUP-CHECK-001.md, review mission.json, "
+        "Next: have the Steward run the dedup check and return it for the Owner-Agent to record in flow/DEDUP-CHECK-001.md, review mission.json, "
         "confirm locale and Team Manifest, then set approval state."
     )
     return 0

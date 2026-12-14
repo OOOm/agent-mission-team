@@ -1,6 +1,6 @@
 # Work Index
 
-Repo-level index of Missions and reusable artifacts. The Steward reads it at Intake before opening a Mission, and updates it at Close.
+Repo-level index of Missions and reusable artifacts. The Steward reads it at Intake before opening a Mission and proposes changes at Close; the Owner-Agent records them.
 
 | Mission | Title | Status | Decisions | Reusable output | Notes |
 |---|---|---|---|---|---|

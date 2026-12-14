@@ -85,7 +85,7 @@ body:
     id: autonomy
     attributes:
       label: 自治等级
-      description: A0/A1 自动；A2 需 Review；A3 需 Human Owner 逐次批准。
+      description: 团队清单与语言确认对四档都适用；获批后 A0 需 CI + Review，A1 需 Review APPROVE，A2 需 Review + CI + 范围检查，A3 需 Human Owner 逐次批准。
       options:
         - A0 - 文档、测试、非行为改动
         - A1 - 普通修复或模块内改动

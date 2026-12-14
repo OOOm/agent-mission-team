@@ -1,0 +1,82 @@
+[
+  {
+    "query": "We need to add OAuth device login to the API and the web app. Put the team, scope, and verification plan in front of me for approval before any agent writes code, and track the work in GitHub issues and one PR.",
+    "should_trigger": true
+  },
+  {
+    "query": "Fix the race condition in the billing worker with a proper review. I want a separate implementation plan, tests, and an evidence trail in the pull request before it merges.",
+    "should_trigger": true
+  },
+  {
+    "query": "Plan the Elasticsearch to OpenSearch migration as an owner-approved Mission. Define the team and scope in GitLab, and wait for my approval before implementation.",
+    "should_trigger": true
+  },
+  {
+    "query": "Our pentest found a session validation flaw. Use a separate security reviewer, write negative tests first, and deliver the fix as one GitLab MR with the decision and evidence recorded.",
+    "should_trigger": true
+  },
+  {
+    "query": "工程上要把这个需求拆成多 agent 协作完成：先查重、给出团队和实现边界，等我确认后再开工，决策和验收结果留在 GitHub issue/PR。",
+    "should_trigger": true
+  },
+  {
+    "query": "这个重构请按 Mission 流程来：先给团队、实现计划和验证计划，不要直接改代码；等我批准团队和范围后，再由 Delivery 实现并把证据写进 PR。",
+    "should_trigger": true
+  },
+  {
+    "query": "Prepare an owner-approved Mission for the v3 data migration with a Flow Steward; no release until I approve the exact cutover. Keep the approval, rollback, and post-merge checks traceable in Git.",
+    "should_trigger": true
+  },
+  {
+    "query": "这个 bug 影响支付，帮我按多智能体流程处理：先查 WORK-INDEX 和历史决策，开 issue，Review 给验收测试，Delivery 开一个 PR，合并前补文档同步。",
+    "should_trigger": true
+  },
+  {
+    "query": "An agent team should implement the API migration as a Mission. I want explicit owner approval, a Flow Steward, a Reviewer and a Developer, with decisions, CI, and post-merge evidence left in Git.",
+    "should_trigger": true
+  },
+  {
+    "query": "We're changing a public API. Keep the approved scope and plan visible in the GitHub issue and PR, use separate agents for review and delivery, and leave a traceable approval record before any remote write.",
+    "should_trigger": true
+  },
+  {
+    "query": "Fix the typo in README line 12. Just patch the file; no plan or issue needed.",
+    "should_trigger": false
+  },
+  {
+    "query": "Can you review this Python function for style? Answer here; don't modify the repo.",
+    "should_trigger": false
+  },
+  {
+    "query": "Help me set up a GitHub bug-report issue template.",
+    "should_trigger": false
+  },
+  {
+    "query": "Summarize the decisions in the last five commits for a status report; no changes needed.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a GitHub Actions workflow that runs tests on every PR.",
+    "should_trigger": false
+  },
+  {
+    "query": "Set up a multi-agent coding setup where agents can run in parallel, without an approval workflow.",
+    "should_trigger": false
+  },
+  {
+    "query": "帮我把 README 第 12 行的错别字改掉，直接改就行，不用建 Mission。",
+    "should_trigger": false
+  },
+  {
+    "query": "帮我把这个 PR 的 diff 总结成三条 review comments，直接回复即可，不用建 Mission。",
+    "should_trigger": false
+  },
+  {
+    "query": "用五个 agent 并行帮我调研竞品价格，结果直接汇总在这个聊天里。",
+    "should_trigger": false
+  },
+  {
+    "query": "What is a git rebase and when should I use it?",
+    "should_trigger": false
+  }
+]

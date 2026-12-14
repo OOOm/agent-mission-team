@@ -55,7 +55,7 @@ Owner-Agent may execute a merge or direct push only after Review approval, requi
 5. **Deliver** – Delivery implements; Parent Developer may delegate after approval.
 6. **Verify** – Review checks patch, negative paths, CI evidence, and flaky tests.
 7. **Integrate** – record DOC-SYNC, merge, and verify the target branch.
-8. **Close** – summarize decisions, evidence, residual risk, and deferred work; the Steward records a FLOW-REVIEW and proposes the WORK-INDEX row.
+8. **Close** – summarize decisions, evidence, residual risk, and deferred work; the Steward returns a FLOW-REVIEW and proposes the WORK-INDEX row, and the Owner-Agent records them.
 
 ## Developer Sub-Agent rules
 
@@ -85,11 +85,11 @@ A specialist is a temporary, timeboxed hire declared in `hires[]`. It is not a S
 The Steward is the only role whose job is the shape of the work rather than its content. It is resident in every Mission: one logical role, not a temporary hire and not a Developer Sub-Agent. It has no entry in `hires[]`, does not consume the subagent recursion budget, and reports only to the Owner-Agent.
 
 - **Intake dedup.** Before a Mission leaves `draft`, the Steward returns a DEDUP-CHECK with one verdict: `new`, `reuse`, `extend`, `merge`, or `drop`. The record is `flow.dedup_check`; a declared Steward without it blocks leaving draft. `reuse` means the requirement is already served and no Mission should open.
-- **Delivery profile.** Before the dedup check the Steward reads the repository's `DELIVERY-PROFILE.md`: six facts about triggers, run cost, required checks, how a change lands, how it ships, and whether docs pay the full cost. If it is missing it is created from the template, and unknown facts are marked `unverified`. It is repository state, not a manifest field, and it is updated in the same change that alters triggers, checks, or the release path.
+- **Delivery profile.** Before the dedup check the Steward reads the repository's `DELIVERY-PROFILE.md`: six facts about triggers, run cost, required checks, how a change lands, how it ships, and whether docs pay the full cost. If it is missing the Steward reports it and the Owner-Agent records it from `assets/templates/DELIVERY_PROFILE.md`; unknown facts are marked `unverified`. It is repository state, not a manifest field, and it is updated in the same change that alters triggers, checks, or the release path.
 - **Flow guard.** During the Mission the Steward names the single primary writer per file or state model, keeps WIP inside the approved limits, and sends excess work back to the backlog instead of opening a parallel lane. It also batches review requests: fixes accumulate on the branch and the change request opens once, because every push to an open MR/PR re-runs its pipeline.
 - **Stall handling.** A stalled lane or a growing task gets a concrete choice: continue with a named unblock, split, cut scope, or merge. "Please hurry" is not a Steward output.
-- **Close-out.** The Steward records a FLOW-REVIEW with checkable counts (rework rounds, duplicates caught with pointers, stalls and resolutions, reusable output) and at most one process change. It never reports hours or percentages saved: there is no reliable time source.
-- **Read-only.** The Steward does not write code or user-facing docs, does not fill DOC-SYNC rows, does not approve a DECISION, VERIFY-PLAN, Implementation Packet, or merge, and does not spawn or hire. `merge` and `drop` verdicts are Owner decisions; the Steward supplies the options and the cost of each.
+- **Close-out.** The Steward returns a FLOW-REVIEW for the Owner-Agent to record, with checkable counts (rework rounds, duplicates caught with pointers, stalls and resolutions, reusable output) and at most one process change. It never reports hours or percentages saved: there is no reliable time source.
+- **Read-only.** The Steward does not write any files, does not fill DOC-SYNC rows, does not approve a DECISION, VERIFY-PLAN, Implementation Packet, or merge, and does not spawn or hire. `merge` and `drop` verdicts are Owner decisions; the Steward supplies the options and the cost of each.
 - **Fast Lane.** For an A0 or Fast Lane change the dedup verdict is one line inside the Decision, not a separate form.
 
 ## Agile routing

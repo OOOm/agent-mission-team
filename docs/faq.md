@@ -2,11 +2,11 @@
 
 ## 1. 需要哪个 DSH 版本？
 
-`^0.2.3-alpha.2`，写在 `package.json` 的 `engines.dsh` 里。低于这个下界不保证可用；目前也只有下界，没有逐版本矩阵，所以不要假定兼容所有 0.2.x。
+`^0.2.3-alpha.2 || ^0.3.0-rc.2`，写在 `package.json` 的 `engines.dsh` 里。已实测 0.2.3-alpha.4 与 0.3.0-rc.2；没有逐版本矩阵，不要假定兼容所有 0.2.x / 0.3.x。
 
 ## 2. 发布到 npm 了吗？
 
-没有。`dsh-agent-mission-team` 在 npm registry 上查不到，当前只从 GitHub 源安装：`npx -y github:OOOm/agent-mission-team install`。发布之后才可以用 `npx -y dsh-agent-mission-team@latest install`，截至 0.6.0 这条路不通。
+没有。`dsh-agent-mission-team` 在 npm registry 上查不到，当前只从 GitHub 源安装：`npx -y github:OOOm/agent-mission-team install`。发布之后才可以用 `npx -y dsh-agent-mission-team@latest install`，截至 0.7.0 这条路不通。
 
 ## 3. 它会自动创建远程 Issue、MR/PR 吗？
 
@@ -40,7 +40,7 @@ python3 -m unittest discover -s skills/agent-mission-team/scripts -p 'test_*.py'
 npm pack --dry-run
 ```
 
-第一条覆盖包结构、DSH 与 CodeBuddy 元数据、playbook 锚点和打包清单；第二条跑 104 个单测；第三条确认 tarball 名字与内容。前两条可用 `npm test` 一并执行；三条都通过才适合提 PR。
+第一条覆盖包结构、Agent Skills 元数据（含 500 字符描述上限与 `license`/`compatibility`）、eval 夹具、DSH 与 CodeBuddy 元数据、playbook 锚点和打包清单；第二条跑 104 个单测；第三条确认 tarball 名字与内容。前两条可用 `npm test` 一并执行；三条都通过才适合提 PR。
 
 ## 10. 版本兼容与升级怎么处理？
 
@@ -56,4 +56,4 @@ Mission 缺一项跨学科窄能力（UI 复核、架构 ADR、DB 迁移方案�
 
 ## 13. 流程管家会不会又多一个 Agent、把流程拖慢？
 
-不会。它是常驻角色，不是额外的并行 worker：只读、只向 Owner-Agent 汇报，不批准、不写代码、不填 DOC-SYNC。只有四个动作：开工前查重（`DEDUP-CHECK`，结论 `new`/`reuse`/`extend`/`merge`/`drop`）、执行期守 WIP 与单一写者、卡点给「继续 / 拆 / 砍 / 合并」的选项、收尾复盘（`FLOW-REVIEW`）。A0 或 Fast Lane 只写一行结论。声明了 steward 的 Mission，没有 `flow.dedup_check` 不能离开 `draft`；文件不存在，或仍是未填 `Verdict:` / `Checked at:` 的空模板，同样会被拒（后者只在离开 `draft` 后检查）。不声明 steward 的旧 Manifest 一切照旧。字段与闸门见[规范第 17 节](playbook.html#steward)。
+不会。它是常驻角色，不是额外的并行 worker：只读、只向 Owner-Agent 汇报，不写文件；流程记录只返回给 Owner-Agent 落盘。它不批准、不写代码、不填 DOC-SYNC。只有四个动作：开工前查重（`DEDUP-CHECK`，结论 `new`/`reuse`/`extend`/`merge`/`drop`）、执行期守 WIP 与单一写者、卡点给「继续 / 拆 / 砍 / 合并」的选项、收尾复盘（`FLOW-REVIEW`）。A0 或 Fast Lane 只写一行结论。声明了 steward 的 Mission，没有 `flow.dedup_check` 不能离开 `draft`；文件不存在，或仍是未填 `Verdict:` / `Checked at:` 的空模板，同样会被拒（后者只在离开 `draft` 后检查）。不声明 steward 的旧 Manifest 一切照旧。字段与闸门见[规范第 17 节](playbook.html#steward)。

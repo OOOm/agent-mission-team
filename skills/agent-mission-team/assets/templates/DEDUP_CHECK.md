@@ -38,7 +38,7 @@ Cost of doing nothing:
 ## Result
 
 ```text
-Recorded (STEWARD): {{STEWARD}} — <date>
+Returned by (STEWARD): {{STEWARD}} — <date>
 Owner-Agent: accepted | needs manifest change
 ```
 

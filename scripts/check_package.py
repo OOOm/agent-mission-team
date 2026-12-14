@@ -201,25 +201,74 @@ def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
     return subprocess.run(command, text=True, capture_output=True, **kwargs)
 
 
+def frontmatter_scalar(value: str) -> str:
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+        return value[1:-1]
+    return value
+
+
+def check_scalar_frontmatter(frontmatter: str) -> None:
+    """Reject YAML constructs that this lightweight checker cannot measure safely."""
+    current = ""
+    for line in frontmatter.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if line[0] in " \t":
+            if current != "metadata":
+                fail(
+                    "SKILL.md frontmatter scalar fields must be single-line plain scalars; "
+                    "only metadata may use an indented mapping"
+                )
+            continue
+        if ":" not in line:
+            fail("SKILL.md frontmatter must use key: value lines")
+        key, _, value = line.partition(":")
+        current = key.strip()
+        if value.strip().startswith((">", "|", "{", "[", "&", "*", "!")):
+            fail(
+                "SKILL.md frontmatter uses a YAML construct this checker cannot measure; "
+                "use a single-line plain scalar"
+            )
+
+
 def check_frontmatter() -> None:
     path = SKILL / "SKILL.md"
+    fields, _ = read_frontmatter(path)
     text = path.read_text(encoding="utf-8")
-    if not text.startswith("---\n"):
-        fail("SKILL.md must start with YAML frontmatter")
     end = text.find("\n---\n", 4)
     if end < 0:
         fail("SKILL.md frontmatter is not closed")
-    frontmatter = text[4:end]
-    if "name: agent-mission-team" not in frontmatter:
+    check_scalar_frontmatter(text[4:end])
+    name = frontmatter_scalar(fields.get("name", ""))
+    if name != "agent-mission-team":
         fail("unexpected skill name")
-    if "description:" not in frontmatter:
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) or len(name) > 64:
+        fail("skill name must be kebab-case and at most 64 characters")
+    if SKILL.name != name:
+        fail("skill directory name must match the frontmatter name")
+    description = frontmatter_scalar(fields.get("description", ""))
+    if not description:
         fail("skill description is missing")
+    # DSH normalizes whitespace, clips at 500 UTF-16 units by default, and the Agent Skills cap is 1024.
+    normalized_description = re.sub(r"\s+", " ", description).strip()
+    if len(normalized_description.encode("utf-16-le")) // 2 > 500:
+        fail("skill description exceeds the 500-character DSH catalog limit")
+    package_license = load_json(ROOT / "package.json").get("license")
+    if not isinstance(package_license, str) or frontmatter_scalar(fields.get("license", "")) != package_license:
+        fail("skill license must match package.json")
+    compatibility = frontmatter_scalar(fields.get("compatibility", ""))
+    if not compatibility:
+        fail("skill compatibility is missing")
+    if len(compatibility) > 500:
+        fail("skill compatibility exceeds the 500-character Agent Skills limit")
     if "TODO" in text:
         fail("unfinished TODO exists in SKILL.md")
 
 
 def check_files() -> None:
     required = [
+        ROOT / "AGENTS.md",
         ROOT / "package.json",
         ROOT / "cordis.patch.yml",
         ROOT / "paths.cjs",
@@ -240,6 +289,9 @@ def check_files() -> None:
         ROOT / "bin" / "dsh-agent-mission-team.mjs",
         ROOT / "docs" / "playbook.html",
         SKILL / "SKILL.md",
+        SKILL / "evals" / "evals.json",
+        SKILL / "evals" / "eval_queries.json",
+        SKILL / "evals" / "README.md",
         SCHEMA_PATH,
         EXAMPLE_PATH,
         INIT_SCRIPT,
@@ -497,6 +549,16 @@ def check_codebuddy() -> None:
             fail(f"agents/{name}.md uses unsupported fields: {sorted(disallowed & set(fields))}")
         if "isolation" in fields and fields["isolation"] != "worktree":
             fail(f"agents/{name}.md isolation must be worktree")
+        disallowed_tools = {
+            tool.strip()
+            for tool in fields.get("disallowedTools", "").split(",")
+            if tool.strip()
+        }
+        if name == "mission-steward":
+            if not {"Write", "Edit"} <= disallowed_tools:
+                fail("agents/mission-steward.md must stay read-only (disallowedTools: Write, Edit)")
+        elif {"Write", "Edit"} & disallowed_tools:
+            fail(f"agents/{name}.md must allow Write/Edit for its Mission artifacts")
 
     with tempfile.TemporaryDirectory() as tmp:
         target = Path(tmp) / ".codebuddy"
@@ -646,6 +708,8 @@ def check_packed_files() -> None:
         "README.md",
         "docs/playbook.html",
         "skills/agent-mission-team/SKILL.md",
+        "skills/agent-mission-team/evals/evals.json",
+        "skills/agent-mission-team/evals/eval_queries.json",
         "skills/agent-mission-team/references/mission.schema.json",
     }
     missing = sorted(required - packed)
@@ -951,6 +1015,60 @@ def check_missions() -> None:
             fail(f"{relative} is invalid: {result.stdout}{result.stderr}")
 
 
+def check_evals() -> None:
+    """Validate the prompt-based evaluation fixtures without running a model."""
+    evals = load_json(SKILL / "evals" / "evals.json")
+    if not isinstance(evals, dict) or evals.get("skill_name") != "agent-mission-team":
+        fail("evals/evals.json must name the agent-mission-team Skill")
+    cases = evals.get("evals")
+    if not isinstance(cases, list) or len(cases) < 3:
+        fail("evals/evals.json must contain at least three output cases")
+    case_ids: set[int] = set()
+    case_prompts: set[str] = set()
+    for case in cases:
+        if not isinstance(case, dict):
+            fail("each evals/evals.json case must be an object")
+        case_id = case.get("id")
+        if not isinstance(case_id, int) or isinstance(case_id, bool):
+            fail("each evals/evals.json case needs an integer id")
+        if case_id in case_ids:
+            fail(f"duplicate eval case id: {case_id}")
+        case_ids.add(case_id)
+        prompt = case.get("prompt")
+        if not isinstance(prompt, str) or not prompt.strip():
+            fail(f"eval case {case_id} must have a non-empty prompt")
+        if prompt in case_prompts:
+            fail(f"duplicate eval prompt in case {case_id}")
+        case_prompts.add(prompt)
+        expected = case.get("expected_output")
+        if not isinstance(expected, str) or not expected.strip():
+            fail(f"eval case {case_id} must have a non-empty expected_output")
+
+    queries = load_json(SKILL / "evals" / "eval_queries.json")
+    if not isinstance(queries, list):
+        fail("evals/eval_queries.json must be an array")
+    seen_queries: set[str] = set()
+    counts = {True: 0, False: 0}
+    for item in queries:
+        if not isinstance(item, dict):
+            fail("each eval query must be an object")
+        query = item.get("query")
+        should_trigger = item.get("should_trigger")
+        if not isinstance(query, str) or not query.strip():
+            fail("each eval query must have a non-empty query")
+        if query in seen_queries:
+            fail(f"duplicate eval query: {query!r}")
+        seen_queries.add(query)
+        if not isinstance(should_trigger, bool):
+            fail("each eval query must have a boolean should_trigger")
+        counts[should_trigger] += 1
+    if counts[True] < 8 or counts[False] < 8:
+        fail(
+            "evals/eval_queries.json needs at least eight should-trigger "
+            "and eight should-not-trigger queries"
+        )
+
+
 def check_python() -> None:
     files = [ROOT / "scripts" / "check_package.py", INIT_SCRIPT, VALIDATE_SCRIPT]
     for path in files:
@@ -960,6 +1078,7 @@ def check_python() -> None:
 def main() -> int:
     check_frontmatter()
     check_files()
+    check_evals()
     check_manifests()
     check_version_docs()
     check_playbook()
@@ -973,7 +1092,7 @@ def main() -> int:
     check_init()
     check_missions()
     check_packed_files()
-    print("OK: package, docs, DSH bundle, npx entry, CodeBuddy plugin/marketplace, skill, example Mission, initializer, and packed files are valid")
+    print("OK: package, docs, DSH bundle, npx entry, CodeBuddy plugin/marketplace, skill, evals, example Mission, initializer, and packed files are valid")
     return 0
 
 

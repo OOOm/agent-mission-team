@@ -27,7 +27,7 @@ One object answers one question. When a single object carries two responsibiliti
 | Decision record | Issue comment (`[TYPE=DECISION]`), optionally a Discussion | The answer to "why this option" | Code evidence |
 | Delivery evidence | Pull request | The answer to "what was done and what was verified" | Decision rationale |
 
-**The audit record is the issue comment plus the pull request.** `missions/` is a local workspace and is gitignored; it is not required to be committed. Anything that settles an audit conclusion - commit SHAs, CI links, review verdicts, the verbatim approval of a decision - must be copied into a comment. Evidence that stays in a local file is invisible to an auditor.
+**The audit record is the issue comment plus the pull request.** A Mission workspace may be versioned with the repository or kept local; either way, anything that settles an audit conclusion - commit SHAs, CI links, review verdicts, the verbatim approval of a decision - must be copied into a comment or the pull request. Evidence that an auditor cannot fetch is invisible.
 
 ### GitHub and GitLab mapping
 
@@ -157,7 +157,7 @@ The eight-stage lifecycle in `operating-model.md` and the seven-state board are 
 
 The gate into `Ready`:
 
-1. The manifest is approved: A0 and A1 are automatic, A2 needs Review, A3 needs a per-action Human Owner approval.
+1. The manifest is approved. The user must confirm the team configuration and locale for every Mission; autonomy then sets what further review is required (A0: CI + Review; A1: Review; A2: Review + CI + Owner-Agent scope check; A3: per-action Human Owner approval).
 2. At least one `DECISION` record is `ACCEPT` and states the rejected alternatives.
 3. The `VERIFY-PLAN` says `Result: APPROVE` and `May implementation start: yes`.
 4. Every acceptance item in the Packet is executable: command, expected output, usable environment.
@@ -229,7 +229,7 @@ A Milestone is a delivery batch, not a Mission.
 <batch> <one line>
 M0 Protocol and templates
 M1 Client integration
-v0.6.0
+v0.7.0
 ```
 
 - Batch numbers `M<number>` increase and are never reused. A version batch uses the version number directly.
