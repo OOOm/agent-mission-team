@@ -2,6 +2,13 @@
 
 本文件记录对外可见的变更。格式参考 Keep a Changelog 1.1.0 的组织方式，版本号遵循语义化版本；日期为 ISO-8601。
 
+## [0.9.1] - 2026-12-26
+
+### Fixed
+
+- `engines.dsh` 扩展为 `^0.2.3-alpha.2 || ^0.3.0-rc.2 || ^0.4.0-alpha.1`：DSH Desktop 0.4.0-alpha.1 上 v0.9.0 仍会被插件管理器判为 `incompatible-version`，导致 bundle 行不加载。同步 SKILL compatibility、README/README.en、quickstart 与 platform-adapters 的声明。
+- 版本 0.9.1；无行为变更（相对 0.9.0）。`npm test`（124 单测）与 `npm pack --dry-run` 通过。
+
 ## [0.9.0] - 2026-12-26
 
 ### Added

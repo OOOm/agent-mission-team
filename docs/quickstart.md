@@ -9,7 +9,7 @@ npx -y github:OOOm/agent-mission-team install --profile ato-demo
 dsh --profile ato-demo --dump-config | grep agent-mission-team-skills
 ```
 
-看到 `agent-mission-team-skills` 行即为装好（DSH `^0.2.3-alpha.2 || ^0.3.0-rc.2`）。
+看到 `agent-mission-team-skills` 行即为装好（DSH `^0.2.3-alpha.2 || ^0.3.0-rc.2 || ^0.4.0-alpha.1`）。
 
 - CodeBuddy：`codebuddy plugin marketplace add OOOm/agent-mission-team` → `codebuddy plugin install agent-mission-team@agent-mission-team --scope project`。`/agents` 里只有一个可选的只读 `mission-reviewer`。
 - Codex：`cp -R skills/agent-mission-team <repo>/.agents/skills/`（示例；以客户端文档为准）。

@@ -4,7 +4,7 @@
 
 Git-native 的可信自主交付协议：先把「交付什么、什么算完成、边界在哪、什么时候必须回来问」写成一份**交付合同**，只批一次；然后由**一个主 Agent**在同一个上下文里按 **Loop** 交付——每个 Loop 有可核对的 `Done when`、会话内进度播报、PASS/FAIL 和证据；决策与证据留在 Git。
 
-`v0.9.0` · MIT · 零运行时 · DSH / CodeBuddy / Codex
+`v0.9.1` · MIT · 零运行时 · DSH / CodeBuddy / Codex
 
 - **默认单 Agent**：不再按岗位（Owner-Agent / Steward / Discovery / Review / Developer）拉起多个 Agent。角色变成同一上下文里的阶段检查点。
 - **一次授权**：批的是交付合同——交付物与完成定义、allowed/forbidden paths、non-goals、验收命令、语言、autonomy、时间盒、停问条件。批完后常规选择自己定、记进 Decision，不打断你。
@@ -22,7 +22,7 @@ dsh --profile ato-demo --dump-config | grep agent-mission-team-skills
 npx -y github:OOOm/agent-mission-team update --profile ato-demo
 ```
 
-看到 `agent-mission-team-skills` 行即为装好；需 DSH `^0.2.3-alpha.2 || ^0.3.0-rc.2`。
+看到 `agent-mission-team-skills` 行即为装好；需 DSH `^0.2.3-alpha.2 || ^0.3.0-rc.2 || ^0.4.0-alpha.1`。
 
 [快速上手](docs/quickstart.md) · [常见问题](docs/faq.md) · [完整 Playbook](https://ooom.github.io/agent-mission-team/playbook.html) · [English](README.en.md)
 
@@ -58,7 +58,7 @@ npx -y github:OOOm/agent-mission-team update --profile ato-demo
 ## 安装的其他方式
 
 - 本地目录：在仓库根执行 `dsh plugin --profile ato-demo add ./`。
-- 先打包再装：`npm pack`，然后 `dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.9.0.tgz`。
+- 先打包再装：`npm pack`，然后 `dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.9.1.tgz`。
 - CodeBuddy：`codebuddy plugin marketplace add OOOm/agent-mission-team`，再 `codebuddy plugin install agent-mission-team@agent-mission-team --scope project`。`/agents` 里只有 1 个可选的只读 `mission-reviewer`。
 - Codex：`cp -R skills/agent-mission-team <repo>/.agents/skills/`（示例；以客户端文档为准）。
 
