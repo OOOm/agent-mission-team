@@ -31,6 +31,18 @@ Before writing code, creating remote issues or PRs, or spawning subagents:
 
 **Only stop and ask when:** the work needs a scope change; an irreversible, public, or credential-touching action is needed; the timebox is reached; or the same acceptance check has failed `max_attempts` times. Everything else is yours to decide and record.
 
+## Memory backend (detect first)
+
+Find the git root of the project you will change — the workspace root or a subdirectory, not just where the session started — and inspect its remotes:
+
+- `github.com` → `memory.backend: github`
+- `gitlab.com` or a self-hosted GitLab → `memory.backend: gitlab`
+- no git, no remote, or a local-only repo → `memory.backend: local`
+
+With a GitHub/GitLab backend the **Issue is the primary memory**: its body is the Delivery Contract; labels or a pinned comment hold the state (awaiting approval → approved → Loop 1..n → blocked/done); comments hold Loop broadcasts, Decisions and assumptions; the PR/MR is code evidence; CI is the acceptance result. A new session does not rely on anyone's memory: it reads the Issue, the latest comments, the linked PR/MR and CI, states `status / next / waiting on you` in three lines, then resumes from the last Loop that is not PASS. If the hosted repo has no Issue yet, put the proposed title and body into the Delivery Contract you show for approval; create it only after approval and record `memory: {backend, issue}` in `mission.json`. Remote issue creation needs that approval. No permission to write an Issue → fall back to local and note why in the contract.
+
+With `memory.backend: local` the same fields live under `missions/<id>/` (DELIVERY_CONTRACT, LOOP-LOG, EVIDENCE, Decision). `memory` is an optional manifest block; full rules and resume steps: `references/issue-memory.md`.
+
 ### Delegation Gate
 
 Spawn a subagent only when **all three** are true:
@@ -67,6 +79,7 @@ Full rules and message formats: `references/loop-delivery.md`.
 ## Reference routing (read only what the current step needs)
 
 - `references/loop-delivery.md` — Loop contract, broadcast format, ETA, timebox, Delegation Gate in full. Read before the first Loop.
+- `references/issue-memory.md` — memory backend detection, Issue-as-contract, comments as Loop memory, resume steps, fallback role of `missions/`.
 - `references/mission-reference.md` and `references/mission.schema.json` — manifest fields, execution block, legacy team fields, validation.
 - `references/delivery-loop.md` — triggers, cost, required checks, merge and release path.
 - `references/git-workflow.md` — labels, branches, worktrees, provider mapping.

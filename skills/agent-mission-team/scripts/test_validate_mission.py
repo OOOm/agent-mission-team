@@ -1566,5 +1566,48 @@ class DeliveryCheckTest(_MissionTestCase):
             self.assertTrue(any("not PASS" in e for e in errors), errors)
 
 
+class MemoryBackendTest(_MissionTestCase):
+    def test_valid_hosted_and_local_memory(self) -> None:
+        mission = solo_mission()
+        mission["memory"] = {"backend": "github", "issue": 42}
+        self.assertEqual(validate_mission.validate(approved := {**mission, "status": "approved", "approval": {"required": True, "state": "approved", "approved_by": "human-owner"}}), [])
+        mission = solo_mission()
+        mission["memory"] = {"backend": "local"}
+        self.assertEqual(validate_mission.validate(mission), [])
+
+    def test_hosted_requires_issue_once_approved(self) -> None:
+        mission = solo_mission()
+        mission["memory"] = {"backend": "github"}
+        self.assertEqual(validate_mission.validate(mission), [])
+        mission["status"] = "approved"
+        mission["approval"] = {"required": True, "state": "approved", "approved_by": "human-owner"}
+        self.assert_error(mission, "memory.issue")
+
+    def test_backend_must_match_provider(self) -> None:
+        mission = solo_mission()
+        mission["memory"] = {"backend": "gitlab", "issue": 7}
+        self.assert_error(mission, "memory.backend", "repository.provider")
+
+    def test_local_forbids_issue(self) -> None:
+        mission = solo_mission()
+        mission["memory"] = {"backend": "local", "issue": 3}
+        self.assert_error(mission, "memory.issue")
+
+    def test_unknown_backend_and_field(self) -> None:
+        mission = solo_mission()
+        mission["memory"] = {"backend": "gitee"}
+        self.assert_error(mission, "memory.backend")
+        mission = solo_mission()
+        mission["memory"] = {"backend": "local", "extra": 1}
+        self.assert_error(mission, "memory", "unknown fields")
+
+    def test_schema_matches_memory_contract(self) -> None:
+        schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+        memory = schema["properties"]["memory"]
+        self.assertEqual(set(memory["properties"]), validate_mission.MEMORY_ALLOWED)
+        self.assertEqual(set(memory["properties"]["backend"]["enum"]), validate_mission.MEMORY_BACKENDS)
+        self.assertEqual(memory["required"], ["backend"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -2,6 +2,21 @@
 
 本文件记录对外可见的变更。格式参考 Keep a Changelog 1.1.0 的组织方式，版本号遵循语义化版本；日期为 ISO-8601。
 
+## [0.9.0] - 2026-12-26
+
+### Added
+
+- **Issue-first 记忆协议（v0.9）**：目标项目（workspace 根或其子目录）有 GitHub/GitLab remote 时，用 `memory.backend: github|gitlab` —— Issue 正文是交付合同，label/置顶评论是状态，评论是 Loop 播报/Decision/假设，PR/MR 是代码证据，CI 是验收结果；新会话读 Issue + 最新评论 + 关联 PR/CI 后先说「现状 / 下一步 / 等你拍板」，再从最后一个未 PASS 的 Loop 接着做。
+- `memory` manifest 可选块：`backend`（`github` | `gitlab` | `local`）、`issue`（正整数，hosted 且已批准后必填，local 禁止）。`validate_mission.py` 新增 `check_memory`（provider 与 backend 一致、issue 规则、未知字段拒绝）。
+- `references/issue-memory.md`（探测、hosted 映射、恢复步骤、本地回退）；`assets/templates/ISSUE_CONTRACT.md`（Issue 正文模板）。
+- SKILL.md 新增「Memory backend (detect first)」；无 git/remote 的项目走 `local` 模式（同字段放 `missions/<id>/`）；没有权限发 Issue 可降级 local 并写明理由。
+- 单测 118 → 124（memory 枚举、provider 匹配、issue 规则、schema 对齐等）。
+
+### Changed
+
+- 文档更新到 v0.9.0；版本号 0.9.0；`docs/playbook.html` 增 `#memory` 段；quickstart/faq/README 增记忆后端说明。
+- 设计记录：`research/issue-first-memory-protocol.md`。默认仍是单 Agent + 可见 Loop + 可执行校验。
+
 ## [0.8.0] - 2026-12-26
 
 ### Changed

@@ -33,6 +33,7 @@
 <p class="meta">v0.8 · 2026-12-26 · 一次授权，一个 Agent，一串看得见的 Loop</p>
 <nav>
   <a href="#why">为什么</a>
+  <a href="#memory">记忆后端</a>
   <a href="#contract">交付合同</a>
   <a href="#loop">Loop 交付</a>
   <a href="#gate">Delegation Gate</a>
@@ -44,6 +45,9 @@
 </nav>
 
 <div class="callout"><strong>一句话：</strong>v0.7 把人类组织图搬进 Agent（Owner-Agent / Steward / Discovery / Review / Parent Developer）；v0.8 把它们收回成一个主 Agent 的阶段检查点。保留批准、范围、验收命令和 Git 证据；撤掉岗位制。</div>
+
+<h2 id="memory">1.5 记忆后端（v0.9）</h2>
+<p><strong>Issue-first：</strong>目标项目有 GitHub/GitLab remote 时，<code>memory.backend</code> 用 <code>github</code>/<code>gitlab</code>，Issue 正文就是交付合同、评论就是 Loop/Decision/证据、PR/MR + CI 是代码与验收；新会话读 Issue + 最新评论 + PR/CI 就能接着干。没有 remote 用 <code>local</code>（同样的字段放 <code>missions/&lt;id&gt;/</code>）。<code>mission.json</code> 的 <code>memory</code> 记录 <code>backend</code> 和 <code>issue</code>；完整规则见 <code>references/issue-memory.md</code>。</p>
 
 <h2 id="why">1. 为什么改</h2>
 <p>用户要的不是「更多 Agent」，而是<strong>一次授权后，让一个 Agent 自己把需求做到可交付</strong>：不走形、不常来问、不让人干等、能看出进展。</p>
@@ -109,7 +113,7 @@
 <pre><code>python3 skills/agent-mission-team/scripts/validate_mission.py missions/&lt;id&gt;/mission.json
 python3 skills/agent-mission-team/scripts/check_delivery.py missions/&lt;id&gt;/mission.json
 
-npm test              # check_package.py + unittest discover（当前 118 个）
+npm test              # check_package.py + unittest discover（当前 124 个）
 npm pack --dry-run</code></pre>
 <p><code>validate_mission.py</code> 校验 schema、scope、approval、autonomy、<code>execution</code>（mode、timebox、max_attempts、loop_log、delegations）与 legacy team/flow/hiring。<code>check_delivery.py</code> 是确定性的交付检查：diff 越出 <code>allowed_paths</code> / 命中 <code>forbidden_paths</code>、未批准却改了项目文件、Mission 关闭时还有非 PASS 的 Loop 或没有证据 → 非零退出。</p>
 <p class="callout">Skill 是提示词层，强制执行来自宿主沙箱、审批与 CI。Markdown 表达意图，不充当证据。</p>
@@ -132,7 +136,7 @@ npm pack --dry-run</code></pre>
   <tr><td><code>agents/mission-reviewer.md</code></td><td>唯一保留的 Agent：只读复核</td></tr>
 </table>
 
-<footer>Agent Mission Team · v0.8.0 · MIT · 零运行时 · DSH / CodeBuddy / Codex</footer>
+<footer>Agent Mission Team · v0.9.0 · MIT · 零运行时 · DSH / CodeBuddy / Codex</footer>
 </main>
 </body>
 </html>

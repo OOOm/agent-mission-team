@@ -2,7 +2,7 @@
 
 - Repository: OOOm/agent-mission-team
 - Recorded by: ORCH-01（Mission ATO-2026-012）
-- Last verified: 2026-12-26（v0.8 单 Agent + Loop 交付：SKILL/schema/validator/init/模板/文档重写；check_package、118 单测与 npm pack --dry-run 通过）
+- Last verified: 2026-12-26（v0.8 单 Agent + Loop 交付：SKILL/schema/validator/init/模板/文档重写；check_package、124 单测与 npm pack --dry-run 通过）
 - Next review: 触发条件、必需检查、发布步骤或路径过滤变化时
 
 ## Facts
@@ -10,7 +10,7 @@
 | # | 事实 | 值 | 状态 | 证据 |
 |---|---|---|---|---|
 | 1 | 触发条件 | `pull_request` + `push` 仅 `main`（分支 push 不启动流水线，PR 只由 `pull_request` 触发一次）；另有 nightly 的 `schedule` | verified | `.github/workflows/validate.yml` 的 `on:`；`nightly.yml` |
-| 2 | 单次成本 | 一个 `package` job：checkout、Python 3.12、Node 24、`check_package.py`（含 Agent Skills 元数据、evals 结构、schema 校验、示例/init 冒烟、本地 Missions、打包对差）、`unittest discover`（118 个）、`npm pack --dry-run`；本地约 4–5 秒，CI 墙钟未测 | verified（本地）/ unverified（CI 墙钟） | 本地计时；CI run 时长未记录 |
+| 2 | 单次成本 | 一个 `package` job：checkout、Python 3.12、Node 24、`check_package.py`（含 Agent Skills 元数据、evals 结构、schema 校验、示例/init 冒烟、本地 Missions、打包对差）、`unittest discover`（124 个）、`npm pack --dry-run`；本地约 4–5 秒，CI 墙钟未测 | verified（本地）/ unverified（CI 墙钟） | 本地计时；CI run 时长未记录 |
 | 3 | 必需检查 | `validate`；是否设为 required check 未读分支保护 | unverified | 未读分支保护设置 |
 | 4 | 怎么进主干 | Mission 直接提交本地 `main`（010、011 均如此），push 到远端需 Owner 确认；PR 非强制 | verified | `git log`、`missions/ATO-2026-010/MISSION.md` |
 | 5 | 怎么发布 | annotated tag + GitHub Release；tag `v0.6.0` 与 Release 均已存在（2026-12-03T06:17Z，含 tarball + SHA256SUMS）；profile 实际依赖 `github:OOOm/agent-mission-team#v0.6.0`；npm 未发布；v0.5.1 有 tag 无 Release | verified | `docs/releasing.md`；`gh release list`；`git ls-remote --tags origin`；`~/.dsh/profiles/desktop/package.json` |

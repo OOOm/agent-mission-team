@@ -284,6 +284,8 @@ def check_files() -> None:
         SKILL / "assets" / "templates" / "DELIVERY_CONTRACT.md",
         SKILL / "assets" / "templates" / "LOOP_LOG.md",
         SKILL / "references" / "loop-delivery.md",
+        SKILL / "references" / "issue-memory.md",
+        SKILL / "assets" / "templates" / "ISSUE_CONTRACT.md",
         SKILL / "assets" / "examples" / "solo-mission.json",
         ROOT / "scripts" / "install_codebuddy.py",
         ROOT / "bin" / "dsh-agent-mission-team.mjs",

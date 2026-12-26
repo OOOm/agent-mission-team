@@ -631,6 +631,27 @@
           }
         }
       }
+    },
+    "memory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "backend"
+      ],
+      "description": "Memory backend: github/gitlab (Issue is the primary store) or local.",
+      "properties": {
+        "backend": {
+          "enum": [
+            "github",
+            "gitlab",
+            "local"
+          ]
+        },
+        "issue": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
     }
   },
   "additionalProperties": false

@@ -15,7 +15,7 @@ TOP_REQUIRED = {
     "repository", "mission_type", "risk_level", "autonomy", "scope",
     "approval", "quality_gates", "acceptance",
 }
-TOP_ALLOWED = TOP_REQUIRED | {"created_at", "team_manifest", "assignments", "hiring_policy", "hires", "flow", "execution"}
+TOP_ALLOWED = TOP_REQUIRED | {"created_at", "team_manifest", "assignments", "hiring_policy", "hires", "flow", "execution", "memory"}
 STATUSES = {"draft", "approved", "in-progress", "blocked", "review", "merged", "closed"}
 PROVIDERS = {"github", "gitlab", "other"}
 TYPES = {"feature", "bugfix", "security", "refactor", "migration", "release", "research"}
@@ -79,6 +79,9 @@ EXECUTION_ALLOWED = {"mode", "timebox_minutes", "max_attempts", "loop_log", "del
 EXECUTION_MODES = {"solo", "team"}
 DELEGATION_ALLOWED = {"id", "purpose", "done_when", "paths"}
 DELEGATION_PURPOSES = {"explore", "implement", "review"}
+MEMORY_ALLOWED = {"backend", "issue"}
+MEMORY_BACKENDS = {"github", "gitlab", "local"}
+HOSTED_BACKENDS = {"github", "gitlab"}
 MAX_DELEGATIONS = 8
 MAX_TIMEBOX_MINUTES = 480
 MAX_ATTEMPTS = 5
@@ -700,6 +703,29 @@ def check_assignments(value: Any, approved_ids: set[str], errors: list[str]) -> 
             check_string(skill.get("reason"), f"{skill_where}.reason", errors)
 
 
+def check_memory(mission: dict, errors: list[str]) -> None:
+    """Validate the optional Issue-first memory backend (v0.9)."""
+    if "memory" not in mission:
+        return
+    memory = mission.get("memory")
+    if not isinstance(memory, dict):
+        errors.append("memory must be an object")
+        return
+    check_unknown(memory, MEMORY_ALLOWED, "memory", errors)
+    backend = memory.get("backend")
+    if not check_enum(backend, MEMORY_BACKENDS, "memory.backend", errors):
+        return
+    if backend in HOSTED_BACKENDS:
+        if isinstance(memory.get("issue"), bool) or not isinstance(memory.get("issue"), int) or memory.get("issue", 0) < 1:
+            if mission.get("approval", {}).get("state") == "approved" or "issue" in memory:
+                errors.append("memory.issue must be a positive integer for a hosted backend")
+        provider = mission.get("repository", {}).get("provider")
+        if provider != backend:
+            errors.append(f"memory.backend {backend} must match repository.provider (got {provider!r})")
+    elif "issue" in memory:
+        errors.append("memory.issue is only valid for a hosted (github/gitlab) backend")
+
+
 def check_execution(mission: dict, team_present: bool, errors: list[str]) -> None:
     """Validate the optional solo/team execution policy (v0.8)."""
     if "execution" not in mission:
@@ -896,6 +922,7 @@ def validate(mission: dict, root: Path | None = None) -> list[str]:
         check_string(team.get("branch_policy"), "team_manifest.branch_policy", errors)
 
     check_execution(mission, has_team, errors)
+    check_memory(mission, errors)
     approved_ids = set(nonempty_ids)
     check_flow(mission, team, errors, root)
     assignment_ids = collect_assignment_ids(mission.get("assignments"))

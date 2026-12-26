@@ -14,6 +14,8 @@ dsh --profile ato-demo --dump-config | grep agent-mission-team-skills
 - CodeBuddy：`codebuddy plugin marketplace add OOOm/agent-mission-team` → `codebuddy plugin install agent-mission-team@agent-mission-team --scope project`。`/agents` 里只有一个可选的只读 `mission-reviewer`。
 - Codex：`cp -R skills/agent-mission-team <repo>/.agents/skills/`（示例；以客户端文档为准）。
 
+**有两种记忆后端**：目标项目有 GitHub / GitLab remote → `memory.backend: github|gitlab`，Issue 为主存；没有 remote → `memory.backend: local`，用本地 `missions/<id>/`。
+
 ## 2. 让 Agent 起一个 solo Mission
 
 在仓库里对 Agent 说：
@@ -59,6 +61,6 @@ python3 skills/agent-mission-team/scripts/init_mission.py --help
 ## 6. 这个包自己怎么校验
 
 ```bash
-npm test              # check_package.py + unittest discover（当前 118 个单测）
+npm test              # check_package.py + unittest discover（当前 124 个单测）
 npm pack --dry-run    # 包内容
 ```

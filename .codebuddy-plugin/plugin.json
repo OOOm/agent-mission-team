@@ -1,6 +1,6 @@
 {
   "name": "agent-mission-team",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Single-agent Mission delivery with visible Loops for CodeBuddy: one delivery contract, Loop progress, evidence in Git, optional read-only reviewer.",
   "author": {
     "name": "OOOm"

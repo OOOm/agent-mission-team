@@ -10,6 +10,10 @@
 
 用途只有 `explore` / `implement` / `review`；默认 0 个，深度 1 层；记在 `execution.delegations[]`。主 Agent 自己集成、自己验收。
 
+## 2.5 我的项目在 GitHub / GitLab 上，记忆怎么留？
+
+`memory.backend: github|gitlab`：Issue 正文 = 交付合同；评论 = Loop 播报、Decision、假设；PR/MR = 代码证据；CI = 验收结果。新会话读 Issue + 最新评论 + 关联 PR/CI 就能接着做。没有 remote → `memory.backend: local`，同样的字段在 `missions/<id>/`。字段与恢复步骤见 `references/issue-memory.md`。
+
 ## 3. 为什么一次批准就够？
 
 因为批准的是一张**交付合同**：交付物与 Done when、allowed/forbidden paths、non-goals、验收命令、语言、autonomy、时间盒、何时必须回来问。批完之后常规选择按「最小安全改动」自己定，记进 Decision。**只有**改范围、不可逆/公开动作、凭据、超时、同一验收连续失败 `max_attempts` 次才回来问。

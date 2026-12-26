@@ -21,7 +21,7 @@ That example is a fixture: it declares `flow.dedup_check` but the repository has
 - `quality_gates`
 - `acceptance`
 
-Optional top-level keys: `created_at` (ISO-8601 with offset), `execution` (v0.8 solo/team policy), `team_manifest` (legacy team shape), `flow`, `assignments`, `hiring_policy`, `hires`.
+Optional top-level keys: `created_at` (ISO-8601 with offset), `execution` (v0.8 solo/team policy), `memory` (v0.9 GitHub/GitLab/local memory backend), `team_manifest` (legacy team shape), `flow`, `assignments`, `hiring_policy`, `hires`.
 
 When `execution` is omitted, a manifest with `team_manifest` is treated as legacy `team`; one without is `solo`. `scripts/init_mission.py` writes `created_at` and a solo `execution` block by default; pass `--team` for the legacy shape.
 
@@ -84,6 +84,21 @@ Every manifest records the approved envelope. Agents must not exceed it:
 ```
 
 Ask the user to confirm the locale at Mission preflight. Parent Developers pass user/artifact language to Sub-Agents. A change after approval updates the manifest and is announced through Git.
+
+## Memory backend (v0.9; optional)
+
+`memory` says where the durable record lives: `github` / `gitlab` means the Issue (body = contract, comments = Loop/Decisions, PR/MR = evidence, CI = result) is the primary memory; `local` means the same fields live under `missions/<id>/`. Omitted = local.
+
+```json
+{ "memory": { "backend": "github", "issue": 42 } }
+```
+
+| Field | Rule |
+|---|---|
+| `backend` | `github` | `gitlab` | `local` |
+| `issue` | positive integer; required for a hosted backend once `approval.state` is `approved`; must be absent for `local` |
+
+For a hosted backend `repository.provider` must equal `backend`. When a hosted project has no Issue yet, draft the Issue title and body inside the Delivery Contract; create it only after the user approves, then record its number. Full protocol: `issue-memory.md`.
 
 ## Team manifest (legacy team mode; optional)
 

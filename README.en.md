@@ -4,7 +4,7 @@
 
 A Git-native protocol for trusted autonomous delivery. Write down what will be delivered, what counts as done, where the boundaries are, and when the Agent must come back — a **Delivery Contract** approved once. Then **one main Agent**, in one shared context, delivers it in **Loops**: each Loop has a checkable `Done when`, in-session progress broadcasts, PASS/FAIL, and evidence. Decisions and evidence stay in Git.
 
-`v0.8.0` · MIT · zero runtime · DSH / CodeBuddy / Codex
+`v0.9.0` · MIT · zero runtime · DSH / CodeBuddy / Codex
 
 - **One main Agent by default.** No role-per-agent org chart. Owner-Agent, Steward, Discovery, Review and Developer become stage checkpoints in the same context.
 - **Approve once.** The Contract carries the deliverable and definition of done, allowed/forbidden paths, non-goals, acceptance commands, language, autonomy, timebox, and stop-and-ask conditions. After approval, routine choices are decided with the smallest safe change and recorded — no repeated questions.
@@ -12,6 +12,8 @@ A Git-native protocol for trusted autonomous delivery. Write down what will be d
 - **Subagents are the exception.** Delegation Gate: context isolation, independent checkable work, net time saved. Purposes are only `explore`, `implement`, `review`; default zero, depth one.
 - **Legacy team shape stays valid.** `execution.mode: team` and old manifests still validate; they are no longer the default.
 - **Executable checks.** `validate_mission.py` validates the manifest; `check_delivery.py` fails when changed files leave the approved scope, product files change before approval, or a closed Mission still has a Loop that is not PASS or has no evidence.
+
+- **Issue-first memory (v0.9)** — if the target project has a GitHub/GitLab remote, the Issue body is the Delivery Contract, its comments are Loop/Decision/evidence, and PR/MR + CI are code and acceptance. A new session resumes from the Issue, latest comments, PR/MR and CI. No remote = local `missions/`. Record `memory.backend` and `memory.issue` in `mission.json`.
 
 ```bash
 npx -y github:OOOm/agent-mission-team install --profile ato-demo
@@ -56,7 +58,7 @@ Progress is a **broadcast; it needs no reply**. The user is interrupted only for
 ## Installing other ways
 
 - Local directory: `dsh plugin --profile ato-demo add ./`.
-- Pack first: `npm pack`, then `dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.8.0.tgz`.
+- Pack first: `npm pack`, then `dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.9.0.tgz`.
 - CodeBuddy: `codebuddy plugin marketplace add OOOm/agent-mission-team`, then `codebuddy plugin install agent-mission-team@agent-mission-team --scope project`. `/agents` shows one optional read-only `mission-reviewer`.
 - Codex: `cp -R skills/agent-mission-team <repo>/.agents/skills/` (example; consult the client's docs).
 
