@@ -127,3 +127,7 @@
 
 - REV-25 复核确认 B1/B2 关闭，但发现新 blocking B3：shadow root 下钻后 `el.contains(top)` 不跨树 → 直接点 shadow host 被误判 blockedBy。
 - 补 host 用例红→修：沿 `parentNode → host` 链上溯判断归属；9 条 DOM 矩阵全绿；README/CHANGELOG 计数 1290；15:02 推 `4e00b8c`，CI QUEUED，等最终门禁 + REV-25 复验。
+
+## 续记 15:04
+
+- `4e00b8c` CI SUCCESS，PR #229 OPEN + CLEAN；等 REV-25 最终复验 / merge。
