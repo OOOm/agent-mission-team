@@ -101,3 +101,8 @@
 - Loop 4 PASS：PR #227 CI 51908195940 SUCCESS；REV-24 APPROVE（初评→返修→复验）；squash `3feaaca`；main CI 51908543514 SUCCESS；main check **1280 OK**；#193 + #226 已关闭；WORK-INDEX 加 ATO-2026-024 行；分支/worktree 已删。
 - 四 Loop 用时：~2m / ~20m / ~5m / ~10m ≈ 37 分钟（含用户插话分支调查 + REV 返修）。
 - 今天共收口 2 个需求：Mission 023（#191）与 Mission 024（#193）。
+
+## 续记 14:32–14:33 — 继续下一个需求 #187
+
+- 14:26 Mission 024 收口后会话 turn 结束并停下（说下一候选 #187 / #194，未开始）。用户问「所有任务完成了吗」→ 14:32 通过 `session_send_message` 发续做指令（#187 → #192 → #194 …；#180/#141/#215 跳过并说明）；14:32:10 turn 2 开始。
+- 14:33 新 Mission `ATO-2026-025`：#187 do click/fill 遮挡快速诊断（elementFromPoint 预检 + blockedBy 字段）。A2，timebox 180，max_attempts 3；4 Loop（复现→实现→文档+DOC-SYNC→PR/复审/合并/关闭）。Note：新 Mission 先有 DELIVERY_CONTRACT，再等 mission.json / LOOP-LOG。
