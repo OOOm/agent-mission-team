@@ -63,3 +63,12 @@
 - 作为「单 Agent + Loop 的可信交付协议」：**7.5/10**（能跑通、出真实结果）
 - 作为「让 Agent 更快更省」：**5/10**（证据不足）
 - 下一步优先：补 `check_delivery.py` 进 SKILL.md；重启 DSH 后验证技能目录自动加载；继续记录 #193 的 Loop 结果与用量。
+
+## 续记 14:07
+
+- **实际进度比 `LOOP-LOG.md` 新**：磁盘上的 LOOP-LOG 停留在 13:57（Loop 1 active），但 **Issue #226 评论**已记录：
+  - 13:57:45 `[Loop 1/4] PASS` — 新单测在 main aa98d83 上红（AssertionError new RegExp not found）— 用时 2 分钟
+  - 13:57:46 `[Loop 2/4]` 开始（预计 15 分钟）
+  - 14:07:57 `[Loop 2/4] PASS` — check.py **1279** tests OK（skipped=2，+7）；check_docs 0；check_drift OK；check_labels OK；replay 5/5；真实 Chromium DOM 矩阵 3/3；约 20 分钟
+- 已 push 分支 `mission/ATO-2026-024/193-click-whitespace`，**PR #227 已开**（OPEN，mergeState=UNSTABLE）。
+- **观察到的偏差**：Loop 播报写在 Issue #226 评论里，但 `LOOP-LOG.md` 没有同步更新 → 我的文件 watcher 过了 10 分钟没触发。以后要看 **Issue 评论 + PR + LOOP-LOG** 三处。下次可以提醒它「把 LOOP-LOG.md 也同步」。
