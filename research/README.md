@@ -13,3 +13,4 @@
 - `p7-full-results.md`：P7 全量首回复对照（10 用例 × v0.8 / v0.7 / 无 Skill，每组 n=1）。
 - `issue-first-memory-protocol.md`：v0.9 Issue-first 记忆协议设计（GitHub/GitLab Issue 作主存；本地回退）。
 - `team-skill-observation-log-2026-12-26.md`：v0.9.1 Team Skill 在 agent-auto-test 的真实使用观察（Mission 023 全流程 + 问题清单；续记 Mission 024）。
+- `loop-expected-minutes-plan.md`：小计划——每个 Loop 的预期执行时间做成可设置项，默认 5 分钟（execution.default_loop_minutes + LOOP-LOG 预计列）。
