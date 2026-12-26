@@ -164,3 +164,9 @@
 ## 续记 15:37 — Mission ATO-2026-027 开始（#194）
 
 - #194 recon facts matchCount（dedupe 前同 locator 候选数；>1 指引用 steps[].nth；不改 anchor.id/anchorDigest/lock）。A1，timebox 120，max_attempts 3；4 Loop：复现→实现→文档+DOC-SYNC→PR/复审/合并/关闭。
+
+## 续记 15:51 — Mission ATO-2026-027 Done (4/4 PASS)，今日 5 项收口
+
+- Loop 1 PASS ~5m；Loop 2 PASS ~18m（attempts 2，5e80d0a；check.py 1308 tests OK +5）；Loop 3 PASS ~5m（DOC-SYNC 7/7）；Loop 4 PASS ~10m（PR #233 CI 51917443991 SUCCESS；REV-27 APPROVE；squash 1aa8b3a；main CI 51917661791 SUCCESS；main check 1308 OK；#194/#232 关闭；WORK-INDEX 已加；分支/worktree 删）。
+- 今日全部可自主需求：#191、#193、#187、#192、#194。剩余 OPEN 6：#223（ADR）、#215（Windows UAT）、#214（索引）、#186（新 surface/冻结）、#180/#141（decision needed）。
+- 评估：单日 5 个需求均按 Solo+Loop 走完，评审发现过真实 blocking；LOOP-LOG 每 Mission 都有滞后/末次集中刷新的问题（至少 3 次），是一个明确的工具/流程缺陷。
