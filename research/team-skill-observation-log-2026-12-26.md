@@ -91,3 +91,7 @@
 
 - 返修提交 `4c85494` CI 通过，PR #227 OPEN + CLEAN。Loop 4 仍 active（还差最终复审/merge/main CI/关闭 #193）。
 - 14:19 左右 GitHub API 短暂 EOF，watcher 的 digest 退化成仅 hash 误触一次（非状态变化）→ 已重试；watcher 改为 API 失败不触发。
+
+## 续记 14:21
+
+- PR #227 于 14:21:21 合并，merge commit `3feaaca`；Issue #193 已 CLOSED。LOOP-LOG 当时仍写 Loop 4 active，等 main CI / 回归 / Mission 证据 / 关 #226 后同步。
