@@ -72,3 +72,9 @@
   - 14:07:57 `[Loop 2/4] PASS` — check.py **1279** tests OK（skipped=2，+7）；check_docs 0；check_drift OK；check_labels OK；replay 5/5；真实 Chromium DOM 矩阵 3/3；约 20 分钟
 - 已 push 分支 `mission/ATO-2026-024/193-click-whitespace`，**PR #227 已开**（OPEN，mergeState=UNSTABLE）。
 - **观察到的偏差**：Loop 播报写在 Issue #226 评论里，但 `LOOP-LOG.md` 没有同步更新 → 我的文件 watcher 过了 10 分钟没触发。以后要看 **Issue 评论 + PR + LOOP-LOG** 三处。下次可以提醒它「把 LOOP-LOG.md 也同步」。
+
+## 续记 ~14:08
+
+- LOOP-LOG.md 已同步：Loop 1/2/3 PASS，Loop 4 active。Loop 3（文档 + DOC-SYNC）约 5 分钟：docs/09:409、docs/13:329-338、CHANGELOG:5-9、bench 备注；DOC-SYNC-001 10/10；check_docs 0。
+- PR #227 @6cb8c37 已开，CI 进行中，REV-24 复审中。
+- 监视器改为「Issue #226 评论数 + PR #227 状态 + LOOP-LOG hash」三路后，14:08 触发了 Loop 3 PASS 的 LOOP-LOG 同步（评论数未变，说明也需看 LOOP-LOG）。
