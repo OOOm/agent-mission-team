@@ -2,6 +2,15 @@
 
 本文件记录对外可见的变更。格式参考 Keep a Changelog 1.1.0 的组织方式，版本号遵循语义化版本；日期为 ISO-8601。
 
+## [0.9.2] - 2026-12-26
+
+### Changed
+
+- **把 `check_delivery.py` 写进 SKILL 的 Scripts 段**：明确它是可执行交付门禁；关闭 Mission 前运行，`exit != 0` 不得关单，并把输出记入 Evidence。
+- **持久化先于播报**：Loop 状态每次变化先更新 `LOOP-LOG.md`（status/attempts/evidence/time），再发 Issue 评论；评论是镜像、不是替代。同步写入 `loop-delivery.md` / `issue-memory.md`，并在 anti-pattern 里加上「只发评论但 LOOP-LOG 滞后」。
+- **收口后继续规则**：Loop 4 后若用户没有点名下一项，先停下给候选；有已批准队列则说明「下一个：…」后继续，避免 0.9.1 实测中 Mission 024 收口后停住、需要用户再催。
+- 新增评估 `research/team-skill-evaluation-2026-12-26.md`（v0.9.1 下午场 5 个 Mission 的证据与残余风险）。版本 0.9.2；测试 124 条不变。
+
 ## [0.9.1] - 2026-12-26
 
 ### Fixed

@@ -39,6 +39,7 @@ Record it in `mission.json` (optional block, but required for Issue-first work):
 | acceptance result | CI run link + the actual command output |
 
 - Do **not** keep a second full truth in `missions/`. If you keep a machine-readable snapshot there, the Issue wins when they differ.
+- **Exception — Loop state must be written twice, synchronously:** write `LOOP-LOG.md` (status/attempts/evidence/time) first, then post the Issue comment. `check_delivery.py` and local watchers read the file; a comment without the file update is an incomplete checkpoint.
 - **No Issue yet:** put the proposed Issue title and body into the Delivery Contract you show the user. Remote creation is an approved action only; after approval create it and record its number in `memory.issue`, then add the link to the contract. If the user has already given you an Issue number, use it.
 - Use the host's existing labels or one pinned comment; do not create a label taxonomy unless the repo already has one.
 

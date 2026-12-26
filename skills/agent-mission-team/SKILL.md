@@ -59,11 +59,14 @@ After approval, split the accepted outcome into **Loops**. A Loop is not a stage
 
 - Each Loop has one goal and one `Done when` that a command, test, file, or evidence pointer can check. "Write the code" is not a Done when; "`python -m pytest tests/test_retry.py -q` passes" is.
 - Announce the Loop plan, add a row to `LOOP-LOG.md`, and keep it updated.
+- **Persist before broadcast:** at every status change (start / checkpoint / PASS / FAIL) write `status`, `attempts`, `evidence`, `time` to `LOOP-LOG.md` first, then send the Issue comment / message. The Issue comment is a mirror, never a substitute — watchers and `check_delivery.py` read the file.
 - At Loop start broadcast: `[Loop N/M] <goal> — Done when: ... — 预计 ...`. At each checkable checkpoint broadcast one fact line (what ran, what it returned, what remains). At Loop end broadcast: `[Loop N/M] PASS|FAIL — evidence pointer — time used — next Loop`. Progress updates never require a reply.
 - Report facts only, never a stream of reasoning.
 - PASS → record evidence, start the next Loop automatically. FAIL → retry up to `max_attempts`; then stop and return: done / blocked at / options. A Loop that has not passed its Done when is not complete.
 - ETA is a range derived from the Loops already completed, never made up. When `timebox_minutes` is reached, stop and report the same three things.
 - The Mission is done only when every Loop is PASS and the evidence is recorded.
+- **Before closing:** run `python3 skills/agent-mission-team/scripts/check_delivery.py missions/<id>/mission.json`; a non-zero exit blocks closing. Record the output in the Mission evidence.
+- After Loop 4, stop and give the next candidates unless the user already named the next item. If an approved queue exists, continue and state "下一个：…" once, then start.
 
 Full rules and message formats: `references/loop-delivery.md`.
 
@@ -91,6 +94,7 @@ Full rules and message formats: `references/loop-delivery.md`.
 
 - `scripts/init_mission.py` creates a local draft Mission. Default = solo (`DELIVERY_CONTRACT.md`, `LOOP-LOG.md`, Decision, Evidence); `--team` creates the legacy team shape. It never creates remote issues or agents.
 - `scripts/validate_mission.py` validates the manifest: contract fields, approval, autonomy, execution, optional legacy team/hiring/flow gates. It never approves anything.
+- `scripts/check_delivery.py` checks the executable delivery gate: diff stays inside `scope.allowed_paths`, never touches `forbidden_paths`, no product edits before approval, and at close every Loop is PASS with evidence. Run it before closing a Mission; exit != 0 means do not close.
 
 ## Autonomy
 
