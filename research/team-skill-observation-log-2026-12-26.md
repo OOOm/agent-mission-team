@@ -140,3 +140,7 @@
 ## 续记 15:10
 
 - `1e5dc8e` CI SUCCESS，PR #229 OPEN + CLEAN；等 REV-25 复验 / merge。
+
+## 续记 15:10
+
+- PR #229 于 15:10:34 合并（merge commit `afbcfd6`）；Issue #187 CLOSED；Mission 025 仍 in-progress，等 main CI/回归/证据/关 #228。
