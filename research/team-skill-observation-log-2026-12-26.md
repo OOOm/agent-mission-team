@@ -86,3 +86,8 @@
 ## 续记 14:18
 
 - REV-24 复审：初评 APPROVE + 非阻断返修项；14:17:59 推了返修提交 `4c85494`（6 files +30/−16）：首尾空白也允许、docs/02 补 #193 定位、转义/空 want 测试补强；CI 重新排队（head 4c85494），mergeState 暂回 UNSTABLE；Loop 4 仍 active。
+
+## 续记 14:20
+
+- 返修提交 `4c85494` CI 通过，PR #227 OPEN + CLEAN。Loop 4 仍 active（还差最终复审/merge/main CI/关闭 #193）。
+- 14:19 左右 GitHub API 短暂 EOF，watcher 的 digest 退化成仅 hash 误触一次（非状态变化）→ 已重试；watcher 改为 API 失败不触发。
