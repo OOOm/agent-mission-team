@@ -136,3 +136,7 @@
 
 - REV-25 第三轮：B3 已关闭，但抓到同类残余 B4：`owner.host` 上溯遇 shadow 内 `<a href="https://…">`（HTMLAnchorElement 也有字符串 host 属性）提前终止 → 误判 blocked。
 - 用例改成全 URL href 复现 B4；修：仅 `owner.nodeType === 11`（ShadowRoot）才走 owner.host；DOM 矩阵 10/10；全量 1291 tests OK；15:08 推 `1e5dc8e`，CI QUEUED，等 REV-25 复验。
+
+## 续记 15:10
+
+- `1e5dc8e` CI SUCCESS，PR #229 OPEN + CLEAN；等 REV-25 复验 / merge。
