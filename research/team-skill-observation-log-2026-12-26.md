@@ -144,3 +144,9 @@
 ## 续记 15:10
 
 - PR #229 于 15:10:34 合并（merge commit `afbcfd6`）；Issue #187 CLOSED；Mission 025 仍 in-progress，等 main CI/回归/证据/关 #228。
+
+## 续记 15:13 — Mission ATO-2026-025 Done (4/4 PASS)
+
+- Loop 4 PASS：PR #229 CI 51913417223 SUCCESS；REV-25 APPROVE；squash `afbcfd6`；main CI 51913674291 SUCCESS；main check 1291 OK；#187 + #228 关闭；WORK-INDEX 已加；分支/worktree 已删。
+- Loop 2 经 REV-25 4 轮返修 B1–B4 才过（fill 不强制 stable / shadow root 归属链 / nodeType===11 守卫）；DOM 矩阵 10/10；attempts=4。
+- Loop2 ~30m，Loop3 ~6m，Loop4 ~10m。今日收口 3 个需求：#191 #193 #187；open issue 8。
