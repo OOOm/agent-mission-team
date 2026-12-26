@@ -106,3 +106,9 @@
 
 - 14:26 Mission 024 收口后会话 turn 结束并停下（说下一候选 #187 / #194，未开始）。用户问「所有任务完成了吗」→ 14:32 通过 `session_send_message` 发续做指令（#187 → #192 → #194 …；#180/#141/#215 跳过并说明）；14:32:10 turn 2 开始。
 - 14:33 新 Mission `ATO-2026-025`：#187 do click/fill 遮挡快速诊断（elementFromPoint 预检 + blockedBy 字段）。A2，timebox 180，max_attempts 3；4 Loop（复现→实现→文档+DOC-SYNC→PR/复审/合并/关闭）。Note：新 Mission 先有 DELIVERY_CONTRACT，再等 mission.json / LOOP-LOG。
+
+## 续记 14:43–14:47 — Mission 025（#187）Loop 1–3 PASS
+
+- Issue #228 评论：14:43:46 Loop 1 PASS（~12m，复现：overlay 下旧路径是 Playwright 1500ms timeout，无 blockedBy 诊断）；14:43:48 Loop 2 PASS（3b83fd2，check.py **1287** tests OK，Chromium 矩阵 6/6）；14:43:49 Loop 3 PASS（DOC-SYNC-001 7/7，check_docs 0，~5m）；Loop 4 开始（PR #229 @3b83fd2，CI SUCCESS，mergeState CLEAN），14:43:53 起 `wait_agent` 等 REV-25 复审。
+- **同一个偏差重复**：`missions/ATO-2026-025/LOOP-LOG.md` 自 14:33 起未更新（仍写 Loop1 active），进度只发在 Issue #228 评论。文件 watcher 又漏了 → 14:46 用户问「怎么不报告了」才发现。已把 watcher 换成 Issue 228 评论 + PR 229 + LOOP-LOG 三路。
+- 这是 v0.9.1 Skill 执行的一个可复现问题：播报与 LOOP-LOG 不同步（两次 Mission 均出现），后续应强制把 LOOP-LOG 更新列入每 Loop 的完成步骤。
