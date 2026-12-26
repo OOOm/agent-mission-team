@@ -2,6 +2,17 @@
 
 本文件记录对外可见的变更。格式参考 Keep a Changelog 1.1.0 的组织方式，版本号遵循语义化版本；日期为 ISO-8601。
 
+## [0.9.3] - 2026-12-26
+
+### Fixed
+
+- `SKILL.md` 的 `description` 含有未加引号的 `: `，YAML 解析失败，导致 DSH 0.4.0-alpha.1 忽略整个 Skill；现在该值已加引号，description 保持 406 字符，Skill 可重新被 DSH 发现和加载。
+- `check_package.py` 的 frontmatter 校验新增 fail-closed 检查：未加引号的 plain scalar 含 `: ` 或以 `:` 结尾时直接失败，避免同类 YAML 错误再次绕过 CI。
+
+### Changed
+
+- 版本 0.9.3；测试 124 条不变。
+
 ## [0.9.2] - 2026-12-26
 
 ### Changed

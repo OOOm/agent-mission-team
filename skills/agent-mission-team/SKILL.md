@@ -1,6 +1,6 @@
 ---
 name: agent-mission-team
-description: Use when the user wants one approved Mission delivered autonomously with visible Loop progress: a delivery contract, acceptance commands, evidence in Git, and optional subagents only for context isolation. For a feature, bugfix, refactor, migration, security change, or release. Trigger for Mission / 自主交付 / Loop 交付. Do not use for one-off questions or edits the user wants done directly without a Mission.
+description: "Use when the user wants one approved Mission delivered autonomously with visible Loop progress: a delivery contract, acceptance commands, evidence in Git, and optional subagents only for context isolation. For a feature, bugfix, refactor, migration, security change, or release. Trigger for Mission / 自主交付 / Loop 交付. Do not use for one-off questions or edits the user wants done directly without a Mission."
 license: MIT
 compatibility: Git repository with GitHub/GitLab issues, PR/MR, and CI; file-edit and command tools; a user to approve the delivery contract. Subagents are optional and only for context isolation. Scripts need Python 3.9+ and git; DSH bundle needs DeepSeek Harness ^0.2.3-alpha.2 || ^0.3.0-rc.2 || ^0.4.0-alpha.1.
 metadata:

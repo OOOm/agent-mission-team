@@ -1,6 +1,6 @@
 {
   "name": "dsh-agent-mission-team",
-  "version": "0.9.2",
+  "version": "0.9.3",
   "description": "GitHub/GitLab Issue-first memory + single-agent Mission delivery with visible Loops for Codex, DeepSeek Harness, and CodeBuddy.",
   "license": "MIT",
   "type": "module",

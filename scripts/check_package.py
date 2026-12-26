@@ -225,11 +225,16 @@ def check_scalar_frontmatter(frontmatter: str) -> None:
             fail("SKILL.md frontmatter must use key: value lines")
         key, _, value = line.partition(":")
         current = key.strip()
-        if value.strip().startswith((">", "|", "{", "[", "&", "*", "!")):
+        raw_value = value.strip()
+        if raw_value.startswith((">", "|", "{", "[", "&", "*", "!")):
             fail(
                 "SKILL.md frontmatter uses a YAML construct this checker cannot measure; "
                 "use a single-line plain scalar"
             )
+        # A plain scalar cannot contain ": " or end with ":"; this specific case
+        # makes the whole frontmatter invalid and causes DSH to ignore the skill.
+        if raw_value and raw_value[0] not in ("'", '"') and (": " in raw_value or raw_value.endswith(":")):
+            fail("SKILL.md frontmatter plain scalars cannot contain ': '; quote the value")
 
 
 def check_frontmatter() -> None:
