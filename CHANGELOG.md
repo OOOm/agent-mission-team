@@ -32,7 +32,7 @@
 
 ### Deferred / not verified
 
-- 10 条真实用例的模型评测（P7）**尚未运行**；不宣称更快 / 更省 / 返工更少。
+- 模型评测：只做了 3 用例 × 3 组「首回复」试点（`research/p7-pilot-results.md`，每组 n=1）；完整 10 用例的真实执行 baseline **尚未运行**，不宣称更快 / 更省 / 返工更少。
 - 发 tag / push / GitHub Release 未做（需用户另行批准）。
 - 旧 `missions/` 历史记录原样保留。
 

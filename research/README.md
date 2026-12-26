@@ -9,3 +9,4 @@
 - `learning-path-agent-skills.md`：Agent Skill 开发学习路线（一手资料 + 自测方法）。
 
 两份文件保留原始文件名与内部互引，内容不随对外文档口径变化而调整。对外表述以 `README.md`、`docs/playbook.html` 与 `docs/` 站点为准；若某一结论后来被采纳为对外事实，应先补证据，再写进 `docs/`，不要直接引用本目录。
+- `p7-pilot-results.md`：P7 小样本试点（3 用例 × v0.8 / v0.7 / 无 Skill 的首回复对照，n=1）。
