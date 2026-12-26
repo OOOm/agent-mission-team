@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the Agent Mission Team skill and role agents into a CodeBuddy config directory."""
+"""Install the Agent Mission Team skill and its optional reviewer into a CodeBuddy config directory."""
 
 from __future__ import annotations
 
@@ -16,10 +16,10 @@ MARKER_END = "<!-- agent-mission-team:end -->"
 MEMORY_BLOCK = f"""{MARKER_START}
 ## Agent Mission Team
 
-Use the `agent-mission-team` skill for requirements that need a multi-agent Mission. Confirm the Team Manifest, locale, and approval boundaries with the user before spawning agents or starting implementation.
+Use the `agent-mission-team` skill to deliver one approved Mission as visible Loops. One main Agent owns the work; confirm the delivery contract once, then run Loop by Loop without re-asking. Do not start implementation before the user approves the contract.
 
 - Skill: `agent-mission-team`
-- Role agents: `mission-owner`, `mission-steward`, `mission-reviewer`, `mission-developer`, `mission-subagent`
+- Optional reviewer: `mission-reviewer` (read-only, fresh context; A2/A3 or large diffs only)
 {MARKER_END}"""
 
 
@@ -200,7 +200,7 @@ def main() -> int:
         print(f"copied {source.name} -> {destinations['agents'] / source.name}")
 
     update_memory(destinations["memory"])
-    print("Next: start a CodeBuddy session and run /agents to confirm the role agents are available.")
+    print("Next: start a CodeBuddy session; /agents shows the optional read-only mission-reviewer.")
     return 0
 
 

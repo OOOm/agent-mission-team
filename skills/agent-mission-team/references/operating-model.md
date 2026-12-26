@@ -1,5 +1,7 @@
 # Mission Team Operating Model
 
+> **v0.8 default is solo.** This file documents the legacy `execution.mode: team` model. The default single-agent Loop workflow is in `../SKILL.md` and `loop-delivery.md`.
+
 ## Contents
 
 - Team topology

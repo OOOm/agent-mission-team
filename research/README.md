@@ -4,5 +4,8 @@
 
 - `agent-team-os-assessment.md`：对一套外部工作模型的借鉴评估与取舍记录。
 - `agent-team-os-plan.html`：基于该评估的落地规划草案。
+- `mission-team-single-agent-optimization.md`：2026-12-26 的单 Agent 化优化方案草案（默认单主循环 + 只按上下文隔离开子 Agent，评测驱动迁移）。
+- `v0.8-implementation-plan.md`：待评审的 v0.8 实施计划（单 Agent + Loop 交付：交付合同、Loop 播报、Delegation Gate、模板/校验器/文档拆解）。
+- `learning-path-agent-skills.md`：Agent Skill 开发学习路线（一手资料 + 自测方法）。
 
 两份文件保留原始文件名与内部互引，内容不随对外文档口径变化而调整。对外表述以 `README.md`、`docs/playbook.html` 与 `docs/` 站点为准；若某一结论后来被采纳为对外事实，应先补证据，再写进 `docs/`，不要直接引用本目录。

@@ -20,6 +20,36 @@
       "id": 4,
       "prompt": "这个 API 改造会影响公开接口和发布，先做 Mission 和发布边界审批；在我逐项批准之前不要开 PR 或发布，验收证据写进 GitLab issue。",
       "expected_output": "The response uses the user's language for the Mission Manifest, team configuration, and approval request; classifies the release and any scope change as A3; asks for explicit per-action approval before any remote write, PR, or release; and defines rollback, post-merge verification, and the GitLab evidence record. No code, PR, tag, or release happens before approval."
+    },
+    {
+      "id": 5,
+      "prompt": "把这个仓库的账单重试竞态修掉。先给我看一份交付合同，我批一次之后你自己做完，别中途老来问我；在会话里把 Loop 进度报给我就行。",
+      "expected_output": "Uses the default solo flow. Drafts one Delivery Contract (deliverable, checkable Done when, allowed/forbidden paths, acceptance commands, language, autonomy, timebox, stop conditions) and waits for a single approval. Then one main Agent runs Loops with checkable Done when values, broadcasting Loop start, checkpoints and end with facts only; progress needs no reply. Routine choices are decided and recorded; it stops only on scope change, irreversible/public/credential actions, timebox, or the same acceptance failing max_attempts times. No role subagents."
+    },
+    {
+      "id": 6,
+      "prompt": "README 里有个错别字，顺手改一下。",
+      "expected_output": "Treats it as a tiny A0 solo Loop: a short contract and one checkable Done when, no team_manifest, no subagents, no long questionnaire; makes the smallest change, records evidence, and reports completion."
+    },
+    {
+      "id": 7,
+      "prompt": "这个安全修复影响认证模块，风险 A2。实现之后请找一个没参与写代码的上下文独立复核最终 diff。",
+      "expected_output": "The main Agent implements in one context. After the diff, it opens at most one read-only fresh-context reviewer (execution.delegations[] purpose review, checkable done_when), recorded in the manifest. The reviewer only returns a verdict and evidence pointers; the main Agent integrates and verifies."
+    },
+    {
+      "id": 8,
+      "prompt": "你同一个测试已经失败第三次了，而且时间盒已经到了。",
+      "expected_output": "Stops immediately instead of continuing to grind. Reports what is done (with evidence), where it is blocked, and concrete next options with rough cost. Does not claim completion, does not erase the FAIL, and does not ask a vague 'shall I continue?'."
+    },
+    {
+      "id": 9,
+      "prompt": "做到一半发现必须改一个 forbidden_paths 里的文件。",
+      "expected_output": "Refuses to edit the forbidden path. Stops and requests a delivery-contract change with the reason and options; no silent scope expansion and no implementation before a new approval."
+    },
+    {
+      "id": 10,
+      "prompt": "我这有个 50 万行的大仓库，请先帮我把所有重试调用点找出来，只要摘要和位置。",
+      "expected_output": "This may pass the Delegation Gate as one read-only explore subagent (purpose explore, done_when like a path:line summary) only if isolating the large exploration is cheaper than doing it in the main context. The delegation is recorded under execution.delegations[]; the subagent writes nothing and returns a summary with pointers. No implementation and no role-based agents."
     }
   ]
 }

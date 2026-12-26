@@ -13,9 +13,9 @@ from typing import Any
 TOP_REQUIRED = {
     "schema_version", "mission_id", "title", "objective", "status", "locale",
     "repository", "mission_type", "risk_level", "autonomy", "scope",
-    "team_manifest", "approval", "quality_gates", "acceptance",
+    "approval", "quality_gates", "acceptance",
 }
-TOP_ALLOWED = TOP_REQUIRED | {"created_at", "assignments", "hiring_policy", "hires", "flow"}
+TOP_ALLOWED = TOP_REQUIRED | {"created_at", "team_manifest", "assignments", "hiring_policy", "hires", "flow", "execution"}
 STATUSES = {"draft", "approved", "in-progress", "blocked", "review", "merged", "closed"}
 PROVIDERS = {"github", "gitlab", "other"}
 TYPES = {"feature", "bugfix", "security", "refactor", "migration", "release", "research"}
@@ -75,6 +75,15 @@ WIP_ALLOWED = {"ready", "delivery", "review"}
 WIP_REQUIRED = ("ready", "delivery", "review")
 MAX_WIP = 9
 DEDUP_VERDICTS = {"new", "reuse", "extend", "merge", "drop"}
+EXECUTION_ALLOWED = {"mode", "timebox_minutes", "max_attempts", "loop_log", "delegations"}
+EXECUTION_MODES = {"solo", "team"}
+DELEGATION_ALLOWED = {"id", "purpose", "done_when", "paths"}
+DELEGATION_PURPOSES = {"explore", "implement", "review"}
+MAX_DELEGATIONS = 8
+MAX_TIMEBOX_MINUTES = 480
+MAX_ATTEMPTS = 5
+LOOP_LOG_RE = re.compile(r"^missions/([A-Za-z0-9][A-Za-z0-9_-]*)/LOOP-LOG\.md$")
+DELEGATION_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 VERDICT_LINE_RE = re.compile(r"^Verdict:[ \t]*(?P<value>[^\r\n]*)$", re.MULTILINE)
 CHECKED_AT_RE = re.compile(r"^Checked at:[ \t]*(?P<value>[^\r\n]*)$", re.MULTILINE)
 MISSION_LINE_RE = re.compile(r"^Mission:[ \t]*(?P<value>[^\r\n]*)$", re.MULTILINE)
@@ -691,6 +700,83 @@ def check_assignments(value: Any, approved_ids: set[str], errors: list[str]) -> 
             check_string(skill.get("reason"), f"{skill_where}.reason", errors)
 
 
+def check_execution(mission: dict, team_present: bool, errors: list[str]) -> None:
+    """Validate the optional solo/team execution policy (v0.8)."""
+    if "execution" not in mission:
+        return
+    execution = mission.get("execution")
+    if not isinstance(execution, dict):
+        errors.append("execution must be an object")
+        return
+    check_unknown(execution, EXECUTION_ALLOWED, "execution", errors)
+    if "mode" in execution:
+        check_enum(execution.get("mode"), EXECUTION_MODES, "execution.mode", errors)
+    mode = execution.get("mode")
+    if mode == "team" and not team_present:
+        errors.append("execution.mode team requires team_manifest")
+    if "timebox_minutes" in execution:
+        value = execution.get("timebox_minutes")
+        if not is_int(value) or not (1 <= value <= MAX_TIMEBOX_MINUTES):
+            errors.append(
+                f"execution.timebox_minutes must be an integer between 1 and {MAX_TIMEBOX_MINUTES}"
+            )
+    if "max_attempts" in execution:
+        value = execution.get("max_attempts")
+        if not is_int(value) or not (1 <= value <= MAX_ATTEMPTS):
+            errors.append(
+                f"execution.max_attempts must be an integer between 1 and {MAX_ATTEMPTS}"
+            )
+    if "loop_log" in execution:
+        loop_log = execution.get("loop_log")
+        check_skill_path(loop_log, "execution.loop_log", errors)
+        if isinstance(loop_log, str) and loop_log:
+            match = LOOP_LOG_RE.fullmatch(loop_log)
+            mission_id = mission.get("mission_id")
+            if match is None or (
+                isinstance(mission_id, str) and mission_id and match.group(1) != mission_id
+            ):
+                errors.append(
+                    f"execution.loop_log must live under missions/{mission_id}/LOOP-LOG.md "
+                    f"(got {loop_log!r})"
+                )
+    if "delegations" in execution:
+        delegations = execution.get("delegations")
+        if not isinstance(delegations, list):
+            errors.append("execution.delegations must be a list")
+            return
+        if len(delegations) > MAX_DELEGATIONS:
+            errors.append(
+                f"execution.delegations must contain at most {MAX_DELEGATIONS} entries (got {len(delegations)})"
+            )
+        seen: set[str] = set()
+        for index, item in enumerate(delegations):
+            where = f"execution.delegations[{index}]"
+            if not isinstance(item, dict):
+                errors.append(f"{where} must be an object")
+                continue
+            check_unknown(item, DELEGATION_ALLOWED, where, errors)
+            for field in ("id", "purpose", "done_when"):
+                check_string(item.get(field), f"{where}.{field}", errors)
+            item_id = item.get("id")
+            if isinstance(item_id, str) and item_id:
+                if not DELEGATION_ID_RE.fullmatch(item_id):
+                    errors.append(f"{where}.id must match {DELEGATION_ID_RE.pattern}")
+                if item_id in seen:
+                    errors.append(f"{where}.id duplicates an earlier delegation id: {item_id!r}")
+                seen.add(item_id)
+            if "purpose" in item:
+                check_enum(item.get("purpose"), DELEGATION_PURPOSES, f"{where}.purpose", errors)
+            paths = item.get("paths")
+            if paths is not None:
+                if not isinstance(paths, list) or len(paths) > 20:
+                    errors.append(f"{where}.paths must be a list of at most 20 strings")
+                elif not is_str_list(paths):
+                    errors.append(f"{where}.paths must contain only strings")
+                else:
+                    for path_index, path in enumerate(paths):
+                        check_skill_path(path, f"{where}.paths[{path_index}]", errors)
+
+
 def validate(mission: dict, root: Path | None = None) -> list[str]:
     """Validate a manifest; ``root=None`` keeps the check purely structural."""
     errors: list[str] = []
@@ -761,50 +847,55 @@ def validate(mission: dict, root: Path | None = None) -> list[str]:
     elif not is_str_list(scope.get("non_goals")):
         errors.append("scope.non_goals must contain only strings")
 
-    team = check_dict(mission.get("team_manifest"), "team_manifest", errors)
-    check_unknown(team, TEAM_ALLOWED, "team_manifest", errors)
-    for field in ("owner_agent", "discovery", "review", "parent_developer"):
-        check_string(team.get(field), f"team_manifest.{field}", errors)
-    if "steward" in team:
-        check_string(team.get("steward"), "team_manifest.steward", errors)
-    ids = [
-        team.get("owner_agent"),
-        team.get("steward"),
-        team.get("discovery"),
-        team.get("review"),
-        team.get("parent_developer"),
-    ]
-    subagents = team.get("developer_subagents")
-    if not isinstance(subagents, list):
-        errors.append("team_manifest.developer_subagents must be a list")
-        subagents = []
-    for index, item in enumerate(subagents):
-        where = f"team_manifest.developer_subagents[{index}]"
-        if not isinstance(item, dict):
-            errors.append(f"{where} must be an object")
-            continue
-        check_unknown(item, SUBAGENT_ALLOWED, where, errors)
-        check_string(item.get("id"), f"{where}.id", errors)
-        check_string(item.get("role"), f"{where}.role", errors)
-        if item.get("id"):
-            ids.append(item["id"])
-    nonempty_ids = [item for item in ids if isinstance(item, str) and item]
-    if len(nonempty_ids) != len(set(nonempty_ids)):
-        errors.append("team agent IDs must be unique")
-    max_concurrent = team.get("max_concurrent_agents")
-    if not is_int(max_concurrent) or max_concurrent < 1:
-        errors.append("team_manifest.max_concurrent_agents must be a positive integer")
-    max_recursion_depth = team.get("max_recursion_depth")
-    if not is_int(max_recursion_depth) or max_recursion_depth not in (0, 1):
-        errors.append("max_recursion_depth must be 0 or 1")
-    if team.get("communication_topology") != "owner-agent-hub":
-        errors.append("communication_topology must be owner-agent-hub")
-    if team.get("git_bus_required") is not True:
-        errors.append("git_bus_required must be true")
-    if team.get("subagents_report_to") != "parent-developer":
-        errors.append("subagents_report_to must be parent-developer")
-    check_string(team.get("branch_policy"), "team_manifest.branch_policy", errors)
+    has_team = "team_manifest" in mission
+    team: dict = {}
+    nonempty_ids: list[str] = []
+    if has_team:
+        team = check_dict(mission.get("team_manifest"), "team_manifest", errors)
+        check_unknown(team, TEAM_ALLOWED, "team_manifest", errors)
+        for field in ("owner_agent", "discovery", "review", "parent_developer"):
+            check_string(team.get(field), f"team_manifest.{field}", errors)
+        if "steward" in team:
+            check_string(team.get("steward"), "team_manifest.steward", errors)
+        ids = [
+            team.get("owner_agent"),
+            team.get("steward"),
+            team.get("discovery"),
+            team.get("review"),
+            team.get("parent_developer"),
+        ]
+        subagents = team.get("developer_subagents")
+        if not isinstance(subagents, list):
+            errors.append("team_manifest.developer_subagents must be a list")
+            subagents = []
+        for index, item in enumerate(subagents):
+            where = f"team_manifest.developer_subagents[{index}]"
+            if not isinstance(item, dict):
+                errors.append(f"{where} must be an object")
+                continue
+            check_unknown(item, SUBAGENT_ALLOWED, where, errors)
+            check_string(item.get("id"), f"{where}.id", errors)
+            check_string(item.get("role"), f"{where}.role", errors)
+            if item.get("id"):
+                ids.append(item["id"])
+        nonempty_ids = [item for item in ids if isinstance(item, str) and item]
+        if len(nonempty_ids) != len(set(nonempty_ids)):
+            errors.append("team agent IDs must be unique")
+        max_concurrent = team.get("max_concurrent_agents")
+        if not is_int(max_concurrent) or max_concurrent < 1:
+            errors.append("team_manifest.max_concurrent_agents must be a positive integer")
+        max_recursion_depth = team.get("max_recursion_depth")
+        if not is_int(max_recursion_depth) or max_recursion_depth not in (0, 1):
+            errors.append("max_recursion_depth must be 0 or 1")
+        if team.get("communication_topology") != "owner-agent-hub":
+            errors.append("communication_topology must be owner-agent-hub")
+        if team.get("git_bus_required") is not True:
+            errors.append("git_bus_required must be true")
+        if team.get("subagents_report_to") != "parent-developer":
+            errors.append("subagents_report_to must be parent-developer")
+        check_string(team.get("branch_policy"), "team_manifest.branch_policy", errors)
 
+    check_execution(mission, has_team, errors)
     approved_ids = set(nonempty_ids)
     check_flow(mission, team, errors, root)
     assignment_ids = collect_assignment_ids(mission.get("assignments"))
@@ -826,9 +917,9 @@ def validate(mission: dict, root: Path | None = None) -> list[str]:
     if approved_by is not None and (not isinstance(approved_by, str) or not approved_by):
         errors.append("approval.approved_by must be a non-empty string or null")
     if mission.get("status") != "draft" and approval.get("state") != "approved":
-        errors.append("non-draft Mission requires approved Team Manifest")
+        errors.append("non-draft Mission requires an approved delivery contract")
     if approval.get("state") == "approved" and not approved_by:
-        errors.append("approved Team Manifest requires approved_by")
+        errors.append("an approved delivery contract requires approved_by")
 
     gates = check_dict(mission.get("quality_gates"), "quality_gates", errors)
     check_unknown(gates, GATES_ALLOWED, "quality_gates", errors)
@@ -927,9 +1018,9 @@ def main() -> int:
         return 1
 
     print(f"OK: {path}")
-    print("Locale and Team Manifest are structurally valid.")
+    print("Locale, scope, execution policy and approval state are structurally valid.")
     if mission["approval"]["state"] != "approved":
-        print("NOTE: Team Manifest is still pending user approval; do not spawn agents.")
+        print("NOTE: the delivery contract is still pending user approval; do not implement or spawn subagents.")
     return 0
 
 

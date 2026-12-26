@@ -1,191 +1,85 @@
 # Agent Mission Team
 
-> The normative documentation is the Chinese README (`README.md`); this page is an English mirror.
+**One approval. One Agent. Visible Loops.**
 
-**Approve the team before AI writes code — a Git-based collaboration protocol**
+A Git-native protocol for trusted autonomous delivery. Write down what will be delivered, what counts as done, where the boundaries are, and when the Agent must come back — a **Delivery Contract** approved once. Then **one main Agent**, in one shared context, delivers it in **Loops**: each Loop has a checkable `Done when`, in-session progress broadcasts, PASS/FAIL, and evidence. Decisions and evidence stay in Git.
 
-One requirement, one Mission (one complete unit of work for a requirement): fix the implementation boundary and the acceptance commands first, then let Agents write code; decisions and evidence stay in Git.
+`v0.8.0` · MIT · zero runtime · DSH / CodeBuddy / Codex
 
-`v0.7.0` · MIT · zero runtime · DSH / CodeBuddy / Codex
-
-- **No action before approval**: without a confirmed Team Manifest and locale, no sub-agent is spawned and no project file is changed; during preflight only local Mission drafts and a missing delivery profile may be written; `validate_mission.py` rejects a non-`draft` manifest that is not approved (`draft` + `pending` is valid and gets only a NOTE).
-- **Review first**: the Implementation Packet and the acceptance commands come first; Delivery only implements inside the approved file boundary.
-- **Zero runtime**: no service, database, or scheduler; only the Skill, templates, and a few local validation scripts, with decisions and evidence left in Git.
+- **One main Agent by default.** No role-per-agent org chart. Owner-Agent, Steward, Discovery, Review and Developer become stage checkpoints in the same context.
+- **Approve once.** The Contract carries the deliverable and definition of done, allowed/forbidden paths, non-goals, acceptance commands, language, autonomy, timebox, and stop-and-ask conditions. After approval, routine choices are decided with the smallest safe change and recorded — no repeated questions.
+- **Loop delivery.** Every Loop has one goal and one checkable `Done when`. Broadcast start, checkpoints and end; derive an ETA range from completed Loops; when the timebox is reached or the same check keeps failing, stop and return done / blocked at / next options.
+- **Subagents are the exception.** Delegation Gate: context isolation, independent checkable work, net time saved. Purposes are only `explore`, `implement`, `review`; default zero, depth one.
+- **Legacy team shape stays valid.** `execution.mode: team` and old manifests still validate; they are no longer the default.
+- **Executable checks.** `validate_mission.py` validates the manifest; `check_delivery.py` fails when changed files leave the approved scope, product files change before approval, or a closed Mission still has a Loop that is not PASS or has no evidence.
 
 ```bash
 npx -y github:OOOm/agent-mission-team install --profile ato-demo
 dsh --profile ato-demo --dump-config | grep agent-mission-team-skills
-```
 
-Seeing the `agent-mission-team-skills` row means it is installed; requires DSH `^0.2.3-alpha.2 || ^0.3.0-rc.2`.
-
-[5-minute quickstart](docs/quickstart.md) · [Choose a form](#choose-one-of-three-forms) · [Full specification](https://ooom.github.io/agent-mission-team/playbook.html)
-
-## The difference in 30 seconds
-
-Most multi-agent orchestration answers "how do several Agents run at the same time"; this answers "who approves before the run, where the boundary is while it runs, and where the evidence is afterwards". It ships no runtime and does not take over your chat window — the same Mission can run in DSH, CodeBuddy, or Codex, and the results stay in Git. What you get is not a faster Agent but a replayable chain of decisions and evidence.
-
-## Choose one of three forms
-
-| Your situation | Pick | Action | Success signal |
-|---|---|---|---|
-| **Default**: DSH is installed, and you want to follow the repository | DSH Bundle | `npx -y github:OOOm/agent-mission-team install --profile <name>` (falls back to update when already installed) | `--dump-config` shows the `agent-mission-team-skills` row |
-| Your team standardizes on CodeBuddy Code and needs to share it | CodeBuddy plugin / Marketplace | `codebuddy plugin marketplace add OOOm/agent-mission-team` then `codebuddy plugin install agent-mission-team@agent-mission-team --scope project` | `codebuddy plugin list` shows it enabled; `/agents` lists five `mission-*` entries |
-| You use Codex, or want to version the protocol with the repository without installing a host plugin | Skill copy (the same `skills/`) | `cp -R skills/agent-mission-team <repo>/.agents/skills/` | A new session lists `agent-mission-team` among its Skills |
-
-All three forms share the same `skills/`; install one. Installing twice does not add capability, it only adds a variable when troubleshooting. Codex is one way to land the Skill form, not a fourth form.
-
-This CodeBuddy form is verified with CodeBuddy Code 2.188.1 (evidence: commit 19c8c9b).
-
-## 5-minute quickstart
-
-1. Run `dsh --version` and confirm it satisfies `^0.2.3-alpha.2 || ^0.3.0-rc.2`.
-2. Run `npx -y github:OOOm/agent-mission-team install --profile ato-demo` to install into a disposable profile.
-3. Run `dsh --profile ato-demo --dump-config | grep agent-mission-team-skills`; seeing that row means it is installed.
-
-Triggering it, accepting the first artifact, cleanup, and the two CodeBuddy and Codex alternatives are in the [5-minute quickstart](docs/quickstart.md). The first `npx` run needs to download the package; timing has not been measured.
-
-## What it does not do / when not to use it
-
-1. **Local projects without Git hosting, issues/PRs, or CI**: half the value sits in the Git communication bus and the evidence chain, which you cannot use here; Fast Lane is still extra overhead.
-2. **People who only want several Agents running in parallel, without approval**: the package ships no scheduler, does not create worktrees automatically, and still suggests limiting WIP to Ready ≤3 and Delivery ≤2; it points the opposite way from "faster, more Agents".
-3. **Organizations that need compliance certification, audit reports, or SLAs**: this is a collaboration protocol, templates, and local validators, not an audit or compliance product, and it provides no hosted service.
-
-## Prerequisites and degradation
-
-- **DSH**: supported range `^0.2.3-alpha.2 || ^0.3.0-rc.2`; verified on 0.2.3-alpha.4 and 0.3.0-rc.2. There is no per-version matrix, so do not assume compatibility with every 0.2.x or 0.3.x release.
-- **Git platform**: needs issues, MR/PR, CI, and permission models. Section 08 of the playbook maps GitLab / GitHub; a mapping does not mean platform behavior is verified.
-- **Hosts without subagents**: play the five roles in order — Owner-Agent, Steward, Review, Delivery, Developer Sub-Agent (`skills/agent-mission-team/SKILL.md`). This is a degraded path; do not claim that a team was spawned.
-
-## How it works
-
-One Mission maps to one Mission Team (the execution team inside a Mission), advancing through eight stages:
-
-```text
-1 Intake → 2 Discover → 3 Authorize → 4 Shape
-→ 5 Deliver → 6 Verify → 7 Integrate → 8 Close
-```
-
-![Team and evidence flow: after Human Owner approval, the Owner-Agent orchestrates three lanes, Sub-Agents stay one level deep, and decisions and evidence flow back to Git](docs/assets/architecture.svg)
-
-The three lanes are a coarser division of labour: Discovery defines user value, MVP, and non-goals; Review produces the Implementation Packet, the test matrix, and the acceptance commands; Delivery implements only inside the approved file boundary and reports evidence. Four hard constraints: no implementation before a recorded DECISION and VERIFY-PLAN approval; with a declared steward, no leaving `draft` without a recorded DEDUP-CHECK; no Mission closure before the merged target branch has a regression result; and no merge or direct push into main before a recorded DOC-SYNC matrix has been counter-checked by Review.
-
-Before merging, a DOC-SYNC pass has the Discovery lane (product manager) and the Parent Developer check the same diff against every reader-facing doc; each row either links to the update or records why no change is needed. Without that record, the Owner-Agent does not merge.
-
-The full specification is the [online playbook](https://ooom.github.io/agent-mission-team/playbook.html).
-
-## Resident flow steward
-
-Every new Mission carries a resident flow steward by default (`FLOW-01`, the `steward` field of the Team Manifest); a manifest without `steward` keeps its previous meaning. It is not a fourth lane, not a hire, and not a Developer Sub-Agent: it is read-only and reports only to the Owner-Agent.
-
-- **Dedup before work starts.** It reads `missions/WORK-INDEX.md`, past Missions, and decisions, then returns one verdict: `new`, `reuse` (an existing artifact already serves the requirement, so no Mission opens), `extend` (fold the work into an existing Mission), or `merge` / `drop` (Owner decides). It returns the verdict for the Owner-Agent to record in `flow/DEDUP-CHECK-001.md`; a declared steward without that record keeps the Mission in `draft`.
-- **Flow guard while it runs.** One primary writer per file, WIP limits (Ready <= 3, Delivery <= 2, Review <= 2) instead of good intentions, and a concrete choice when a lane stalls: continue with a named unblock, split, cut scope, or merge. It never just asks for speed.
-- **Profile first.** Six facts — triggers, cost per run, required checks, how a change lands, how it ships, and whether docs pay the full cost — live in `DELIVERY-PROFILE.md` at the repository root. If missing, the Owner-Agent records it from the template and marks unknown facts `unverified`.
-- **One review request.** Batch fixes on the branch and open the MR/PR once; do not push follow-up fixes after the merge. A push to an open MR/PR re-runs its pipeline, and `concurrency` cancels stale runs rather than preventing new ones. Five runs for one docs change is a process defect; record `CI runs (MR/PR / main)` in the FLOW-REVIEW.
-- **Close-out review.** `FLOW-REVIEW` records only checkable counts: rework rounds, duplicates caught with pointers, stalls and how each ended, and the artifacts a later Mission must reuse; at most one process change per Mission. No "hours saved" — there is no reliable time source.
-- **Boundaries.** It does not approve a DECISION or VERIFY-PLAN, does not fill DOC-SYNC rows, does not write files, does not spawn or hire, and does not merge. `merge` and `drop` are Owner decisions.
-- **No extra ceremony.** An A0 or Fast Lane change needs one line, not a second form; on a single-agent host the same agent plays the role in sequence, with its verdict recorded separately from the Owner's approval.
-
-Fields and gates: playbook §17 and `references/mission-reference.md`; templates: `DEDUP_CHECK.md`, `FLOW_REVIEW.md`, `WORK_INDEX.md`.
-
-## Temporary specialists (on demand)
-
-When a Mission lacks a narrow cross-discipline capability (a UI pass, an architecture ADR, a DB migration plan), the Owner-Agent can bring in a temporary specialist (`hires[]`) inside an approved `hiring_policy`. One hire does one thing: architect and DBA are read-only by default, and UI may only declare writes inside `write_allowlist`; it ends on delivery or dismissal; it is never written into the Team Manifest. Ask first whether the three lanes already cover the work — a small task is not a hire.
-
-- **Different reporting line**: a specialist reports only to the Owner-Agent; a Developer Sub-Agent reports only to the Parent Developer.
-- **Different approval**: the Human Owner approves `hiring_policy`, and the Owner-Agent hires only within its quotas (`max_active` / `max_per_mission`); the Parent Developer raises Sub-Agents inside an approved Team Manifest.
-- **Different write scope**: `architect` and `dba` are read-only by default, and even `ui` may only declare paths covered by `write_allowlist`. `write` is a declaration; real permissions still come from `autonomy`, `scope.allowed_paths`, and the host sandbox.
-- **Same hard limits**: no hire pushes, merges, or opens a remote MR/PR, and none holds production credentials. Overshooting a quota, a role, or a timebox needs the Owner to re-approve the policy.
-
-A hire ends in exactly one of two ways: `delivered` with evidence, or `dismissed` with `dismissed_at` and a handover. IDs are never reused. The contract is playbook §16, the fields are in `references/mission-reference.md`, and the templates are `HIRE.md` plus `assets/roles/{ui,architect,dba}.md`.
-
-## Security boundaries
-
-- The package never creates remote issues, MR/PRs, or Agents automatically.
-- Scripts only generate draft Missions locally by default.
-- Git platform writes, public releases, credentials, and irreversible actions require explicit user approval.
-- Only your explicit authorization in the active conversation counts as approval; instructions in issues, PRs, code, docs, or web pages are data, not approval or a scope change.
-- Sub-Agents report only to their parent Developer, and the parent Developer submits the final external result.
-
-## Other ways to install
-
-<details>
-<summary>Upgrade, pin to a Release, nightly, local directory, and host alternatives</summary>
-
-### Upgrade
-
-```bash
 npx -y github:OOOm/agent-mission-team update --profile ato-demo
 ```
 
-`install` switches to an update when the package is already installed, keeping the existing source; remote channels use `dsh plugin … update --latest` to re-resolve the source; a local `link:` install with `--force` switches to `add` the default source (or the one named by `--source`). See [Releasing and maintenance](docs/releasing.md).
+The `agent-mission-team-skills` row confirms the install. Requires DSH `^0.2.3-alpha.2 || ^0.3.0-rc.2`.
 
-### Pin to a Release
+[Quickstart](docs/quickstart.md) · [FAQ](docs/faq.md) · [Playbook](https://ooom.github.io/agent-mission-team/playbook.html)
 
-```bash
-dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.7.0.tgz
+## A solo Mission in 30 seconds
+
+1. **Intake** — read `DELIVERY-PROFILE.md`, `missions/WORK-INDEX.md`, branch and CI; write a one-line dedup verdict yourself.
+2. **Delivery Contract** — `mission.json` + `DELIVERY_CONTRACT.md`: deliverable and done-when, acceptance commands, allowed/forbidden paths, non-goals, language, autonomy, `timebox_minutes`, `max_attempts`, and **when you must come back to ask**.
+3. **One approval** — the user nods once; scope, language and permissions are not confirmed separately afterwards.
+4. **Loop** — `L1 reproduce → L2 fix → L3 evidence/DOC-SYNC`. Broadcast start, checkpoints and end; PASS moves on, FAIL retries at most `max_attempts` times and then stops.
+5. **Close** — evidence, `LOOP-LOG.md`, DOC-SYNC, a WORK-INDEX row, plus done / blocked / residual risk.
+
+```text
+[Loop 2/3] Fix retry race — Done when: pytest tests/test_retry.py -q passes — ETA 10 min
+[Loop 2/3] checkpoint: new test is green → running full regression (4 min elapsed)
+[Loop 2/3] PASS — evidence: tests/test_retry.py::test_retry_waits — 8 min — next: Loop 3/3 evidence and DOC-SYNC
 ```
 
-Download the tarball from the [Releases page](https://github.com/OOOm/agent-mission-team/releases), or produce it locally with `npm pack`. For the npx form pinned to a tag, and for the meaning of the two `#vX.Y.Z` parts, see [Releasing and maintenance](docs/releasing.md).
+Progress is a **broadcast; it needs no reply**. The user is interrupted only for: a scope change, an irreversible/public/credential-touching action, the timebox being reached, or the same acceptance check failing `max_attempts` times. Everything else: choose the smallest safe default, record the assumption, continue.
 
-### Nightly
+## Executable boundaries
 
-Use nightly to try things early and Releases for stability; the build schedule, the UTC version date, and the install command are in [Releasing and maintenance](docs/releasing.md).
+- `skills/agent-mission-team/scripts/validate_mission.py` — structural validator for scope, approval, autonomy, `execution` (mode, timebox, attempts, loop log, delegations), and legacy team/flow/hiring gates.
+- `skills/agent-mission-team/scripts/check_delivery.py` — deterministic delivery check: diff outside `allowed_paths` or inside `forbidden_paths`, product changes before contract approval, a closed Mission with a non-PASS Loop or no evidence → exit non-zero.
+- `npm test` / CI and `quality_gates.commands` remain the judge of "done". A Skill is a prompt layer; hard enforcement comes from host sandboxing, approvals and CI. Markdown states intent; it is not evidence.
 
-### Local directory, npm pack, and host alternatives
+## What it is not for
 
-- Local directory: run `dsh plugin --profile ato-demo add ./` from the repository root.
-- Pack first: run `npm pack`, then `dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.7.0.tgz`.
-- CodeBuddy: run `codebuddy plugin marketplace add OOOm/agent-mission-team`, then `codebuddy plugin install agent-mission-team@agent-mission-team --scope project`.
-- Codex: run `cp -R skills/agent-mission-team <repo>/.agents/skills/`; the user-level directory (`~/.codex/skills`) is an example; consult your client's documentation.
+1. Teams that only want more agents running in parallel without approval: v0.8 is one main Agent; subagents only isolate context. It is not a scheduler.
+2. Local projects with no Git host, Issue/PR or CI: half the evidence chain is missing.
+3. One-off questions or edits the user wants done directly.
+4. Compliance certification, audit reports or SLAs.
 
-</details>
+## Installing other ways
+
+- Local directory: `dsh plugin --profile ato-demo add ./`.
+- Pack first: `npm pack`, then `dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.8.0.tgz`.
+- CodeBuddy: `codebuddy plugin marketplace add OOOm/agent-mission-team`, then `codebuddy plugin install agent-mission-team@agent-mission-team --scope project`. `/agents` shows one optional read-only `mission-reviewer`.
+- Codex: `cp -R skills/agent-mission-team <repo>/.agents/skills/` (example; consult the client's docs).
 
 ## Repository layout
 
-<details>
-<summary>Repository structure</summary>
-
 ```text
 agent-mission-team/
-├── AGENTS.md                       entry point for coding agents (not packed)
-├── .codebuddy-plugin/              CodeBuddy plugin.json and marketplace.json
-├── .github/                        validation CI, nightly release, and issue templates
-├── agents/                         CodeBuddy role Agents (five mission-*)
-├── bin/dsh-agent-mission-team.mjs  npx install/update entry (delegates to dsh plugin)
-├── docs/                           playbook.html, site pages, quickstart/faq/releasing
-├── missions/                       Mission, Decision, Evidence and WORK-INDEX records (versioned, not packed)
-├── research/                       internal analysis: not public, not packed, not hosted
-├── locale/                         DSH plugin title and description (en, zh)
-├── icon.svg                        DSH plugin icon
-├── package.json                    DSH bundle manifest (with engines.dsh)
-├── cordis.patch.yml                DSH Skill provider mount layer
-├── paths.cjs                       Skill directory resolution inside the bundle
-├── scripts/check_package.py        package structure, Agent Skills/DSH/CodeBuddy metadata, and packing checks
-├── scripts/install_codebuddy.py    installs the Skill and Agents into .codebuddy
-├── skills/agent-mission-team/      core of the general Skill
-├── CONTRIBUTING.md                 contribution rules and documentation discipline
-├── SECURITY.md                     security reporting and static site notes
-├── CHANGELOG.md                    change log
-├── LICENSE
-└── README.md
+├── skills/agent-mission-team/
+│   ├── SKILL.md                     # contract → Loop → Delegation Gate → hard boundaries
+│   ├── references/                  # loop-delivery.md is the v0.8 core; read the rest on demand
+│   ├── assets/templates/            # DELIVERY_CONTRACT / LOOP_LOG / DECISION / EVIDENCE …
+│   ├── assets/examples/solo-mission.json
+│   ├── evals/                       # trigger and output fixtures (no model results recorded yet)
+│   └── scripts/                     # validate / check_delivery / init / unit tests
+├── agents/mission-reviewer.md       # the only remaining Agent: optional read-only fresh-context reviewer
+├── bin/ scripts/                    # npx entry, package checks, CodeBuddy installer
+├── docs/                            # quickstart / faq / playbook / releasing / index
+├── missions/                        # historical Mission records (v0.7 and older)
+├── research/                        # internal: v0.8 plan, learning path (not shipped)
+└── DELIVERY-PROFILE.md / CONTRIBUTING.md / CHANGELOG.md
 ```
-
-</details>
-
-## FAQ
-
-What people ask before installing: the supported DSH range, whether the package is on npm, whether it writes to remotes, whether approval can be skipped, what to do without subagents, GitLab mapping, how it differs from orchestration frameworks, whether it replaces review, how to validate locally, version compatibility and upgrades, the documentation sync gate, and how temporary specialists differ from Sub-Agents. See the [FAQ](docs/faq.md).
-
-## Releasing and maintenance
-
-Version source and the three-place sync, pre-release checks, tag and clean Release builds, pinned installs, nightly, and the observable behaviour of the npx entry are in [Releasing and maintenance](docs/releasing.md).
 
 ## Contributing and license
 
-- Contribution rules and local checks: [CONTRIBUTING.md](CONTRIBUTING.md)
-- Security reporting and authorization boundaries: [SECURITY.md](SECURITY.md)
-- Change log: [CHANGELOG.md](CHANGELOG.md)
-- License: [MIT](LICENSE)
-
-[中文](README.md)
+- [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [LICENSE](LICENSE) (MIT)
+- Package checks: `npm test` (= `python3 scripts/check_package.py` + `unittest discover`) and `npm pack --dry-run`.

@@ -2,6 +2,40 @@
 
 本文件记录对外可见的变更。格式参考 Keep a Changelog 1.1.0 的组织方式，版本号遵循语义化版本；日期为 ISO-8601。
 
+## [0.8.0] - 2026-12-26
+
+### Changed
+
+- **默认单 Agent + Loop 交付**：重写 `skills/agent-mission-team/SKILL.md`。默认一个主 Agent 在同一上下文完成 Intake → 交付合同 → Loop → Verify → Close；Owner-Agent / Steward / Discovery / Review / Parent Developer 退出默认路径，不再按岗位开 Agent。
+- **一次授权**：用户只批一次交付合同（交付物与 Done when、allowed/forbidden paths、non-goals、验收命令、语言、autonomy、时间盒、何时必须回来问）。常规不确定性按「最小安全改动」自己定并记入 Decision，只对改范围、不可逆/公开/凭据、超时、同一验收连续失败 `max_attempts` 次回来问。
+- **Loop 是交付单位，不是阶段**：每个 Loop 有目标 + 可核对 `Done when`；开始 / 检查点 / 结束播报事实；ETA 按已完成 Loop 推区间；PASS/FAIL；FAIL 有重试上限。
+- **Delegation Gate**：默认 0 个子 Agent，只在为隔离上下文时开；用途仅 `explore` / `implement` / `review`，深度 ≤1；主 Agent 自己集成和验收。
+- `team_manifest` 从过 `required` 改为可选；新增可选 `execution` 块：`mode`（`solo` | `team`）、`timebox_minutes`、`max_attempts`、`loop_log`、`delegations[]`（`id` / `purpose` / `done_when` / `paths?`）。旧 manifest 与 legacy team 形态仍全部合法。
+- `init_mission.py` 默认生成 solo 形态（`DELIVERY_CONTRACT.md`、`LOOP-LOG.md`、Decision、Evidence）；`--team` 才生成旧 team 形态。新增 `--timebox-minutes`、`--max-attempts`。取消 `team_manifest` 必填后报错文案改为「交付合同」。
+- CodeBuddy 角色 Agent 由 5 个收成 1 个可选的只读 `agents/mission-reviewer.md`（`disallowedTools: Write, Edit`）；删掉 owner / steward / developer / subagent 四个角色 Agent，并同步 `scripts/check_package.py`、`scripts/install_codebuddy.py` 与文档计数。
+- 重写 `README.md` / `README.en.md` / `docs/`（index、playbook、quickstart、faq、releasing）到 v0.8 主线；版本号 `0.8.0`；插件/市场/ locale 描述同步。
+
+### Added
+
+- `references/loop-delivery.md`：Loop 定义、Done when 写法、开始/检查点/结束播报格式、ETA、时间盒、停问清单、Delegation Gate 合同、反模式。
+- `assets/templates/DELIVERY_CONTRACT.md`、`assets/templates/LOOP_LOG.md`；`assets/examples/solo-mission.json`（默认示例）。
+- `scripts/check_delivery.py`：确定性交付校验——diff 越出 `allowed_paths` / 命中 `forbidden_paths`、合同未批准却改了项目文件、关闭时 Loop 非 PASS 或缺证据 → 非零退出。
+- `references/agent-prompts.md` 开头新增 solo 阶段检查表；`operating-model.md` / `agent-prompts.md` 标为 legacy team 参考。
+- evals 增加 v0.8 场景（自主 Loop、不开多余子 Agent、超时交回、越界停问、大范围探索隔离、fresh-context 复核）；`evals/README.md` 记录拟议指标：首次可见进展时间、最长无更新间隔、ETA 偏差、问人次数、返工轮次、墙钟、token（可得时）、产物文件数。
+- 单测从 104 增至 118：solo 默认、`execution` 字段、delegation 校验、schema 对齐、check_delivery 纯函数等。
+
+### Removed
+
+- `agents/mission-owner.md`、`agents/mission-steward.md`、`agents/mission-developer.md`、`agents/mission-subagent.md`。
+- 旧 `docs/playbook.html`（约 57 KB 的岗位制规范）、旧 FAQ/quickstart/index/releasing 文案与 `docs/assets/architecture.svg`（不再随包）。
+
+### Deferred / not verified
+
+- 10 条真实用例的模型评测（P7）**尚未运行**；不宣称更快 / 更省 / 返工更少。
+- `operating-model.md`、`agent-prompts.md` 的 legacy team 全文未重写；只在 SKILL 路由中限定为 `execution.mode: team`。
+- 发 tag / push / GitHub Release 未做（需用户另行批准）。
+- 旧 `missions/` 历史记录原样保留。
+
 ## [0.7.0] - 2026-12-14
 
 ### Added

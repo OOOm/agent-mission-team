@@ -1,4 +1,17 @@
-# Role Prompts
+# Stage Checklists (v0.8 default)
+
+> **v0.8 default is solo.** Use these stage checklists with the main Agent in one context. The role prompts below apply only to the legacy `execution.mode: team` shape.
+
+- **Intake** — read `<repo>/DELIVERY-PROFILE.md`, `<repo>/missions/WORK-INDEX.md`, branch, dirty files, CI trigger and merge path; write a one-line dedup verdict (reuse / extend / new) with a pointer.
+- **Authorize** — draft `DELIVERY_CONTRACT.md`; show it once; wait for explicit approval; record `approval.state: approved` and `approved_by`.
+- **Shape** — turn the acceptance into Loops with checkable `Done when`; put them in `LOOP-LOG.md`; name allowed / forbidden paths and what would require a contract change.
+- **Deliver** — one writer per file; smallest safe change; record assumptions in the Decision; broadcast Loop start / checkpoints / end with facts only.
+- **Verify** — run the acceptance commands; run required CI; re-derive DOC-SYNC rows from the diff; list residual risk.
+- **Close** — evidence, Loop statuses, WORK-INDEX row; report done / blocked / options. Stop when a gate blocks, scope changes, the timebox is reached, or the same check has failed `max_attempts` times.
+
+For A2/A3 or a large diff only, delegate one read-only fresh-context review (`purpose: review`) after the diff is complete. Never delegate a role just because the Mission has a role name.
+
+# Legacy team role prompts (`execution.mode: team` only)
 
 Use these as role-specific system prompts. Adapt tool names to the host platform; do not invent capabilities that are not present.
 

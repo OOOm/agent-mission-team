@@ -14,7 +14,7 @@ from validate_mission import validate
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE_DIR = SKILL_ROOT / "assets" / "templates"
 
-TEMPLATES = {
+TEAM_TEMPLATES = {
     "MISSION.md": "MISSION.md",
     "TEAM_CHARTER.md": "TEAM_CHARTER.md",
     "ASSIGNMENT.md": "assignments/ASSIGNMENT-001.md",
@@ -24,6 +24,13 @@ TEMPLATES = {
     "SUBAGENT_ASSIGNMENT.md": "assignments/SUBAGENT-001.md",
     "DEDUP_CHECK.md": "flow/DEDUP-CHECK-001.md",
     "FLOW_REVIEW.md": "flow/FLOW-REVIEW-001.md",
+}
+
+SOLO_TEMPLATES = {
+    "DELIVERY_CONTRACT.md": "DELIVERY_CONTRACT.md",
+    "LOOP_LOG.md": "LOOP-LOG.md",
+    "DECISION.md": "decisions/DECISION-001.md",
+    "EVIDENCE.md": "evidence/EVIDENCE-001.md",
 }
 
 
@@ -56,6 +63,13 @@ def main() -> int:
     parser.add_argument("--mission-id", required=True)
     parser.add_argument("--title", required=True)
     parser.add_argument("--objective", required=True)
+    parser.add_argument(
+        "--team",
+        action="store_true",
+        help="Generate the legacy team-shaped Mission (team_manifest, flow, team templates)",
+    )
+    parser.add_argument("--timebox-minutes", type=positive_int, default=60)
+    parser.add_argument("--max-attempts", type=positive_int, default=2)
     parser.add_argument("--repository", required=True, help="owner/repo or namespace/project")
     parser.add_argument("--platform", choices=["github", "gitlab", "other"], required=True)
     parser.add_argument("--base-ref", default="main")
@@ -147,35 +161,6 @@ def main() -> int:
             "forbidden_paths": args.forbidden_path,
             "non_goals": args.non_goal,
         },
-        "team_manifest": {
-            "owner_agent": args.owner_agent,
-            **(
-                {"steward": args.steward}
-                if not args.no_steward
-                else {}
-            ),
-            "discovery": args.discovery,
-            "review": args.reviewer,
-            "parent_developer": args.developer,
-            "developer_subagents": subagents,
-            "max_concurrent_agents": max_concurrent,
-            "max_recursion_depth": args.max_recursion_depth,
-            "communication_topology": "owner-agent-hub",
-            "git_bus_required": True,
-            "subagents_report_to": "parent-developer",
-            "branch_policy": args.branch_policy,
-        },
-        **(
-            {
-                "flow": {
-                    "dedup_check": f"missions/{args.mission_id}/flow/DEDUP-CHECK-001.md",
-                    "work_index": "missions/WORK-INDEX.md",
-                    "wip": {"ready": 3, "delivery": 2, "review": 2},
-                }
-            }
-            if not args.no_steward
-            else {}
-        ),
         "approval": {
             "required": True,
             "state": "pending",
@@ -190,6 +175,34 @@ def main() -> int:
         "acceptance": args.acceptance,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
+    if args.team:
+        mission["team_manifest"] = {
+            "owner_agent": args.owner_agent,
+            **({"steward": args.steward} if not args.no_steward else {}),
+            "discovery": args.discovery,
+            "review": args.reviewer,
+            "parent_developer": args.developer,
+            "developer_subagents": subagents,
+            "max_concurrent_agents": max_concurrent,
+            "max_recursion_depth": args.max_recursion_depth,
+            "communication_topology": "owner-agent-hub",
+            "git_bus_required": True,
+            "subagents_report_to": "parent-developer",
+            "branch_policy": args.branch_policy,
+        }
+        if not args.no_steward:
+            mission["flow"] = {
+                "dedup_check": f"missions/{args.mission_id}/flow/DEDUP-CHECK-001.md",
+                "work_index": "missions/WORK-INDEX.md",
+                "wip": {"ready": 3, "delivery": 2, "review": 2},
+            }
+    else:
+        mission["execution"] = {
+            "mode": "solo",
+            "timebox_minutes": args.timebox_minutes,
+            "max_attempts": args.max_attempts,
+            "loop_log": f"missions/{args.mission_id}/LOOP-LOG.md",
+        }
 
     errors = validate(mission)
     if errors:
@@ -234,20 +247,25 @@ def main() -> int:
         ),
         "TOPOLOGY": "owner-agent-hub",
         "MAX_RECURSION": str(args.max_recursion_depth),
+        "TIMEBOX_MINUTES": str(args.timebox_minutes),
+        "MAX_ATTEMPTS": str(args.max_attempts),
         "ACCEPTANCE": csv_values(args.acceptance, bullet=True),
         "TASK_ID": "TASK-001",
         "DECISION_ID": "DECISION-001",
     }
 
-    templates = (
-        {
-            source_name: target
-            for source_name, target in TEMPLATES.items()
-            if source_name not in {"DEDUP_CHECK.md", "FLOW_REVIEW.md"}
-        }
-        if args.no_steward
-        else TEMPLATES
-    )
+    if args.team:
+        templates = (
+            {
+                source_name: target
+                for source_name, target in TEAM_TEMPLATES.items()
+                if source_name not in {"DEDUP_CHECK.md", "FLOW_REVIEW.md"}
+            }
+            if args.no_steward
+            else TEAM_TEMPLATES
+        )
+    else:
+        templates = SOLO_TEMPLATES
     for source_name, relative_target in templates.items():
         source = TEMPLATE_DIR / source_name
         target = out / relative_target
@@ -255,10 +273,16 @@ def main() -> int:
         target.write_text(render(source.read_text(encoding="utf-8"), values), encoding="utf-8")
 
     print(f"Created draft Mission at {out}")
-    print(
-        "Next: have the Steward run the dedup check and return it for the Owner-Agent to record in flow/DEDUP-CHECK-001.md, review mission.json, "
-        "confirm locale and Team Manifest, then set approval state."
-    )
+    if args.team:
+        print(
+            "Next (legacy team shape): have the Steward run the dedup check and return it for the Owner-Agent to record in flow/DEDUP-CHECK-001.md, review mission.json, "
+            "confirm locale and Team Manifest, then set approval state."
+        )
+    else:
+        print(
+            "Next: review DELIVERY_CONTRACT.md with the user once; after approval set approval.state/approved_by, "
+            "then run Loop 1 and record it in LOOP-LOG.md."
+        )
     return 0
 
 

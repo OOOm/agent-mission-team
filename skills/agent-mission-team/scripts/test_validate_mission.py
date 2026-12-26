@@ -16,6 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
+import check_delivery  # noqa: E402
 import check_package  # noqa: E402
 import validate_mission  # noqa: E402
 
@@ -1355,6 +1356,7 @@ class IssueP03ReproTest(_MissionTestCase):
                 "--acceptance", "ok",
                 "--user-locale", "zh-CN",
                 "--timezone", "Asia/Shanghai",
+                "--team",
             ]
             result = subprocess.run(
                 command, text=True, capture_output=True, cwd=tmp
@@ -1400,6 +1402,7 @@ class IssueP03ReproTest(_MissionTestCase):
                 "--acceptance", "ok",
                 "--user-locale", "zh-CN",
                 "--timezone", "Asia/Shanghai",
+                "--team",
             ]
             result = subprocess.run(
                 command, text=True, capture_output=True, cwd=tmp
@@ -1418,6 +1421,149 @@ class IssueP03ReproTest(_MissionTestCase):
             )
             self.assertIn("OK:", result.stdout)
             self.assertNotIn("gate checks skipped", result.stdout)
+
+
+def solo_mission() -> dict:
+    """A v0.8 default-shape Mission: no team_manifest, solo execution with one loop log."""
+    mission = base_mission()
+    mission.pop("flow", None)
+    mission.pop("team_manifest", None)
+    mission["execution"] = {
+        "mode": "solo",
+        "timebox_minutes": 60,
+        "max_attempts": 2,
+        "loop_log": "missions/DEMO-M-001/LOOP-LOG.md",
+        "delegations": [
+            {"id": "EXPLORE-01", "purpose": "explore", "done_when": "list all call sites"}
+        ],
+    }
+    return mission
+
+
+class SoloExecutionTest(_MissionTestCase):
+    def test_solo_manifest_without_team_manifest_is_valid(self) -> None:
+        self.assertEqual(validate_mission.validate(solo_mission()), [])
+
+    def test_team_manifest_is_optional_without_execution_block(self) -> None:
+        mission = base_mission()
+        mission.pop("team_manifest", None)
+        mission.pop("flow", None)
+        self.assertEqual(validate_mission.validate(mission), [])
+
+    def test_team_mode_requires_team_manifest(self) -> None:
+        mission = solo_mission()
+        mission["execution"]["mode"] = "team"
+        self.assert_error(mission, "execution.mode team requires team_manifest")
+
+    def test_execution_mode_enum(self) -> None:
+        mission = solo_mission()
+        mission["execution"]["mode"] = "swarm"
+        self.assert_error(mission, "execution.mode")
+
+    def test_execution_timebox_and_attempt_bounds(self) -> None:
+        for field, value in (("timebox_minutes", 0), ("timebox_minutes", 481), ("timebox_minutes", True), ("max_attempts", 0), ("max_attempts", 6)):
+            with self.subTest(field=field, value=value):
+                mission = solo_mission()
+                mission["execution"][field] = value
+                self.assert_error(mission, f"execution.{field}")
+
+    def test_execution_loop_log_must_match_mission_id(self) -> None:
+        for value in ("missions/OTHER/LOOP-LOG.md", "/tmp/LOOP-LOG.md", "missions/DEMO-M-001/loop-log.md"):
+            with self.subTest(value=value):
+                mission = solo_mission()
+                mission["execution"]["loop_log"] = value
+                self.assert_error(mission, "execution.loop_log")
+
+    def test_delegation_shape_and_purpose(self) -> None:
+        mission = solo_mission()
+        mission["execution"]["delegations"][0]["purpose"] = "chat"
+        self.assert_error(mission, "execution.delegations[0].purpose")
+
+        mission = solo_mission()
+        mission["execution"]["delegations"][0].pop("done_when")
+        self.assert_error(mission, "execution.delegations[0].done_when")
+
+    def test_delegation_ids_unique_and_paths_relative(self) -> None:
+        mission = solo_mission()
+        mission["execution"]["delegations"].append(dict(mission["execution"]["delegations"][0]))
+        self.assert_error(mission, "duplicates an earlier delegation id")
+
+        mission = solo_mission()
+        mission["execution"]["delegations"][0]["paths"] = ["../outside"]
+        self.assert_error(mission, "execution.delegations[0].paths[0]")
+
+    def test_delegations_capped_at_eight(self) -> None:
+        mission = solo_mission()
+        mission["execution"]["delegations"] = [
+            {"id": f"EXPLORE-{index}", "purpose": "explore", "done_when": "summary"}
+            for index in range(9)
+        ]
+        self.assert_error(mission, "execution.delegations", "at most")
+
+    def test_unknown_execution_fields_are_rejected(self) -> None:
+        mission = solo_mission()
+        mission["execution"]["parallel"] = True
+        self.assert_error(mission, "execution", "unknown fields")
+
+    def test_schema_matches_execution_contract(self) -> None:
+        schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+        self.assertNotIn("team_manifest", schema["required"])
+        self.assertIn("team_manifest", schema["properties"])
+        execution = schema["properties"]["execution"]["properties"]
+        self.assertEqual(set(execution), validate_mission.EXECUTION_ALLOWED)
+        self.assertEqual(
+            set(execution["delegations"]["items"]["properties"]["purpose"]["enum"]),
+            validate_mission.DELEGATION_PURPOSES,
+        )
+        self.assertEqual(
+            set(execution["delegations"]["items"]["properties"]),
+            validate_mission.DELEGATION_ALLOWED,
+        )
+        self.assertEqual(
+            set(execution["delegations"]["items"]["required"]),
+            {"id", "purpose", "done_when"},
+        )
+        self.assertEqual(execution["max_attempts"]["maximum"], validate_mission.MAX_ATTEMPTS)
+        self.assertEqual(execution["timebox_minutes"]["maximum"], validate_mission.MAX_TIMEBOX_MINUTES)
+
+
+class DeliveryCheckTest(_MissionTestCase):
+    def test_covers_directory_prefix_and_glob(self) -> None:
+        self.assertTrue(check_delivery.covers("src/a.py", ["src"]))
+        self.assertTrue(check_delivery.covers("src/a.py", ["src/**"]))
+        self.assertFalse(check_delivery.covers("srcx/a.py", ["src"]))
+
+    def test_parse_loop_rows_reads_status_and_evidence(self) -> None:
+        text = (
+            "# Loop Log\n\n"
+            "| Loop | Goal | Done when | Status | Attempts | Evidence / next | Time used |\n"
+            "|---|---|---|---|---|---|---|\n"
+            "| 1 | fix | pytest passes | PASS | 1 | EVIDENCE-001 | 8m |\n"
+        )
+        rows = check_delivery.parse_loop_rows(text)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["status"], "PASS")
+        self.assertEqual(rows[0]["evidence / next"], "EVIDENCE-001")
+
+    def test_closed_mission_with_pending_loop_is_rejected(self) -> None:
+        import tempfile
+
+        mission = solo_mission()
+        mission["status"] = "closed"
+        mission["approval"] = {"required": True, "state": "approved", "approved_by": "human-owner"}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "missions" / "DEMO-M-001").mkdir(parents=True)
+            (root / "missions" / "DEMO-M-001" / "LOOP-LOG.md").write_text(
+                "| Loop | Goal | Done when | Status | Attempts | Evidence / next | Time used |\n"
+                "|---|---|---|---|---|---|---|\n"
+                "| 1 | fix | pytest passes | FAIL | 2 | failed | 8m |\n",
+                encoding="utf-8",
+            )
+            (root / "src").mkdir()
+            (root / "src" / "a.py").write_text("x = 1\n", encoding="utf-8")
+            errors = check_delivery.check_delivery(mission, root, base="HEAD")
+            self.assertTrue(any("not PASS" in e for e in errors), errors)
 
 
 if __name__ == "__main__":

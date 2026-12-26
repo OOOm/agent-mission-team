@@ -277,14 +277,14 @@ def check_files() -> None:
         ROOT / "locale" / "zh.json",
         ROOT / ".codebuddy-plugin" / "plugin.json",
         ROOT / ".codebuddy-plugin" / "marketplace.json",
-        ROOT / "agents" / "mission-owner.md",
         ROOT / "agents" / "mission-reviewer.md",
-        ROOT / "agents" / "mission-developer.md",
-        ROOT / "agents" / "mission-subagent.md",
-        ROOT / "agents" / "mission-steward.md",
         SKILL / "assets" / "templates" / "DEDUP_CHECK.md",
         SKILL / "assets" / "templates" / "FLOW_REVIEW.md",
         SKILL / "assets" / "templates" / "WORK_INDEX.md",
+        SKILL / "assets" / "templates" / "DELIVERY_CONTRACT.md",
+        SKILL / "assets" / "templates" / "LOOP_LOG.md",
+        SKILL / "references" / "loop-delivery.md",
+        SKILL / "assets" / "examples" / "solo-mission.json",
         ROOT / "scripts" / "install_codebuddy.py",
         ROOT / "bin" / "dsh-agent-mission-team.mjs",
         ROOT / "docs" / "playbook.html",
@@ -296,6 +296,7 @@ def check_files() -> None:
         EXAMPLE_PATH,
         INIT_SCRIPT,
         VALIDATE_SCRIPT,
+        SKILL / "scripts" / "check_delivery.py",
     ]
     missing = [str(path.relative_to(ROOT)) for path in required if not path.is_file()]
     if missing:
@@ -526,13 +527,7 @@ def check_codebuddy() -> None:
     if not isinstance(entry.get("description"), str) or not entry["description"].strip():
         fail("CodeBuddy marketplace plugin requires a description")
 
-    expected_agents = {
-        "mission-owner",
-        "mission-steward",
-        "mission-reviewer",
-        "mission-developer",
-        "mission-subagent",
-    }
+    expected_agents = {"mission-reviewer"}
     found_agents = {path.stem for path in (ROOT / "agents").glob("*.md")}
     if found_agents != expected_agents:
         fail(f"CodeBuddy agents must be {sorted(expected_agents)}, found {sorted(found_agents)}")
@@ -554,9 +549,9 @@ def check_codebuddy() -> None:
             for tool in fields.get("disallowedTools", "").split(",")
             if tool.strip()
         }
-        if name == "mission-steward":
+        if name == "mission-reviewer":
             if not {"Write", "Edit"} <= disallowed_tools:
-                fail("agents/mission-steward.md must stay read-only (disallowedTools: Write, Edit)")
+                fail("agents/mission-reviewer.md must stay read-only (disallowedTools: Write, Edit)")
         elif {"Write", "Edit"} & disallowed_tools:
             fail(f"agents/{name}.md must allow Write/Edit for its Mission artifacts")
 
@@ -701,9 +696,7 @@ def check_packed_files() -> None:
         "locale/zh.json",
         ".codebuddy-plugin/plugin.json",
         ".codebuddy-plugin/marketplace.json",
-        "agents/mission-owner.md",
-        "agents/mission-steward.md",
-        "agents/mission-subagent.md",
+        "agents/mission-reviewer.md",
         "scripts/install_codebuddy.py",
         "README.md",
         "docs/playbook.html",
@@ -899,32 +892,34 @@ def check_cli() -> None:
 def check_example() -> None:
     schema = load_json(SCHEMA_PATH)
     assert_supported_schema(schema)
-    example = load_json(EXAMPLE_PATH)
-    errors = schema_errors(schema, example)
-    if errors:
-        fail(f"example Mission violates mission.schema.json: {errors}")
-    # The example is a draft fixture but declares `flow`, so validating it in the
-    # standard `missions/<id>/` layout still needs its gate file to exist.
-    with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp)
-        mission_dir = root / "missions" / example["mission_id"]
-        mission_dir.mkdir(parents=True)
-        manifest = mission_dir / "mission.json"
-        manifest.write_text(EXAMPLE_PATH.read_text(encoding="utf-8"), encoding="utf-8")
-        gate = root / example["flow"]["dedup_check"]
-        gate.parent.mkdir(parents=True, exist_ok=True)
-        gate.write_text("# DEDUP-CHECK\n\nDraft gate file.\n", encoding="utf-8")
-        result = run(
-            [
-                sys.executable,
-                str(VALIDATE_SCRIPT),
-                str(manifest),
-                "--root",
-                str(root),
-            ]
-        )
-        if result.returncode != 0:
-            fail(f"example Mission is invalid: {result.stdout}{result.stderr}")
+    for name in ("minimal-mission.json", "solo-mission.json"):
+        example = load_json(SKILL / "assets" / "examples" / name)
+        errors = schema_errors(schema, example)
+        if errors:
+            fail(f"{name} violates mission.schema.json: {errors}")
+        # Validate in the standard missions/<id>/ layout; a team example with
+        # `flow` also needs its dedup gate file to exist.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            mission_dir = root / "missions" / example["mission_id"]
+            mission_dir.mkdir(parents=True)
+            manifest = mission_dir / "mission.json"
+            manifest.write_text(json.dumps(example, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            if "flow" in example:
+                gate = root / example["flow"]["dedup_check"]
+                gate.parent.mkdir(parents=True, exist_ok=True)
+                gate.write_text("# DEDUP-CHECK\n\nDraft gate file.\n", encoding="utf-8")
+            result = run(
+                [
+                    sys.executable,
+                    str(VALIDATE_SCRIPT),
+                    str(manifest),
+                    "--root",
+                    str(root),
+                ]
+            )
+            if result.returncode != 0:
+                fail(f"{name} is invalid: {result.stdout}{result.stderr}")
 
 
 def check_init() -> None:
@@ -954,25 +949,29 @@ def check_init() -> None:
         if not manifest.is_file():
             fail("init_mission.py did not write mission.json")
         for relative in (
-            "MISSION.md",
-            "TEAM_CHARTER.md",
-            "assignments/ASSIGNMENT-001.md",
+            "DELIVERY_CONTRACT.md",
+            "LOOP-LOG.md",
             "decisions/DECISION-001.md",
-            "reviews/VERIFY-PLAN-001.md",
             "evidence/EVIDENCE-001.md",
-            "flow/DEDUP-CHECK-001.md",
-            "flow/FLOW-REVIEW-001.md",
         ):
             if not (out / relative).is_file():
                 fail(f"init_mission.py did not render {relative}")
-        if "{{TIMEZONE}}" not in (out / "MISSION.md").read_text(encoding="utf-8"):
+        for legacy in ("TEAM_CHARTER.md", "flow/DEDUP-CHECK-001.md"):
+            if (out / legacy).exists():
+                fail(f"solo init must not render legacy artifact {legacy}")
+        contract = (out / "DELIVERY_CONTRACT.md").read_text(encoding="utf-8")
+        if "{{TIMEZONE}} stays literal" not in contract:
             fail("init_mission.py expanded user text through a second template pass")
+        if "Asia/Shanghai" not in contract:
+            fail("init_mission.py did not render the timezone into DELIVERY_CONTRACT.md")
 
         mission = load_json(manifest)
-        if mission.get("team_manifest", {}).get("steward") != "FLOW-01":
-            fail("init_mission.py did not declare the resident steward")
-        if mission.get("flow", {}).get("wip", {}).get("ready") != 3:
-            fail("init_mission.py did not emit flow.wip defaults")
+        if mission.get("execution", {}).get("mode") != "solo":
+            fail("default init_mission.py must produce execution.mode solo")
+        if "team_manifest" in mission:
+            fail("default init_mission.py must not require a team_manifest")
+        if mission["execution"].get("loop_log") != "missions/SMOKE-M-001/LOOP-LOG.md":
+            fail("init_mission.py did not emit execution.loop_log")
         errors = schema_errors(schema, mission)
         if errors:
             fail(f"init_mission.py produced a schema-invalid Mission: {errors}")
@@ -995,6 +994,31 @@ def check_init() -> None:
         result = run(rejected)
         if result.returncode == 0:
             fail("init_mission.py accepted an invalid concurrency limit")
+
+        rejected = list(command)
+        rejected[rejected.index("--out") + 1] = str(Path(tmp) / "mission-bad-attempts")
+        rejected += ["--max-attempts", "0"]
+        result = run(rejected)
+        if result.returncode == 0:
+            fail("init_mission.py accepted an invalid max-attempts limit")
+
+        # --team must keep producing the legacy team shape.
+        team_command = [token.replace("SMOKE-M-001", "SMOKE-T-001") for token in command] + ["--team"]
+        team_out = Path(tmp) / "missions" / "SMOKE-T-001"
+        result = run(team_command)
+        if result.returncode != 0:
+            fail(f"init_mission.py --team failed: {result.stdout}{result.stderr}")
+        team_mission = load_json(team_out / "mission.json")
+        if team_mission.get("team_manifest", {}).get("steward") != "FLOW-01":
+            fail("init_mission.py --team did not declare the resident steward")
+        if team_mission.get("flow", {}).get("wip", {}).get("ready") != 3:
+            fail("init_mission.py --team did not emit flow.wip defaults")
+        errors = schema_errors(schema, team_mission)
+        if errors:
+            fail(f"init_mission.py --team produced a schema-invalid Mission: {errors}")
+        result = run([sys.executable, str(VALIDATE_SCRIPT), str(team_out / "mission.json")])
+        if result.returncode != 0:
+            fail(f"init_mission.py --team produced an invalid Mission: {result.stdout}{result.stderr}")
 
 
 def check_missions() -> None:
@@ -1070,7 +1094,7 @@ def check_evals() -> None:
 
 
 def check_python() -> None:
-    files = [ROOT / "scripts" / "check_package.py", INIT_SCRIPT, VALIDATE_SCRIPT]
+    files = [ROOT / "scripts" / "check_package.py", INIT_SCRIPT, VALIDATE_SCRIPT, SKILL / "scripts" / "check_delivery.py"]
     for path in files:
         py_compile.compile(str(path), doraise=True)
 
