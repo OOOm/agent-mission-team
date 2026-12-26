@@ -9,7 +9,7 @@
       "name": "agent-mission-team",
       "source": "./",
       "description": "Single-agent Mission delivery: delivery contract, visible Loops, evidence in Git, optional read-only reviewer.",
-      "version": "0.9.3",
+      "version": "0.9.4-nightly.20261226.a3f26b7",
       "license": "MIT",
       "keywords": [
         "agent-team",
