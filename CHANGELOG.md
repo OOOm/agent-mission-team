@@ -14,6 +14,7 @@
 - `init_mission.py` 默认生成 solo 形态（`DELIVERY_CONTRACT.md`、`LOOP-LOG.md`、Decision、Evidence）；`--team` 才生成旧 team 形态。新增 `--timebox-minutes`、`--max-attempts`。取消 `team_manifest` 必填后报错文案改为「交付合同」。
 - CodeBuddy 角色 Agent 由 5 个收成 1 个可选的只读 `agents/mission-reviewer.md`（`disallowedTools: Write, Edit`）；删掉 owner / steward / developer / subagent 四个角色 Agent，并同步 `scripts/check_package.py`、`scripts/install_codebuddy.py` 与文档计数。
 - 重写 `README.md` / `README.en.md` / `docs/`（index、playbook、quickstart、faq、releasing）到 v0.8 主线；版本号 `0.8.0`；插件/市场/ locale 描述同步。
+- 重写 `references/operating-model.md`、`references/agent-prompts.md` 为单 Agent 阶段清单 + 可选 reviewer 提示；旧角色提示只在 git 历史 `a493bbd` 可查。
 
 ### Added
 
@@ -32,7 +33,6 @@
 ### Deferred / not verified
 
 - 10 条真实用例的模型评测（P7）**尚未运行**；不宣称更快 / 更省 / 返工更少。
-- `operating-model.md`、`agent-prompts.md` 的 legacy team 全文未重写；只在 SKILL 路由中限定为 `execution.mode: team`。
 - 发 tag / push / GitHub Release 未做（需用户另行批准）。
 - 旧 `missions/` 历史记录原样保留。
 
