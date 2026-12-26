@@ -82,3 +82,7 @@
 ## 续记 14:09–14:10
 
 - PR #227 的 CI `offline checks` 在 14:09:44 变为 SUCCESS，mergeState CLEAN（head 6cb8c37）；Loop 4 仍 active（还差 REV-24 复审、merge、main CI、关闭 #193）。
+
+## 续记 14:18
+
+- REV-24 复审：初评 APPROVE + 非阻断返修项；14:17:59 推了返修提交 `4c85494`（6 files +30/−16）：首尾空白也允许、docs/02 补 #193 定位、转义/空 want 测试补强；CI 重新排队（head 4c85494），mergeState 暂回 UNSTABLE；Loop 4 仍 active。
