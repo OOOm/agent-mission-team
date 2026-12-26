@@ -55,6 +55,7 @@ Progress is a **notification**. The user does not have to reply to keep you goin
 
 Rules:
 
+- **Persist first, broadcast second.** On every Loop status change write `LOOP-LOG.md` (status / attempts / evidence / time) **before** sending the broadcast. Issue comments are a mirror; never leave `LOOP-LOG.md` stale. If a checkpoint is >5 minutes old, it is missing.
 - One line, **facts only**: what was run, what it returned, what remains. No private reasoning.
 - At least one update per checkable step and before any silent stretch longer than about five minutes or a handful of tool calls. If a single command runs long, say so before it starts.
 - Do not announce a checkpoint you did not verify.
@@ -129,9 +130,10 @@ The Mission is complete only when:
 - every Loop is `PASS` with evidence recorded in `LOOP-LOG.md` and the Evidence file;
 - the acceptance commands and required CI passed on the integrated branch;
 - the DOC-SYNC matrix is recorded for changed reader-facing docs;
-- the evidence lists residual risk and any scope deviation.
+- the evidence lists residual risk and any scope deviation;
+- `python3 skills/agent-mission-team/scripts/check_delivery.py missions/<id>/mission.json` exits 0 and its output is recorded. A non-zero exit blocks closing.
 
-Then deliver: what changed, the evidence, residual risk, and the next useful step. Do not re-ask for approval of something already approved.
+Then deliver: what changed, the evidence, residual risk, and the next useful step. Do not re-ask for approval of something already approved. After Loop 4, stop with next candidates unless the user already named the next item; if an approved queue exists, say the next item once and continue.
 
 ## 9. Anti-patterns
 
@@ -142,3 +144,4 @@ Then deliver: what changed, the evidence, residual risk, and the next useful ste
 - Making "Done when" a feeling instead of a checkable result.
 - Delegating to subagents because they exist.
 - Marking a Loop PASS without running its check.
+- Writing the Issue comment but leaving `LOOP-LOG.md` stale.

@@ -4,7 +4,7 @@
 
 A Git-native protocol for trusted autonomous delivery. Write down what will be delivered, what counts as done, where the boundaries are, and when the Agent must come back — a **Delivery Contract** approved once. Then **one main Agent**, in one shared context, delivers it in **Loops**: each Loop has a checkable `Done when`, in-session progress broadcasts, PASS/FAIL, and evidence. Decisions and evidence stay in Git.
 
-`v0.9.1` · MIT · zero runtime · DSH / CodeBuddy / Codex
+`v0.9.2` · MIT · zero runtime · DSH / CodeBuddy / Codex
 
 - **One main Agent by default.** No role-per-agent org chart. Owner-Agent, Steward, Discovery, Review and Developer become stage checkpoints in the same context.
 - **Approve once.** The Contract carries the deliverable and definition of done, allowed/forbidden paths, non-goals, acceptance commands, language, autonomy, timebox, and stop-and-ask conditions. After approval, routine choices are decided with the smallest safe change and recorded — no repeated questions.
@@ -58,7 +58,7 @@ Progress is a **broadcast; it needs no reply**. The user is interrupted only for
 ## Installing other ways
 
 - Local directory: `dsh plugin --profile ato-demo add ./`.
-- Pack first: `npm pack`, then `dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.9.1.tgz`.
+- Pack first: `npm pack`, then `dsh plugin --profile ato-demo add ./dsh-agent-mission-team-0.9.2.tgz`.
 - CodeBuddy: `codebuddy plugin marketplace add OOOm/agent-mission-team`, then `codebuddy plugin install agent-mission-team@agent-mission-team --scope project`. `/agents` shows one optional read-only `mission-reviewer`.
 - Codex: `cp -R skills/agent-mission-team <repo>/.agents/skills/` (example; consult the client's docs).
 
