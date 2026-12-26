@@ -118,3 +118,7 @@
 - REV-25 于 14:53:55 给出 **REVISE**，2 条 blocking：① fill 被误强制 stable（Playwright fill 只要求 visible/enabled/editable），动画输入框会被误判；② open shadow root 下 document.elementFromPoint 返回 host 造成假 blocked。
 - 14:54 先补红测复现，14:57:37 修复并全量门禁通过 **1289 tests OK**、docs/drift/labels 绿：fill 不判 stable、`el.getRootNode().elementFromPoint`、visible/enabled 补强（visibility:hidden / fieldset-disabled / aria-disabled）。推 `d1665c6`，CI IN_PROGRESS；等待 REV-25 复验 delta。
 - 意义：这是第一次由 fresh-context reviewer 抓到真实的 blocking 缺陷（不是形式审查），证明 Delegation Gate 的 review 用途有实际价值。LOOP-LOG 仍停在 14:33。
+
+## 续记 14:59
+
+- 返修后 PR #229（head d1665c6）CI `offline checks` SUCCESS，mergeState CLEAN；等 REV-25 复验 / merge，Loop 4 仍 active。
