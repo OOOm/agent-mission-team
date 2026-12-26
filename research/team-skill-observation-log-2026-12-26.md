@@ -112,3 +112,9 @@
 - Issue #228 评论：14:43:46 Loop 1 PASS（~12m，复现：overlay 下旧路径是 Playwright 1500ms timeout，无 blockedBy 诊断）；14:43:48 Loop 2 PASS（3b83fd2，check.py **1287** tests OK，Chromium 矩阵 6/6）；14:43:49 Loop 3 PASS（DOC-SYNC-001 7/7，check_docs 0，~5m）；Loop 4 开始（PR #229 @3b83fd2，CI SUCCESS，mergeState CLEAN），14:43:53 起 `wait_agent` 等 REV-25 复审。
 - **同一个偏差重复**：`missions/ATO-2026-025/LOOP-LOG.md` 自 14:33 起未更新（仍写 Loop1 active），进度只发在 Issue #228 评论。文件 watcher 又漏了 → 14:46 用户问「怎么不报告了」才发现。已把 watcher 换成 Issue 228 评论 + PR 229 + LOOP-LOG 三路。
 - 这是 v0.9.1 Skill 执行的一个可复现问题：播报与 LOOP-LOG 不同步（两次 Mission 均出现），后续应强制把 LOOP-LOG 更新列入每 Loop 的完成步骤。
+
+## 续记 14:53–14:57 — Mission 025 REV-25 REVISE → 返修 d1665c6
+
+- REV-25 于 14:53:55 给出 **REVISE**，2 条 blocking：① fill 被误强制 stable（Playwright fill 只要求 visible/enabled/editable），动画输入框会被误判；② open shadow root 下 document.elementFromPoint 返回 host 造成假 blocked。
+- 14:54 先补红测复现，14:57:37 修复并全量门禁通过 **1289 tests OK**、docs/drift/labels 绿：fill 不判 stable、`el.getRootNode().elementFromPoint`、visible/enabled 补强（visibility:hidden / fieldset-disabled / aria-disabled）。推 `d1665c6`，CI IN_PROGRESS；等待 REV-25 复验 delta。
+- 意义：这是第一次由 fresh-context reviewer 抓到真实的 blocking 缺陷（不是形式审查），证明 Delegation Gate 的 review 用途有实际价值。LOOP-LOG 仍停在 14:33。
